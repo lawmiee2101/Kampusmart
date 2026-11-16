@@ -95,7 +95,7 @@ export default function SellPage() {
           </Field>
           <Field data-invalid={!!errors.photo || undefined}>
             <FieldLabel htmlFor="sid">Student ID photo</FieldLabel>
-            <label htmlFor="sid" className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed p-5 text-center text-sm text-muted-foreground transition hover:border-primary hover:text-primary">
+            <label htmlFor="sid" className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed p-5 text-center text-sm text-muted-foreground transition hover:border-primary hover:text-primary has-focus-visible:border-ring has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
               {/* eslint-disable-next-line @next/next/no-img-element -- local preview of the chosen file */}
               {photo ? <img src={photo} alt="Your student ID" className="max-h-40 rounded-md" /> : <><IdCard className="size-8" /> Tap to upload the front of your ID</>}
             </label>

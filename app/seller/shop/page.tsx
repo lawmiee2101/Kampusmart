@@ -86,8 +86,8 @@ export default function ShopProfilePage() {
             <div className="relative grid size-20 place-items-center overflow-hidden rounded-full bg-muted font-display text-xl font-bold ring-2 ring-accent">
               {shop.logo ? <Image src={shop.logo} alt="" fill sizes="80px" className="object-cover" /> : shop.name.slice(0, 2)}
             </div>
-            <label className="cursor-pointer">
-              <span className="inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-sm font-medium transition hover:bg-muted"><ImagePlus className="size-4" /> {personal ? "Upload photo" : "Upload logo"}</span>
+            <label className="group cursor-pointer">
+              <span className="inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-sm font-medium transition hover:bg-muted group-has-focus-visible:border-ring group-has-focus-visible:ring-3 group-has-focus-visible:ring-ring/50"><ImagePlus className="size-4" /> {personal ? "Upload photo" : "Upload logo"}</span>
               <input type="file" accept="image/*" className="sr-only" onChange={(e) => upload(e.target.files?.[0], "logo")} />
             </label>
             {shop.logo && <Button type="button" variant="ghost" size="sm" onClick={() => update({ logo: undefined })}>Remove</Button>}
@@ -148,8 +148,8 @@ export default function ShopProfilePage() {
             <div className="relative grid size-28 place-items-center overflow-hidden rounded-lg border bg-muted text-center text-xs text-muted-foreground">
               {shop.paymentQr ? <Image src={shop.paymentQr} alt="Your payment QR code" fill sizes="112px" className="object-contain" /> : "No QR yet"}
             </div>
-            <label className="cursor-pointer">
-              <span className="inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-sm font-medium transition hover:bg-muted"><ImagePlus className="size-4" /> Upload QR</span>
+            <label className="group cursor-pointer">
+              <span className="inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-sm font-medium transition hover:bg-muted group-has-focus-visible:border-ring group-has-focus-visible:ring-3 group-has-focus-visible:ring-ring/50"><ImagePlus className="size-4" /> Upload QR</span>
               <input type="file" accept="image/*" className="sr-only" onChange={(e) => upload(e.target.files?.[0], "paymentQr")} />
             </label>
           </div>

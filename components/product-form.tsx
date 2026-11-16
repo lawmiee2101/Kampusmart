@@ -85,7 +85,7 @@ export function ProductForm({ shopId, product, open, onOpenChange, onSaved }: {
                   </div>
                 ))}
                 {form.photos.length < 4 && (
-                  <label className="grid size-20 cursor-pointer place-items-center rounded-lg border-2 border-dashed text-muted-foreground transition hover:border-primary hover:text-primary">
+                  <label className="grid size-20 cursor-pointer place-items-center rounded-lg border-2 border-dashed text-muted-foreground transition hover:border-primary hover:text-primary has-focus-visible:border-ring has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
                     <ImagePlus className="size-6" />
                     <span className="sr-only">Add photos</span>
                     <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => addPhotos(e.target.files)} />
