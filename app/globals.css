@@ -292,20 +292,35 @@
    Old page leaves fast, new page rises in. The navbar stays still.
    ============================================================ */
 ::view-transition { pointer-events: none; }
-::view-transition-old(.page-out) { animation: 140ms ease-in both vt-fade-out; }
-::view-transition-new(.page-in)  { animation: 320ms cubic-bezier(.2,.7,.2,1) 80ms both vt-rise-in; }
-@keyframes vt-fade-out { to { opacity: 0; transform: translateY(-6px); } }
-@keyframes vt-rise-in  { from { opacity: 0; transform: translateY(14px); } }
+/* The two pages overlap slightly (a crossfade), so there is never a blank frame between them */
+::view-transition-old(.page-out) { animation: 160ms cubic-bezier(.4,0,1,1) both vt-fade-out; }
+::view-transition-new(.page-in)  { animation: 300ms cubic-bezier(.2,.7,.2,1) 50ms both vt-rise-in; }
+@keyframes vt-fade-out { to { opacity: 0; transform: translateY(-4px); } }
+@keyframes vt-rise-in  { from { opacity: 0; transform: translateY(10px); } }
 
 ::view-transition-group(site-header) { animation: none; z-index: 100; }
 ::view-transition-old(site-header) { display: none; }
 ::view-transition-new(site-header) { animation: none; }
+/* Dashboard header + tabs stay put while switching tabs; only the content below animates */
+::view-transition-group(dash-nav), ::view-transition-group(dash-head) { animation: none; }
+::view-transition-old(dash-nav), ::view-transition-old(dash-head) { display: none; }
+::view-transition-new(dash-nav), ::view-transition-new(dash-head) { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(*), ::view-transition-new(*), ::view-transition-group(*) {
     animation-duration: 0s !important; animation-delay: 0s !important;
   }
 }
+
+/* Navigation bar (components/nav-progress.tsx): creeps forward while the next page loads,
+   then shoots to the end and fades. Only transform/opacity animate, so it stays smooth. */
+.nav-progress {
+  position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 70; pointer-events: none;
+  background: var(--accent); box-shadow: 0 0 8px color-mix(in oklab, var(--accent) 60%, transparent);
+  transform-origin: left; transform: scaleX(0); opacity: 0;
+}
+.nav-progress[data-phase="loading"] { opacity: 1; transform: scaleX(.85); transition: transform 6s cubic-bezier(.1,.6,.2,1), opacity 150ms; }
+.nav-progress[data-phase="done"] { opacity: 0; transform: scaleX(1); transition: transform 200ms ease-out, opacity 300ms 150ms; }
 
 /* Scroll progress bar: pure CSS, follows the page scroll */
 .scroll-progress {

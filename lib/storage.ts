@@ -13,13 +13,15 @@ export function load<T>(key: string, fallback: T): T {
 
 // Save data. localStorage only stores text, so we convert it with JSON.stringify.
 // "km:" in front keeps KampusMart's data separate from other sites on localhost.
-export function save<T>(key: string, value: T) {
+export function save<T>(key: string, value: T): boolean {
   try {
     localStorage.setItem(`km:${key}`, JSON.stringify(value));
     // Let open components (like the navbar badges) know the data changed
     window.dispatchEvent(new CustomEvent("km:data", { detail: key }));
+    return true;
   } catch {
-    // Storage is full or blocked (e.g. some private browsing modes). Ignore it in the prototype.
+    // Storage is full or blocked (e.g. some private browsing modes)
+    return false;
   }
 }
 

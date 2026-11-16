@@ -39,11 +39,11 @@ export async function getProduct(productId: string) {
 // Seller adds (as pending) or edits a product
 export async function saveProduct(p: Omit<Product, "id" | "createdAt" | "status"> & { id?: string }) {
   const all = loadProducts();
-  if (p.id) {
-    save("products", all.map((x) => (x.id === p.id ? { ...x, ...p } : x)));
-  } else {
-    save("products", [...all, { ...p, id: id(), status: "pending", createdAt: new Date().toISOString() }]);
-  }
+  const next = p.id
+    ? all.map((x) => (x.id === p.id ? { ...x, ...p } : x))
+    : [...all, { ...p, id: id(), status: "pending" as const, createdAt: new Date().toISOString() }];
+  // The demo keeps everything in the browser, which only holds a few MB of photos
+  if (!save("products", next)) throw new Error("The browser's storage is full. Use fewer or smaller photos, or ask the admin to reset the demo data.");
 }
 
 // ---------- Shops ----------

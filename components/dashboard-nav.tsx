@@ -1,6 +1,8 @@
 // Tabs along the top of the seller and admin dashboards. Scrolls sideways on phones.
+// The underline slides from the old tab to the new one instead of jumping.
 "use client";
 
+import { useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -10,18 +12,36 @@ export function DashboardNav({ title, links }: { title: string; links: { href: s
   // The longest matching link is the active one (so /seller doesn't stay active on /seller/orders)
   const active = links.filter((l) => path === l.href || path.startsWith(l.href + "/")).sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
+  // Position of the sliding underline, measured from the active tab
+  const row = useRef<HTMLDivElement>(null);
+  const [bar, setBar] = useState<{ left: number; width: number } | null>(null);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const el = row.current?.querySelector<HTMLElement>('[aria-current="page"]');
+      setBar(el ? { left: el.offsetLeft, width: el.offsetWidth } : null);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    document.fonts?.ready.then(measure); // tab widths change once the font loads
+    return () => window.removeEventListener("resize", measure);
+  }, [active]);
+
   return (
-    <div className="flex flex-col gap-3">
+    <div style={{ viewTransitionName: "dash-nav" }} className="flex flex-col gap-3">
       <p className="text-sm font-medium text-muted-foreground">{title}</p>
       <nav aria-label={title} className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <div className="flex w-max gap-1 border-b">
+        <div ref={row} className="relative flex w-max gap-1 border-b">
           {links.map((l) => (
             <Link key={l.href} href={l.href} aria-current={l.href === active ? "page" : undefined}
-              className={cn("-mb-px border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors",
-                l.href === active ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground")}>
+              className={cn("px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors duration-300",
+                l.href === active ? "text-primary" : "text-muted-foreground hover:text-foreground")}>
               {l.label}
             </Link>
           ))}
+          {bar && (
+            <span aria-hidden className="absolute -bottom-px left-0 h-0.5 rounded-full bg-primary transition-[transform,width] duration-300 ease-[cubic-bezier(.2,.7,.2,1)] motion-reduce:transition-none"
+              style={{ width: bar.width, transform: `translateX(${bar.left}px)` }} />
+          )}
         </div>
       </nav>
     </div>

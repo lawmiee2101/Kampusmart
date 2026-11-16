@@ -49,10 +49,15 @@ export function ProductForm({ shopId, product, open, onOpenChange, onSaved }: {
     if (Object.keys(next).length) return;
 
     const variants = form.variants.split(",").map((v) => v.trim()).filter(Boolean);
-    await saveProduct({
-      id: product?.id, shopId, name: form.name.trim(), description: form.description.trim(), price, stock,
-      category: form.category, photos: form.photos, variants: variants.length ? variants : undefined,
-    });
+    try {
+      await saveProduct({
+        id: product?.id, shopId, name: form.name.trim(), description: form.description.trim(), price, stock,
+        category: form.category, photos: form.photos, variants: variants.length ? variants : undefined,
+      });
+    } catch (err) {
+      toast.error((err as Error).message);
+      return;
+    }
     toast.success(product ? "Product updated." : "Product added. An admin will review it before it appears in the shop.");
     onOpenChange(false);
     onSaved();

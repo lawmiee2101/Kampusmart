@@ -8,6 +8,7 @@ import { CartProvider } from "@/lib/cart-context";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { ScrollExtras } from "@/components/scroll-extras";
+import { NavProgress } from "@/components/nav-progress";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Splash } from "@/components/splash";
 import { Toaster } from "@/components/ui/sonner";
@@ -53,6 +54,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             {/* Where pop-up messages like "Added to cart" appear */}
             <Toaster />
             <ScrollExtras />
+            <NavProgress />
             {/* Gold bar at the very top that fills as you scroll down the page */}
             <div aria-hidden className="scroll-progress" />
           </CartProvider>

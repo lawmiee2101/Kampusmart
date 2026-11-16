@@ -62,7 +62,7 @@ export default function SellerOverviewPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="font-display text-3xl font-bold">{shop.name}</h1>
+      <h1 className="font-display text-3xl font-bold">Overview</h1>
 
       {/* New-order alert */}
       {newOrders > 0 && (

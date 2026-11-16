@@ -1,15 +1,24 @@
 // Guard for every page under /seller: only logged-in sellers may see them.
 // Anyone else is sent to the login page.
+// It also shows which shop (or seller profile) this dashboard belongs to, at the top of every seller page.
 "use client";
 
-import { useAuth } from "@/lib/auth-context";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { ExternalLink } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
+import { getShopByOwner } from "@/lib/api";
 import { DashboardNav } from "@/components/dashboard-nav";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import type { Shop } from "@/lib/types";
 
 export function SellerGuard({ children }: { children: React.ReactNode }) {
   const { user, ready } = useAuth();
   const router = useRouter();
+  const [shop, setShop] = useState<Shop>();
 
   // Once we know who is logged in, redirect non-sellers to /login.
   // replace (not push) so the Back button doesn't return to this blocked page.
@@ -17,15 +26,41 @@ export function SellerGuard({ children }: { children: React.ReactNode }) {
     if (ready && user?.role !== "seller") router.replace("/login");
   }, [ready, user, router]);
 
+  // Load the seller's shop for the header (and again when they save their profile)
+  useEffect(() => {
+    if (user?.role !== "seller") return;
+    const load = () => { getShopByOwner(user.id).then(setShop); };
+    load();
+    window.addEventListener("km:data", load);
+    return () => window.removeEventListener("km:data", load);
+  }, [user]);
+
   // Show nothing while checking, so the dashboard never flashes for the wrong user.
   if (!ready || user?.role !== "seller") return null;
 
-  // A seller is logged in: show the requested seller page.
   return (
     <div className="flex flex-col gap-6">
+      {/* Whose dashboard this is */}
+      {shop && (
+        <div style={{ viewTransitionName: "dash-head" }} className="flex flex-wrap items-center gap-4">
+          <Avatar className="size-14 ring-2 ring-accent">
+            <AvatarImage src={shop.logo} alt="" />
+            <AvatarFallback className="font-bold">{shop.name.slice(0, 2)}</AvatarFallback>
+          </Avatar>
+          <div className="flex min-w-0 flex-col">
+            <span className="text-sm text-muted-foreground">{shop.kind === "personal" ? "Your seller page" : "Your shop"}</span>
+            <span className="flex flex-wrap items-center gap-2">
+              <span className="truncate font-display text-2xl font-bold">{shop.name}</span>
+              <Badge variant="outline">{shop.category}</Badge>
+            </span>
+          </div>
+          <Button asChild variant="outline" size="sm" className="ml-auto">
+            <Link href={`/shops/${shop.id}`}><ExternalLink data-icon="inline-start" /> View as a buyer</Link>
+          </Button>
+        </div>
+      )}
       <DashboardNav title="Seller dashboard" links={[{ href: "/seller", label: "Overview" }, { href: "/seller/products", label: "Products" }, { href: "/seller/orders", label: "Orders" }, { href: "/seller/shop", label: "Profile" }]} />
       {children}
     </div>
   );
 }
-

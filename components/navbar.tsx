@@ -32,7 +32,7 @@ function NavLinks() {
     <Link
       href={href}
       aria-current={path === href || path.startsWith(href + "/") ? "page" : undefined}
-      className="relative flex w-fit items-center transition-colors hover:text-primary aria-[current=page]:text-primary after:absolute after:-bottom-1 after:left-0 after:h-0.5 after:w-full after:origin-left after:scale-x-0 after:rounded-full after:bg-accent after:transition-transform hover:after:scale-x-100 aria-[current=page]:after:scale-x-100"
+      className="relative flex w-fit items-center whitespace-nowrap transition-colors hover:text-primary aria-[current=page]:text-primary after:absolute after:-bottom-1 after:left-0 after:h-0.5 after:w-full after:origin-left after:scale-x-0 after:rounded-full after:bg-accent after:transition-transform hover:after:scale-x-100 aria-[current=page]:after:scale-x-100"
     >
       {label}{badge}
     </Link>
@@ -44,7 +44,7 @@ function NavLinks() {
       {user && user.role !== "admin" && link("/orders", "My orders", <Count n={buyerUpdates} label="order update" />)}
       {user && user.role !== "admin" && link("/wishlist", "Wishlist")}
       {/* Seller-only and admin-only links */}
-      {user?.role === "seller" && link("/seller", "Seller dashboard", <Count n={sellerNew} label="new order" />)}
+      {user?.role === "seller" && link("/seller", "My shop", <Count n={sellerNew} label="new order" />)}
       {user?.role !== "seller" && user?.role !== "admin" && link("/sell", "Sell")}
       {user?.role === "admin" && link("/admin", "Admin")}
       {link("/about", "About")}
@@ -84,19 +84,22 @@ export function Navbar() {
     <header style={{ viewTransitionName: "site-header" }} className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-md transition-shadow duration-300 [[data-scrolled]_&]:shadow-md [[data-scrolled]_&]:shadow-primary/5">
       <nav aria-label="Main" className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 transition-[padding] duration-300 sm:gap-6 [[data-scrolled]_&]:py-2">
         {/* Logo: icon + name, goes back to the home page */}
+        {/* On desktop the logo and the right side take equal space, so the links sit in the true center */}
+        <div className="flex shrink-0 lg:flex-1 lg:basis-0">
         <Link href="/" className="group flex shrink-0 items-center gap-2 font-display text-xl font-bold text-brand dark:text-primary sm:text-2xl">
           <Image src="/images/kampusmart_logo.png" alt="" width={40} height={37} priority className="h-auto w-9 transition duration-500 group-hover:-rotate-12 group-hover:scale-110 dark:hidden sm:w-10" />
           <Image src="/images/kampusmart_logo_marigold.png" alt="" width={40} height={37} priority className="hidden h-auto w-9 transition duration-500 group-hover:-rotate-12 group-hover:scale-110 dark:block sm:w-10" />
           KampusMart
         </Link>
+        </div>
 
         {/* Desktop links: hidden on phones and tablets, shown from 1024px wide (lg) */}
-        <div className="hidden gap-6 text-sm font-medium lg:flex"><NavLinks /></div>
+        <div className="hidden shrink-0 justify-center gap-5 text-sm font-medium lg:flex xl:gap-7"><NavLinks /></div>
 
         {/* Right side */}
-        <div className="ml-auto flex items-center gap-1 sm:gap-2">
-          <NavSearch className="hidden w-52 xl:block" />
-          <Button asChild variant="ghost" size="icon-lg" className="hidden lg:inline-flex xl:hidden" aria-label="Search products">
+        <div className="ml-auto flex items-center justify-end gap-1 sm:gap-2 lg:ml-0 lg:flex-1 lg:basis-0">
+          <NavSearch className="hidden w-52 2xl:block" />
+          <Button asChild variant="ghost" size="icon-lg" className="hidden lg:inline-flex 2xl:hidden" aria-label="Search products">
             <Link href="/products"><Search /></Link>
           </Button>
           <ThemeToggle />
