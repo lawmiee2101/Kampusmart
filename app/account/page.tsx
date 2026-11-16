@@ -1,0 +1,104 @@
+// My account: edit your name, email, contact number, student number and course.
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { toast } from "sonner";
+import { updateUser } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import type { User } from "@/lib/types";
+
+export default function AccountPage() {
+  const { user, ready } = useAuth();
+  if (!ready) return null;
+  if (!user) {
+    return (
+      <Empty>
+        <EmptyHeader><EmptyTitle>Log in to see your account</EmptyTitle></EmptyHeader>
+        <EmptyContent><Button asChild><Link href="/login">Log in</Link></Button></EmptyContent>
+      </Empty>
+    );
+  }
+  // key = user id, so the form starts over if someone else logs in
+  return <AccountForm key={user.id} user={user} />;
+}
+
+function AccountForm({ user }: { user: User }) {
+  const { login } = useAuth();
+  const [form, setForm] = useState({
+    name: user.name, email: user.email, contactNumber: user.contactNumber,
+    studentNumber: user.studentNumber ?? "", course: user.course ?? "",
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    setForm({ ...form, [k]: e.target.value }); setErrors({ ...errors, [k]: "" });
+  };
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    const next: Record<string, string> = {};
+    if (!form.name.trim()) next.name = "Enter your name.";
+    if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) next.email = "Enter a valid email.";
+    if (!/^09\d{9}$/.test(form.contactNumber)) next.contactNumber = "Use an 11-digit mobile number starting with 09.";
+    const sn = form.studentNumber.trim().toUpperCase();
+    if (sn && !/^\d{4}-\d{5}-[A-Z]{2}-\d$/.test(sn)) next.studentNumber = "Use the format 2023-00001-MN-0.";
+    setErrors(next);
+    if (Object.keys(next).length) return;
+    const updated = await updateUser(user.id, {
+      name: form.name.trim(), email: form.email.trim().toLowerCase(), contactNumber: form.contactNumber,
+      studentNumber: sn || undefined, course: form.course.trim() || undefined,
+    });
+    if (!updated) return setErrors({ email: "Another account already uses this email." });
+    await login(updated.email); // refresh the saved login with the new details
+    toast.success("Your details were saved.");
+  }
+
+  const field = (k: keyof typeof form, label: string, props: React.ComponentProps<typeof Input> = {}) => (
+    <Field data-invalid={!!errors[k] || undefined}>
+      <FieldLabel htmlFor={`acc-${k}`}>{label}</FieldLabel>
+      <Input id={`acc-${k}`} className="h-11" value={form[k]} onChange={set(k)} aria-invalid={!!errors[k] || undefined} {...props} />
+      {errors[k] && <FieldError>{errors[k]}</FieldError>}
+    </Field>
+  );
+
+  return (
+    <div className="mx-auto flex max-w-2xl flex-col gap-6">
+      <div>
+        <h1 className="font-display text-4xl font-bold">My account</h1>
+        <p className="flex flex-wrap items-center gap-2 text-muted-foreground">
+          Signed in as <Badge variant="outline" className="capitalize">{user.role}</Badge>
+          {user.sellerStatus === "pending" && <Badge className="bg-accent text-accent-foreground">Seller application in review</Badge>}
+        </p>
+      </div>
+      <Card>
+        <CardHeader><CardTitle className="font-display text-xl">Your details</CardTitle><CardDescription>Sellers see your name and number when you order, so they can arrange the meet-up.</CardDescription></CardHeader>
+        <CardContent>
+          <form onSubmit={save} noValidate>
+            <FieldGroup>
+              {field("name", "Full name", { autoComplete: "name" })}
+              {field("email", "Email", { type: "email", autoComplete: "email" })}
+              {field("contactNumber", "Mobile number", { inputMode: "numeric", autoComplete: "tel" })}
+              <div className="grid gap-4 sm:grid-cols-2">
+                {field("studentNumber", "Student number", { placeholder: "2023-00001-MN-0" })}
+                {field("course", "Course and year", { placeholder: "BSIT 3-1" })}
+              </div>
+              <Button type="submit" className="self-start">Save changes</Button>
+            </FieldGroup>
+          </form>
+        </CardContent>
+      </Card>
+      {user.role === "buyer" && user.sellerStatus !== "pending" && (
+        <Card>
+          <CardHeader><CardTitle className="font-display text-xl">Want to sell?</CardTitle><CardDescription>Open a shop after a quick student ID check.</CardDescription></CardHeader>
+          <CardContent><Button asChild variant="outline"><Link href="/sell">Apply as a seller</Link></Button></CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}

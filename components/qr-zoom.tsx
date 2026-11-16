@@ -1,0 +1,35 @@
+// A QR code thumbnail you can tap to see full size, so it's easy to scan from another phone.
+"use client";
+
+import Image from "next/image";
+import { Maximize2 } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
+
+export function QrZoom({ src, shopName, amount, className }: { src: string; shopName: string; amount?: number; className?: string }) {
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <button type="button" aria-label={`Show ${shopName}'s QR code full size`}
+          className={cn("group relative block overflow-hidden rounded-lg border bg-white transition hover:border-primary hover:shadow-md", className)}>
+          <Image src={src} alt={`GCash / Maya QR code for ${shopName}`} fill sizes="160px" className="object-contain p-1" />
+          <span className="absolute bottom-1.5 right-1.5 grid size-7 place-items-center rounded-full bg-background/90 shadow transition group-hover:scale-110">
+            <Maximize2 className="size-3.5" />
+          </span>
+        </button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="font-display text-2xl">{shopName}</DialogTitle>
+          <DialogDescription>
+            Scan with GCash or Maya{amount != null && <> and pay <span className="font-semibold text-foreground">₱{amount.toLocaleString()}</span></>}.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="relative mx-auto aspect-square w-full max-w-sm overflow-hidden rounded-xl border bg-white">
+          <Image src={src} alt={`GCash / Maya QR code for ${shopName}, full size`} fill sizes="400px" className="object-contain p-3" />
+        </div>
+        <p className="text-center text-xs text-muted-foreground">Tip: take a screenshot to scan it from your gallery.</p>
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -1,0 +1,13 @@
+// Browser tab title = the seller's or shop's name (from the starter data).
+import type { Metadata } from "next";
+import { seedShops } from "@/data/seed";
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const shop = seedShops.find((s) => s.id === id);
+  return { title: shop?.name ?? "Seller", description: shop?.description };
+}
+
+export default function Layout({ children }: { children: React.ReactNode }) {
+  return children;
+}

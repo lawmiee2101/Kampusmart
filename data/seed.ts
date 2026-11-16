@@ -31,48 +31,50 @@ export const seedUsers: User[] = [
 ];
 
 // ---------------------------------------------------------------
-// Shops: two per category, plus Lawrence's own shop (s13). ownerId links each shop to its seller above.
-// Only s1 has a logo; the others show their initials (logo is optional).
+// Shops: two per category. "personal" = an individual selling as themselves (their photo, their name);
+// otherwise it's a named shop with a logo.
+// plus Lawrence's own shop (s13). ownerId links each shop to its seller above.
+// Every shop has a logo in public/images/ (logo is optional: new shops show their initials).
 // ---------------------------------------------------------------
 export const seedShops: Shop[] = [
   { id: "s1", ownerId: "u2", name: "Ate Mylene's Bakery", logo: "/images/shop-mylene.png",
     description: "Fresh ube pandesal and cookies, baked every morning.", contactNumber: "09000000002",
-    category: "Food", pickupPoints: ["PUP Lagoon", "Main Building lobby"], paymentQr: "/images/qr-sample.png" },
-  { id: "s2", ownerId: "u4", name: "Thrift Kanto",
-    description: "Hand-picked ukay finds, washed and ready to wear.", contactNumber: "09000000004",
-    category: "Clothing", pickupPoints: ["PUP Lagoon", "Gym entrance"], paymentQr: "/images/qr-sample.png" },
-  { id: "s3", ownerId: "u5", name: "Gawa ni Bea",
-    description: "Hand-painted tote bags, bookmarks and crochet made in my dorm.", contactNumber: "09000000005",
-    category: "Crafts", pickupPoints: ["Library entrance"], paymentQr: "/images/qr-sample.png" },
-  { id: "s4", ownerId: "u6", name: "Kislap Accessories",
+    category: "Food", pickupPoints: ["PUP Lagoon", "Main Building lobby"], paymentQr: "/images/qr/qr-s1.png" },
+  { id: "s2", ownerId: "u4", kind: "personal", name: "Carlo Reyes", logo: "/images/sellers/carlo.jpg",
+    description: "I hand-pick ukay finds every weekend, wash them and sell them for students on a budget.", contactNumber: "09000000004",
+    category: "Clothing", pickupPoints: ["PUP Lagoon", "Gym entrance"], paymentQr: "/images/qr/qr-s2.png" },
+  { id: "s3", ownerId: "u5", kind: "personal", name: "Bea Navarro", logo: "/images/sellers/bea.jpg",
+    description: "Fine arts student. I hand-paint tote bags and bookmarks and crochet between classes.", contactNumber: "09000000005",
+    category: "Crafts", pickupPoints: ["Library entrance"], paymentQr: "/images/qr/qr-s3.png" },
+  { id: "s4", ownerId: "u6", name: "Kislap Accessories", logo: "/images/shops/shop-s4.png",
     description: "Beaded bracelets, earrings and phone charms. Custom names available.", contactNumber: "09000000006",
-    category: "Accessories", pickupPoints: ["Main Building lobby", "PUP Lagoon"], paymentQr: "/images/qr-sample.png" },
-  { id: "s5", ownerId: "u7", name: "Iskolar Supplies",
+    category: "Accessories", pickupPoints: ["Main Building lobby", "PUP Lagoon"], paymentQr: "/images/qr/qr-s4.png" },
+  { id: "s5", ownerId: "u7", name: "Iskolar Supplies", logo: "/images/shops/shop-s5.png",
     description: "Exam essentials at student prices: bluebooks, pens, folders.", contactNumber: "09000000007",
-    category: "School Supplies", pickupPoints: ["Main Building lobby", "Pureza LRT station"], paymentQr: "/images/qr-sample.png" },
-  { id: "s6", ownerId: "u8", name: "TutorMate & Layouts",
-    description: "Math tutoring, research paper formatting and poster layouts.", contactNumber: "09000000008",
-    category: "Services", pickupPoints: ["Library entrance", "Online (Google Meet)"], paymentQr: "/images/qr-sample.png" },
-  { id: "s7", ownerId: "u10", name: "Kusina ni Kuya Jun",
+    category: "School Supplies", pickupPoints: ["Main Building lobby", "Pureza LRT station"], paymentQr: "/images/qr/qr-s5.png" },
+  { id: "s6", ownerId: "u8", kind: "personal", name: "Trisha Lim", logo: "/images/sellers/trisha.jpg",
+    description: "Math education major. I tutor algebra and calculus, and format research papers and posters.", contactNumber: "09000000008",
+    category: "Services", pickupPoints: ["Library entrance", "Online (Google Meet)"], paymentQr: "/images/qr/qr-s6.png" },
+  { id: "s7", ownerId: "u10", name: "Kusina ni Kuya Jun", logo: "/images/shops/shop-s7.png",
     description: "Home-cooked rice meals and merienda, made fresh before 10 AM.", contactNumber: "09000000010",
-    category: "Food", pickupPoints: ["PUP Lagoon"], paymentQr: "/images/qr-sample.png" },
-  { id: "s8", ownerId: "u11", name: "Iskolar Merch Co.",
+    category: "Food", pickupPoints: ["PUP Lagoon"], paymentQr: "/images/qr/qr-s7.png" },
+  { id: "s8", ownerId: "u11", name: "Iskolar Merch Co.", logo: "/images/shops/shop-s8.png",
     description: "Maroon-and-gold hoodies, caps and lanyards for proud Iskolars.", contactNumber: "09000000011",
-    category: "Clothing", pickupPoints: ["Main Building lobby", "Gym entrance"], paymentQr: "/images/qr-sample.png" },
-  { id: "s9", ownerId: "u12", name: "Sticker Sining",
+    category: "Clothing", pickupPoints: ["Main Building lobby", "Gym entrance"], paymentQr: "/images/qr/qr-s8.png" },
+  { id: "s9", ownerId: "u12", name: "Sticker Sining", logo: "/images/shops/shop-s9.png",
     description: "Waterproof vinyl stickers for laptops, tumblers and notebooks.", contactNumber: "09000000012",
-    category: "Crafts", pickupPoints: ["PUP Lagoon", "Library entrance"], paymentQr: "/images/qr-sample.png" },
-  { id: "s10", ownerId: "u13", name: "Tali & Tahi",
+    category: "Crafts", pickupPoints: ["PUP Lagoon", "Library entrance"], paymentQr: "/images/qr/qr-s9.png" },
+  { id: "s10", ownerId: "u13", name: "Tali & Tahi", logo: "/images/shops/shop-s10.png",
     description: "Hand-knotted macramé and sewn scrunchies, small-batch.", contactNumber: "09000000013",
-    category: "Accessories", pickupPoints: ["Main Building lobby"], paymentQr: "/images/qr-sample.png" },
-  { id: "s11", ownerId: "u14", name: "Print & Bind Hub",
+    category: "Accessories", pickupPoints: ["Main Building lobby"], paymentQr: "/images/qr/qr-s10.png" },
+  { id: "s11", ownerId: "u14", name: "Print & Bind Hub", logo: "/images/shops/shop-s11.png",
     description: "Printing, binding and laminating near campus. Send files before 8 PM for next-day pickup.", contactNumber: "09000000014",
-    category: "School Supplies", pickupPoints: ["Pureza LRT station", "Main Building lobby"], paymentQr: "/images/qr-sample.png" },
-  { id: "s12", ownerId: "u15", name: "Snap & Code",
-    description: "Grad photos on campus, programming help and resume layouts.", contactNumber: "09000000015",
-    category: "Services", pickupPoints: ["PUP Lagoon", "Online (Google Meet)"], paymentQr: "/images/qr-sample.png" },
+    category: "School Supplies", pickupPoints: ["Pureza LRT station", "Main Building lobby"], paymentQr: "/images/qr/qr-s11.png" },
+  { id: "s12", ownerId: "u15", kind: "personal", name: "Marco Aquino", logo: "/images/sellers/marco.jpg",
+    description: "CS senior. I shoot grad photos, help with programming projects and lay out resumes.", contactNumber: "09000000015",
+    category: "Services", pickupPoints: ["PUP Lagoon", "Online (Google Meet)"], paymentQr: "/images/qr/qr-s12.png" },
   // Lawrence's shop: the only shop with a REAL payment QR (InstaPay).
-  { id: "s13", ownerId: "u16", name: "Kuya Law's Lagoon Snacks",
+  { id: "s13", ownerId: "u16", name: "Kuya Law's Lagoon Snacks", logo: "/images/shops/shop-s13.png",
     description: "Cheap, filling merienda between classes. Freshly made, sold at the Lagoon.", contactNumber: "09000000016",
     category: "Food", pickupPoints: ["PUP Lagoon", "Main Building lobby"], paymentQr: "/images/qr-real.jpg" },
 ];
@@ -85,10 +87,10 @@ export const seedShops: Shop[] = [
 // ---------------------------------------------------------------
 export const seedProducts: Product[] = [
   // ----- s1: Ate Mylene's Bakery (Food) -----
-  { id: "p1", shopId: "s1", name: "Ube Cheese Pandesal (6 pcs)", photos: ["/images/ube-pandesal.jpg"],
+  { id: "p1", shopId: "s1", name: "Ube Cheese Pandesal (6 pcs)", photos: ["/images/products/ube-cheese-pandesal.jpg"],
     description: "Soft pandesal filled with ube halaya and cheese.", price: 90, stock: 20,
     category: "Food", status: "approved", createdAt: "2026-11-10" },
-  { id: "p2", shopId: "s1", name: "Choco Chip Cookies", photos: ["/images/cookies.jpg"],
+  { id: "p2", shopId: "s1", name: "Choco Chip Cookies", photos: ["/images/products/choco-chip-cookies.jpg"],
     description: "Chewy cookies, 3 pieces per pack.", price: 45, stock: 3,
     category: "Food", variants: ["Classic", "Double choco"], status: "approved", createdAt: "2026-11-12" },
   { id: "p3", shopId: "s1", name: "Leche Flan Cup", photos: ["/images/products/leche-flan.jpg"],

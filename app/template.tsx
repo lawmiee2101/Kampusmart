@@ -1,0 +1,11 @@
+// A template re-mounts on every page change (unlike layout.tsx), so this is where
+// the page-to-page animation lives: the old page fades out, the new one rises in.
+import { ViewTransition } from "react";
+
+export default function Template({ children }: { children: React.ReactNode }) {
+  return (
+    <ViewTransition enter="page-in" exit="page-out" default="none">
+      <div>{children}</div>
+    </ViewTransition>
+  );
+}

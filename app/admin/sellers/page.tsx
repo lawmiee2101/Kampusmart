@@ -13,10 +13,10 @@ export default function AdminSellersPage() {
   const [pending, setPending] = useState<User[]>([]);
 
   // Load everyone whose seller application is waiting for a decision.
-  async function refresh() {
-    setPending((await getUsers()).filter((u) => u.sellerStatus === "pending"));
+  function refresh() {
+    getUsers().then((all) => setPending(all.filter((u) => u.sellerStatus === "pending")));
   }
-  useEffect(() => { refresh(); }, []);
+  useEffect(refresh, []);
 
   // Approve or reject one applicant, confirm it, and reload the list.
   async function decide(user: User, status: "approved" | "rejected") {
@@ -27,11 +27,18 @@ export default function AdminSellersPage() {
 
   // Nothing waiting: show a message instead of a blank page.
   if (pending.length === 0) {
-    return <Empty><EmptyHeader><EmptyTitle>No seller applications waiting</EmptyTitle></EmptyHeader></Empty>;
+    return (
+      <div className="flex flex-col gap-5">
+        <h1 className="font-display text-3xl font-bold">Seller requests</h1>
+        <Empty className="border border-dashed"><EmptyHeader><EmptyTitle>No seller applications waiting</EmptyTitle></EmptyHeader></Empty>
+      </div>
+    );
   }
 
   return (
-    // One card per applicant (2 per row on bigger screens)
+    <div className="flex flex-col gap-5">
+    <h1 className="font-display text-3xl font-bold">Seller requests</h1>
+    {/* One card per applicant (2 per row on bigger screens) */}
     <div className="grid gap-4 md:grid-cols-2">
       {pending.map((u) => (
         <Card key={u.id}>
@@ -43,7 +50,10 @@ export default function AdminSellersPage() {
 
           {/* Their uploaded student ID, for the admin to check */}
           <CardContent>
-            {u.studentIdPhoto && <img src={u.studentIdPhoto} alt={`Student ID of ${u.name}`} className="rounded-md" />}
+            {u.studentIdPhoto
+              // eslint-disable-next-line @next/next/no-img-element -- uploaded ID stored as a data URL
+              ? <img src={u.studentIdPhoto} alt={`Student ID of ${u.name}`} className="max-h-64 rounded-md" />
+              : <p className="text-sm text-muted-foreground">No ID photo uploaded.</p>}
           </CardContent>
 
           {/* The admin's decision */}
@@ -53,6 +63,7 @@ export default function AdminSellersPage() {
           </CardFooter>
         </Card>
       ))}
+    </div>
     </div>
   );
 }

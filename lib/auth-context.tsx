@@ -12,7 +12,7 @@ import type { User } from "./types";
 type Auth = {
   user: User | null;     // the logged-in user, or null if nobody
   ready: boolean;        // true once we've checked for a saved login
-  login: (email: string) => Promise<boolean>;
+  login: (email: string) => Promise<User | null>; // the user, or null if no account
   logout: () => void;
 };
 
@@ -25,18 +25,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
 
   // When the site opens, restore the saved login so a refresh doesn't log you out.
+  // Also follow logins/logouts made in another tab of the same browser.
   useEffect(() => {
-    setUser(load<User | null>("session", null));
-    setReady(true);
+    const restore = () => { setUser(load<User | null>("session", null)); setReady(true); };
+    restore();
+    const onStorage = (e: StorageEvent) => { if (e.key === "km:session") restore(); };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
 
   // Log in: find the account with this email and remember it.
   async function login(email: string) {
     const found = (await getUsers()).find((u) => u.email === email);
-    if (!found) return false; // no account with that email
+    if (!found) return null; // no account with that email
     setUser(found);
     save("session", found);
-    return true;
+    return found;
   }
 
   // Log out: forget the current user.

@@ -61,6 +61,10 @@
   --color-secondary: var(--secondary);                       /* less important button background */
   --color-primary-foreground: var(--primary-foreground);     /* text on maroon buttons */
   --color-primary: var(--primary);                           /* maroon: main buttons, links, logo */
+  --color-lagoon: var(--lagoon);                             /* teal: "fresh", success, info highlights */
+  --color-lagoon-foreground: var(--lagoon-foreground);       /* text on lagoon */
+  --color-brand: var(--brand);                               /* maroon panels (hero, footer) in both themes */
+  --color-brand-foreground: var(--brand-foreground);         /* text on brand panels */
 
   /* ----- Pop-ups and cards ----- */
   --color-popover-foreground: var(--popover-foreground);   /* text in dropdowns */
@@ -105,7 +109,11 @@
   --muted-foreground: #6B6873;      /* gray text: dates, "3 left", hints */
   --accent: #F2B33D;                /* Marigold: featured badges, highlights */
   --accent-foreground: #1E1D24;     /* dark text on marigold */
-  --destructive: oklch(0.577 0.245 27.325); /* red: cancel, delete, errors */
+  --lagoon: #2E7D74;                /* Lagoon: teal third color */
+  --lagoon-foreground: #FFFFFF;     /* white text on lagoon */
+  --brand: #7B1E2B;                 /* Maroon panels: hero, footer, page headers */
+  --brand-foreground: #FFFFFF;
+  --destructive: #C42B1C;           /* red: cancel, delete, errors (white text on it passes 4.5:1) */
 
   /* ----- Borders and focus ----- */
   --border: #E4E1DA;                /* Line: borders and dividers */
@@ -135,41 +143,47 @@
 
 /* ============================================================
    .dark
-   Colors for dark mode. KampusMart doesn't use dark mode yet,
-   but shadcn expects this block to exist, so we keep its defaults.
+   Dark mode (toggle in the navbar). Same brand, tuned for a dark
+   background: maroon text and buttons switch to marigold so they stay readable
+   (at least 4.5:1 contrast), and the big maroon panels stay maroon.
    ============================================================ */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  --background: #141217;            /* near-black with a hint of plum */
+  --foreground: #F3F0EA;            /* warm paper white */
+  --card: #1D1A21;
+  --card-foreground: #F3F0EA;
+  --popover: #1D1A21;
+  --popover-foreground: #F3F0EA;
+  --primary: #D8B36A;               /* soft gold: marigold toned down so it doesn't glow on dark */
+  --primary-foreground: #1E1D24;
+  --secondary: #26222B;
+  --secondary-foreground: #F3F0EA;
+  --muted: #26222B;
+  --muted-foreground: #ABA5B3;
+  --accent: #D8B36A;                /* same soft gold, not neon */
+  --accent-foreground: #1E1D24;
+  --lagoon: #6FA79E;                /* muted teal */
+  --lagoon-foreground: #0F1A19;
+  --brand: #6E1A27;
+  --brand-foreground: #FFFFFF;
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --border: #322D38;
+  --input: #3A3540;
+  --ring: #D8B36A;
+  --chart-1: #D8B36A;
+  --chart-2: #6FA79E;
+  --chart-3: #ABA5B3;
+  --chart-4: #8A8392;
+  --chart-5: #5E5866;
+  --sidebar: #1D1A21;
+  --sidebar-foreground: #F3F0EA;
+  --sidebar-primary: #D8B36A;
+  --sidebar-primary-foreground: #1E1D24;
+  --sidebar-accent: #26222B;
+  --sidebar-accent-foreground: #F3F0EA;
+  --sidebar-border: #322D38;
+  --sidebar-ring: #D8B36A;
+  color-scheme: dark;
 }
 
 /* ============================================================
@@ -184,9 +198,190 @@
   /* The page uses our background color and text color */
   body {
     @apply bg-background text-foreground;
+    overflow-x: clip; /* tilted decorations never cause sideways scrolling */
   }
   /* The whole site uses the body font by default */
   html {
     @apply font-sans;
+    scroll-behavior: smooth;   /* anchor links glide instead of jumping */
+  }
+  /* Respect people who turn off animations in their device settings */
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
   }
 }
+
+/* ============================================================
+   Scroll reveal: add className="reveal" to fade + slide a section
+   in as it scrolls into view. Pure CSS (scroll-driven animation),
+   so no JavaScript. Browsers without support just show it normally.
+   ============================================================ */
+@keyframes reveal-in {
+  from { opacity: 0; transform: translateY(24px) scale(0.98); }
+  to   { opacity: 1; transform: none; }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+  }
+}
+/* ============================================================
+   Motion helpers (all turned off for people who prefer less motion)
+   - .marquee      : a row that scrolls sideways forever (shop names)
+   - .float-slow   : gently bobs up and down (hero photos)
+   - .stagger > *  : children fade up one after another
+   ============================================================ */
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+@keyframes float-y {
+  0%, 100% { transform: translateY(0) rotate(var(--tilt, 0deg)); }
+  50%      { transform: translateY(-12px) rotate(var(--tilt, 0deg)); }
+}
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes wiggle {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-12deg); }
+  75% { transform: rotate(12deg); }
+}
+@keyframes pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .marquee { animation: marquee 40s linear infinite; will-change: transform; }
+  .float-slow { animation: float-y 6s ease-in-out infinite; will-change: transform; }
+  .float-slow.delay-1 { animation-delay: -2s; }
+  .float-slow.delay-2 { animation-delay: -4s; }
+  .stagger > * { animation: fade-up 0.5s ease-out both; }
+  .stagger > *:nth-child(1) { animation-delay: 0ms; }
+  .stagger > *:nth-child(2) { animation-delay: 60ms; }
+  .stagger > *:nth-child(3) { animation-delay: 120ms; }
+  .stagger > *:nth-child(4) { animation-delay: 180ms; }
+  .stagger > *:nth-child(5) { animation-delay: 240ms; }
+  .stagger > *:nth-child(6) { animation-delay: 300ms; }
+  .stagger > *:nth-child(7) { animation-delay: 360ms; }
+  .stagger > *:nth-child(8) { animation-delay: 420ms; }
+  .stagger > *:nth-child(n+9) { animation-delay: 480ms; }
+  .hover-wiggle:hover svg { animation: wiggle 0.4s ease-in-out; }
+  .pop { animation: pop 0.35s ease-out; }
+}
+/* Hero "by students": a marigold underline that grows from left to right (no image needed) */
+.hero-underline {
+  padding-bottom: 0.08em;
+  background: linear-gradient(currentColor, currentColor) left bottom / 100% 0.09em no-repeat;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-underline { animation: underline-grow 0.9s cubic-bezier(.2,.8,.2,1) 0.5s both; }
+}
+@keyframes underline-grow { from { background-size: 0% 0.09em; } }
+@keyframes loading-bar { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+
+/* ============================================================
+   Page transitions (React <ViewTransition> in app/template.tsx)
+   Old page leaves fast, new page rises in. The navbar stays still.
+   ============================================================ */
+::view-transition { pointer-events: none; }
+::view-transition-old(.page-out) { animation: 140ms ease-in both vt-fade-out; }
+::view-transition-new(.page-in)  { animation: 320ms cubic-bezier(.2,.7,.2,1) 80ms both vt-rise-in; }
+@keyframes vt-fade-out { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes vt-rise-in  { from { opacity: 0; transform: translateY(14px); } }
+
+::view-transition-group(site-header) { animation: none; z-index: 100; }
+::view-transition-old(site-header) { display: none; }
+::view-transition-new(site-header) { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*), ::view-transition-new(*), ::view-transition-group(*) {
+    animation-duration: 0s !important; animation-delay: 0s !important;
+  }
+}
+
+/* Scroll progress bar: pure CSS, follows the page scroll */
+.scroll-progress {
+  position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 60;
+  background: linear-gradient(90deg, var(--accent), var(--lagoon));
+  transform-origin: left; transform: scaleX(0);
+}
+@supports (animation-timeline: scroll()) {
+  .scroll-progress { animation: grow-x linear both; animation-timeline: scroll(root); }
+}
+@keyframes grow-x { to { transform: scaleX(1); } }
+
+/* Spotlight: a soft glow that follows the mouse over a card (see product-card.tsx) */
+.spotlight { position: relative; }
+.spotlight::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklab, var(--accent) 22%, transparent), transparent 70%);
+  opacity: 0; transition: opacity 300ms;
+}
+.spotlight:hover::after { opacity: 1; }
+
+/* Big outlined words band on the home page */
+.text-outline { -webkit-text-stroke: 2px var(--brand); color: transparent; }
+
+/* Notifications: put the X close button inside, on the right */
+[data-sonner-toast][data-styled="true"] { padding-right: 2.75rem !important; }
+[data-sonner-toast] [data-close-button] {
+  left: auto !important; right: 0.6rem !important; top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: 1.75rem !important; height: 1.75rem !important; border: none !important;
+  background: transparent !important; color: var(--muted-foreground) !important;
+  opacity: 1 !important; border-radius: 9999px;
+}
+[data-sonner-toast] [data-close-button]:hover { background: var(--muted) !important; color: var(--foreground) !important; }
+[data-sonner-toast] [data-close-button] svg { width: 14px; height: 14px; }
+
+/* No highlighting or dragging with the mouse anywhere on the site, except inside
+   the boxes people type in (search, forms), where selecting text is still needed. */
+body { -webkit-user-select: none; user-select: none; }
+input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
+img { pointer-events: none; } /* photos can't be dragged out; clicks still reach the link or button around them */
+input, textarea { caret-color: var(--primary); }
+html { scrollbar-color: color-mix(in oklab, var(--primary) 45%, transparent) transparent; }
+a { text-underline-offset: 0.2em; }
+
+/* Light/dark switch (components/theme-toggle.tsx): the new theme is revealed in a growing
+   circle. During it, the navbar joins the page snapshot so everything moves as one. */
+html.theme-vt::view-transition-old(root),
+html.theme-vt::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html.theme-vt header { view-transition-name: none !important; }
+
+/* ============================================================
+   Loading screen (components/splash.tsx), matching the Figma storyboard:
+   0–350ms logo in · 350–1000ms bar fills · then slides up and away
+   ============================================================ */
+.splash {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: var(--brand); color: var(--brand-foreground); overflow: hidden;
+  transition: transform 480ms cubic-bezier(.7,0,.3,1);
+}
+html[data-nosplash] .splash { display: none; }
+.splash { will-change: transform; }
+.splash[data-phase="leave"] { transform: translateY(-100%); transition-delay: 220ms; }
+.splash-glow { position: absolute; border-radius: 9999px; filter: blur(90px); pointer-events: none; }
+.splash-glow-a { width: 55vmax; height: 55vmax; right: -18vmax; top: -22vmax; background: color-mix(in oklab, var(--accent) 32%, transparent); }
+.splash-glow-b { width: 50vmax; height: 50vmax; left: -22vmax; bottom: -24vmax; background: rgb(0 0 0 / 0.28); }
+.splash-lockup { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+.splash-logo { animation: splash-in 350ms cubic-bezier(.2,.8,.2,1) both; }
+.splash-word { animation: splash-rise 420ms cubic-bezier(.2,.8,.2,1) 120ms both; }
+.splash-track { width: 12rem; height: 4px; border-radius: 9999px; background: rgb(255 255 255 / 0.18); overflow: hidden; animation: splash-fade 250ms ease 300ms both; }
+.splash-bar { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--accent); transform-origin: left; animation: splash-fill 1600ms cubic-bezier(.1,.7,.2,1) 350ms both; }
+.splash[data-phase="leave"] .splash-bar { animation: splash-finish 220ms ease-out both; }
+@keyframes splash-finish { from { transform: scaleX(var(--bar-from, .9)); } to { transform: scaleX(1); } }
+.splash-tag { position: absolute; bottom: 4rem; font-size: 0.95rem; color: rgb(255 255 255 / 0.72); animation: splash-fade 400ms ease 450ms both; }
+@keyframes splash-in { from { opacity: 0; transform: scale(.85); } }
+@keyframes splash-rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes splash-fade { from { opacity: 0; } }
+@keyframes splash-fill { from { transform: scaleX(0); } to { transform: scaleX(.9); } }

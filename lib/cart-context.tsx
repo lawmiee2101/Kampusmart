@@ -11,8 +11,8 @@ type Cart = {
   items: CartItem[];
   count: number;   // total number of items, for the navbar badge
   add: (item: CartItem) => void;
-  updateQuantity: (productId: string, quantity: number) => void;
-  remove: (productId: string) => void;
+  updateQuantity: (productId: string, quantity: number, variant?: string) => void;
+  remove: (productId: string, variant?: string) => void;
   clear: () => void;
 };
 
@@ -24,7 +24,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [loaded, setLoaded] = useState(false);
 
   // 1. When the site opens, load the saved cart.
-  useEffect(() => { setItems(load<CartItem[]>("cart", [])); setLoaded(true); }, []);
+  //    Also follow changes made in another tab of the same browser.
+  useEffect(() => {
+    const restore = () => { setItems(load<CartItem[]>("cart", [])); setLoaded(true); };
+    restore();
+    const onStorage = (e: StorageEvent) => { if (e.key === "km:cart") restore(); };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
   // 2. Every time the cart changes, save it (only after step 1, so we don't save an empty cart over it).
   useEffect(() => { if (loaded) save("cart", items); }, [items, loaded]);
 
@@ -38,11 +45,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     });
 
   // Change how many of one product.
-  const updateQuantity = (productId: string, quantity: number) =>
-    setItems((prev) => prev.map((i) => (i.productId === productId ? { ...i, quantity } : i)));
+  // (A product can be in the cart twice with different options, so match the option too.)
+  const same = (i: CartItem, productId: string, variant?: string) => i.productId === productId && i.variant === variant;
+  const updateQuantity = (productId: string, quantity: number, variant?: string) =>
+    setItems((prev) => prev.map((i) => (same(i, productId, variant) ? { ...i, quantity } : i)));
 
   // Take a product out of the cart.
-  const remove = (productId: string) => setItems((prev) => prev.filter((i) => i.productId !== productId));
+  const remove = (productId: string, variant?: string) => setItems((prev) => prev.filter((i) => !same(i, productId, variant)));
 
   // Empty the cart (after placing an order).
   const clear = () => setItems([]);

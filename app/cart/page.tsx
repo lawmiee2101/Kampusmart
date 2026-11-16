@@ -1,0 +1,119 @@
+// app/cart/page.tsx
+// Cart: items grouped by shop, quantity controls, total and checkout button.
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { getProduct, getShops } from "@/lib/api";
+import { useCart } from "@/lib/cart-context";
+import { Button } from "@/components/ui/button";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription, EmptyContent } from "@/components/ui/empty";
+import type { Product, Shop } from "@/lib/types";
+
+export default function CartPage() {
+  const { items, updateQuantity, remove } = useCart();
+  const [products, setProducts] = useState<Product[]>([]);
+  const [shops, setShops] = useState<Shop[]>([]);
+
+  // Load the full details of every product in the cart
+  useEffect(() => {
+    Promise.all(items.map((i) => getProduct(i.productId))).then((list) =>
+      setProducts(list.filter((p): p is Product => !!p))
+    );
+    getShops().then(setShops);
+  }, [items]);
+
+  // Empty cart: point the buyer back to the shop
+  if (items.length === 0) {
+    return (
+      <Empty className="border border-dashed">
+        <EmptyHeader>
+          <EmptyMedia variant="icon"><ShoppingBag /></EmptyMedia>
+          <EmptyTitle>Your cart is empty</EmptyTitle>
+          <EmptyDescription>Find something from a student shop.</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent><Button asChild><Link href="/products">Browse products</Link></Button></EmptyContent>
+      </Empty>
+    );
+  }
+
+  // Match each cart line with its product
+  const lines = items
+    .map((item) => ({ item, product: products.find((p) => p.id === item.productId) }))
+    .filter((l): l is { item: typeof l.item; product: Product } => !!l.product);
+
+  // Group lines by shop (each shop becomes its own order)
+  const shopIds = [...new Set(lines.map((l) => l.product.shopId))];
+
+  // Grand total
+  const total = lines.reduce((sum, l) => sum + l.product.price * l.item.quantity, 0);
+  const count = lines.reduce((n, l) => n + l.item.quantity, 0);
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-[1fr_20rem] lg:items-start">
+      <div className="flex flex-col gap-6">
+        <h1 className="font-display text-3xl font-bold md:text-4xl">Cart</h1>
+
+        {/* One card per shop */}
+        {shopIds.map((shopId) => (
+          <Card key={shopId}>
+            <CardHeader>
+              <CardTitle className="font-display">
+                <Link href={`/shops/${shopId}`} className="hover:text-primary">{shops.find((s) => s.id === shopId)?.name}</Link>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col divide-y">
+              {lines.filter((l) => l.product.shopId === shopId).map(({ item, product }) => (
+                <div key={product.id + (item.variant ?? "")} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4 first:pt-0 last:pb-0">
+                  <Link href={`/products/${product.id}`} className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted">
+                    <Image src={product.photos[0]} alt={product.name} fill sizes="64px" className="object-cover" />
+                  </Link>
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <Link href={`/products/${product.id}`} className="truncate font-medium hover:text-primary">{product.name}</Link>
+                    {item.variant && <span className="text-sm text-muted-foreground">{item.variant}</span>}
+                    <span className="text-sm tabular-nums">₱{product.price.toLocaleString()} each</span>
+                  </div>
+
+                  <div className="flex w-full items-center justify-between gap-3 sm:w-auto">
+                    {/* Quantity: never below 1 or above the stock */}
+                    <div className="flex items-center rounded-lg border">
+                      <Button size="icon" variant="ghost" aria-label="Less" disabled={item.quantity <= 1}
+                        onClick={() => updateQuantity(product.id, Math.max(1, item.quantity - 1), item.variant)}><Minus /></Button>
+                      <span className="w-8 text-center tabular-nums">{item.quantity}</span>
+                      <Button size="icon" variant="ghost" aria-label="More" disabled={item.quantity >= product.stock}
+                        onClick={() => updateQuantity(product.id, Math.min(product.stock, item.quantity + 1), item.variant)}><Plus /></Button>
+                    </div>
+                    <span className="w-20 text-right font-semibold tabular-nums">₱{(product.price * item.quantity).toLocaleString()}</span>
+                    <Button size="icon" variant="ghost" aria-label={`Remove ${product.name}${item.variant ? ` (${item.variant})` : ""}`} onClick={() => remove(product.id, item.variant)}>
+                      <Trash2 />
+                    </Button>
+                  </div>
+                  {item.quantity > product.stock && (
+                    <p className="w-full text-sm text-destructive">Only {product.stock} left. Lower the quantity to check out.</p>
+                  )}
+                </div>
+              ))}
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Total and checkout (sticks beside the list on wide screens) */}
+      <Card className="lg:sticky lg:top-24">
+        <CardHeader><CardTitle className="font-display">Summary</CardTitle></CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <div className="flex justify-between text-sm"><span className="text-muted-foreground">{count} item{count === 1 ? "" : "s"} from {shopIds.length} shop{shopIds.length === 1 ? "" : "s"}</span></div>
+          <div className="flex items-baseline justify-between border-t pt-4">
+            <span className="font-medium">Total</span>
+            <span className="font-display text-2xl font-bold tabular-nums">₱{total.toLocaleString()}</span>
+          </div>
+          {shopIds.length > 1 && <p className="text-xs text-muted-foreground">Each shop gets its own order and pickup.</p>}
+          <Button size="lg" asChild><Link href="/checkout">Proceed to checkout</Link></Button>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

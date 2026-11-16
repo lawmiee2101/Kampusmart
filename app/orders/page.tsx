@@ -1,0 +1,116 @@
+// My orders: every order the buyer placed, newest first, with a progress tracker.
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { CalendarClock, MapPin, Package } from "lucide-react";
+import { getOrdersForBuyer, getShops, updateOrderStatus } from "@/lib/api";
+import { markBuyerOrdersSeen } from "@/lib/notifications";
+import { ConfirmButton } from "@/components/confirm-button";
+import { toast } from "sonner";
+import { useAuth } from "@/lib/auth-context";
+import { OrderStatusBadge } from "@/components/order-status-badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription, EmptyContent } from "@/components/ui/empty";
+import { cn } from "@/lib/utils";
+import { formatSchedule } from "@/lib/format";
+import type { Order, OrderStatus, Shop } from "@/lib/types";
+
+const steps: OrderStatus[] = ["Pending", "Confirmed", "Ready for Pickup", "Completed"];
+
+export default function OrdersPage() {
+  const { user, ready } = useAuth();
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [shops, setShops] = useState<Shop[]>([]);
+
+  function refresh() {
+    if (!user) return;
+    getOrdersForBuyer(user.id).then((list) => {
+      setOrders(list.sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+      markBuyerOrdersSeen(user.id, list); // clears the badge on "My orders"
+    });
+    getShops().then(setShops);
+  }
+  useEffect(refresh, [user]);
+
+  async function cancel(o: Order) {
+    await updateOrderStatus(o.id, "Cancelled");
+    toast.success(`Order #${o.id} cancelled.`);
+    refresh();
+  }
+
+  if (ready && !user) {
+    return (
+      <Empty>
+        <EmptyHeader><EmptyTitle>Log in to see your orders</EmptyTitle></EmptyHeader>
+        <EmptyContent><Button asChild><Link href="/login">Log in</Link></Button></EmptyContent>
+      </Empty>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <h1 className="font-display text-4xl font-bold">My orders</h1>
+      {orders.length === 0 ? (
+        <Empty className="border border-dashed">
+          <EmptyHeader>
+            <EmptyMedia variant="icon"><Package /></EmptyMedia>
+            <EmptyTitle>No orders yet</EmptyTitle>
+            <EmptyDescription>When you check out, your orders and their pickup status show up here.</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent><Button asChild><Link href="/products">Start shopping</Link></Button></EmptyContent>
+        </Empty>
+      ) : (
+        <div className="stagger flex flex-col gap-4">
+          {orders.map((o) => {
+            const at = steps.indexOf(o.status);
+            return (
+              <Card key={o.id}>
+                <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <CardTitle className="font-display">{shops.find((s) => s.id === o.shopId)?.name ?? "Shop"}</CardTitle>
+                    <CardDescription>Order #{o.id} · {new Date(o.createdAt).toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" })}</CardDescription>
+                  </div>
+                  <OrderStatusBadge status={o.status} />
+                </CardHeader>
+                <CardContent className="flex flex-col gap-4">
+                  <ul className="text-sm">
+                    {o.items.map((i) => (
+                      <li key={i.productId + (i.variant ?? "")} className="flex justify-between gap-4">
+                        <span>{i.quantity} × {i.name}{i.variant && ` (${i.variant})`}</span>
+                        <span className="tabular-nums">₱{(i.price * i.quantity).toLocaleString()}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="flex flex-wrap justify-between gap-2 text-sm text-muted-foreground">
+                    <span className="flex items-center gap-1.5"><MapPin className="size-4" /> {o.pickupPoint}</span>
+                    <span className="flex items-center gap-1.5"><CalendarClock className="size-4" /> {formatSchedule(o.schedule)}</span>
+                    <span className="font-semibold text-foreground">Total ₱{o.total.toLocaleString()}</span>
+                  </div>
+                  {/* Buyers can cancel until the seller confirms */}
+                  {o.status === "Pending" && (
+                    <ConfirmButton title={`Cancel order #${o.id}?`} description="The seller hasn't confirmed it yet, so you can still cancel. This can't be undone." confirmLabel="Cancel order" onConfirm={() => cancel(o)}>
+                      <Button variant="outline" size="sm" className="self-start">Cancel order</Button>
+                    </ConfirmButton>
+                  )}
+                  {/* Progress tracker */}
+                  {o.status !== "Cancelled" && (
+                    <ol className="grid grid-cols-4 gap-1">
+                      {steps.map((s, i) => (
+                        <li key={s} className="flex flex-col gap-1.5">
+                          <span className={cn("h-1.5 rounded-full transition-colors duration-700", i <= at ? "bg-lagoon" : "bg-muted")} />
+                          <span className={cn("text-[11px] leading-tight", i <= at ? "font-medium" : "text-muted-foreground")}>{s}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}

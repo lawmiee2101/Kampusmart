@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Bar, BarChart, CartesianGrid, XAxis } from "recharts";
 import { getShopByOwner, getOrdersForShop, getProducts } from "@/lib/api";
-import { load, save } from "@/lib/storage";
+import { load } from "@/lib/storage";
 import { useAuth } from "@/lib/auth-context";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -32,11 +32,9 @@ export default function SellerOverviewPage() {
       setOrders(list);
       setProducts(await getProducts({ shopId: s.id }));
 
-      // New-order alert: compare pending orders with last visit
-      const pending = list.filter((o) => o.status === "Pending").length;
-      const seen = load<number>(`seen-orders:${s.id}`, 0);
-      setNewOrders(Math.max(0, pending - seen));
-      save(`seen-orders:${s.id}`, pending);
+      // New-order alert: pending orders the seller hasn't opened the Orders page for yet
+      const seen = load<string[]>(`seen-order-ids:${s.id}`, []);
+      setNewOrders(list.filter((o) => o.status === "Pending" && !seen.includes(o.id)).length);
     });
   }, [user]);
 
@@ -60,7 +58,7 @@ export default function SellerOverviewPage() {
   // Products with 5 or fewer left
   const lowStock = products.filter((p) => p.stock <= 5);
 
-  if (!shop) return <p>Loading...</p>;
+  if (!shop) return <p className="text-muted-foreground">Loading your shop...</p>;
 
   return (
     <div className="flex flex-col gap-6">
@@ -71,7 +69,7 @@ export default function SellerOverviewPage() {
         <Card className="border-primary">
           <CardHeader>
             <CardTitle>You have {newOrders} new order{newOrders > 1 ? "s" : ""}</CardTitle>
-            <CardDescription>Accept them so buyers know you're preparing their items.</CardDescription>
+            <CardDescription>Accept them so buyers know you&apos;re preparing their items.</CardDescription>
           </CardHeader>
           <CardContent>
             <Button asChild><Link href="/seller/orders">View orders</Link></Button>
@@ -125,7 +123,7 @@ export default function SellerOverviewPage() {
             <p className="text-muted-foreground">All products are well stocked.</p>
           ) : (
             lowStock.map((p) => (
-              <p key={p.id}>{p.name}: <span className="font-semibold">{p.stock} left</span></p>
+              <p key={p.id}>{p.name}: <span className="font-semibold">{p.stock === 0 ? "sold out" : `${p.stock} left`}</span></p>
             ))
           )}
         </CardContent>

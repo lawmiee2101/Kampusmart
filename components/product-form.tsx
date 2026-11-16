@@ -1,0 +1,134 @@
+// Add / edit product form used in the seller dashboard (opens in a dialog).
+"use client";
+
+import { useState } from "react";
+import Image from "next/image";
+import { ImagePlus, X } from "lucide-react";
+import { toast } from "sonner";
+import { saveProduct } from "@/lib/api";
+import { fileToDataUrl } from "@/lib/image";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import type { Category, Product } from "@/lib/types";
+
+const categories: Category[] = ["Food", "Clothing", "Crafts", "Accessories", "School Supplies", "Services"];
+
+export function ProductForm({ shopId, product, open, onOpenChange, onSaved }: {
+  shopId: string; product?: Product; open: boolean; onOpenChange: (v: boolean) => void; onSaved: () => void;
+}) {
+  // Starting values: the product being edited, or blanks for a new one
+  const [form, setForm] = useState(() => ({
+    name: product?.name ?? "", description: product?.description ?? "",
+    price: product ? String(product.price) : "", stock: product ? String(product.stock) : "",
+    category: product?.category ?? ("Food" as Category), variants: product?.variants?.join(", ") ?? "",
+    photos: product?.photos ?? [],
+  }));
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  async function addPhotos(files: FileList | null) {
+    if (!files) return;
+    try {
+      const urls = await Promise.all([...files].slice(0, 4 - form.photos.length).map((f) => fileToDataUrl(f)));
+      setForm((f) => ({ ...f, photos: [...f.photos, ...urls] }));
+    } catch (e) { toast.error((e as Error).message); }
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const price = Number(form.price), stock = Number(form.stock);
+    const next: Record<string, string> = {};
+    if (!form.name.trim()) next.name = "Give your product a name.";
+    if (!(price > 0)) next.price = "Enter a price above ₱0.";
+    if (!Number.isInteger(stock) || stock < 0) next.stock = "Enter a whole number, 0 or more.";
+    if (form.photos.length === 0) next.photos = "Add at least one photo.";
+    setErrors(next);
+    if (Object.keys(next).length) return;
+
+    const variants = form.variants.split(",").map((v) => v.trim()).filter(Boolean);
+    await saveProduct({
+      id: product?.id, shopId, name: form.name.trim(), description: form.description.trim(), price, stock,
+      category: form.category, photos: form.photos, variants: variants.length ? variants : undefined,
+    });
+    toast.success(product ? "Product updated." : "Product added. An admin will review it before it appears in the shop.");
+    onOpenChange(false);
+    onSaved();
+  }
+
+  const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm({ ...form, [k]: e.target.value });
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="font-display text-2xl">{product ? "Edit product" : "Add a product"}</DialogTitle>
+          <DialogDescription>{product ? "Changes show up right away." : "New products are checked by an admin first."}</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={submit} noValidate>
+          <FieldGroup>
+            <Field data-invalid={!!errors.photos || undefined}>
+              <FieldLabel>Photos (up to 4)</FieldLabel>
+              <div className="flex flex-wrap gap-2">
+                {form.photos.map((src, i) => (
+                  <div key={i} className="relative size-20 overflow-hidden rounded-lg bg-muted">
+                    <Image src={src} alt="" fill sizes="80px" className="object-cover" unoptimized={src.startsWith("data:")} />
+                    <button type="button" aria-label="Remove photo" onClick={() => setForm({ ...form, photos: form.photos.filter((_, j) => j !== i) })}
+                      className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-background/90"><X className="size-3.5" /></button>
+                  </div>
+                ))}
+                {form.photos.length < 4 && (
+                  <label className="grid size-20 cursor-pointer place-items-center rounded-lg border-2 border-dashed text-muted-foreground transition hover:border-primary hover:text-primary">
+                    <ImagePlus className="size-6" />
+                    <span className="sr-only">Add photos</span>
+                    <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => addPhotos(e.target.files)} />
+                  </label>
+                )}
+              </div>
+              {errors.photos && <FieldError>{errors.photos}</FieldError>}
+            </Field>
+            <Field data-invalid={!!errors.name || undefined}>
+              <FieldLabel htmlFor="p-name">Name</FieldLabel>
+              <Input id="p-name" value={form.name} onChange={set("name")} />
+              {errors.name && <FieldError>{errors.name}</FieldError>}
+            </Field>
+            <div className="grid grid-cols-2 gap-4">
+              <Field data-invalid={!!errors.price || undefined}>
+                <FieldLabel htmlFor="p-price">Price (₱)</FieldLabel>
+                <Input id="p-price" type="number" min={1} inputMode="decimal" value={form.price} onChange={set("price")} />
+                {errors.price && <FieldError>{errors.price}</FieldError>}
+              </Field>
+              <Field data-invalid={!!errors.stock || undefined}>
+                <FieldLabel htmlFor="p-stock">Stock</FieldLabel>
+                <Input id="p-stock" type="number" min={0} inputMode="numeric" value={form.stock} onChange={set("stock")} />
+                {errors.stock && <FieldError>{errors.stock}</FieldError>}
+              </Field>
+            </div>
+            <Field>
+              <FieldLabel htmlFor="p-category">Category</FieldLabel>
+              <Select value={form.category} onValueChange={(v) => setForm({ ...form, category: v as Category })}>
+                <SelectTrigger id="p-category" className="w-full"><SelectValue /></SelectTrigger>
+                <SelectContent>{categories.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+              </Select>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="p-variants">Options (optional)</FieldLabel>
+              <Input id="p-variants" placeholder="Small, Medium, Large" value={form.variants} onChange={set("variants")} />
+              <FieldDescription>Separate sizes, flavors or colors with commas.</FieldDescription>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="p-desc">Description</FieldLabel>
+              <Textarea id="p-desc" value={form.description} onChange={set("description")} />
+            </Field>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+              <Button type="submit">{product ? "Save changes" : "Add product"}</Button>
+            </div>
+          </FieldGroup>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

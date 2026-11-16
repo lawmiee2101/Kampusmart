@@ -1,7 +1,22 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Let phones and laptops on the same Wi-Fi open the dev server through the
+  // "Network" link (e.g. http://192.168.1.5:3000). Without this, Next.js blocks
+  // the page's JavaScript for any address that isn't localhost, so the page
+  // shows up half-empty and nothing loads.
+  allowedDevOrigins: ["192.168.*.*", "10.*.*.*", "172.*.*.*", "*.local"],
+
+  experimental: {
+    // Only load the parts of these big packages that we actually use.
+    optimizePackageImports: ["radix-ui", "recharts", "embla-carousel-react"],
+  },
+
+  images: {
+    // Serve smaller, modern image files to the browser.
+    formats: ["image/avif", "image/webp"],
+  },
+
   turbopack: {
     rules: {
       "*.css": {

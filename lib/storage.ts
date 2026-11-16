@@ -16,6 +16,8 @@ export function load<T>(key: string, fallback: T): T {
 export function save<T>(key: string, value: T) {
   try {
     localStorage.setItem(`km:${key}`, JSON.stringify(value));
+    // Let open components (like the navbar badges) know the data changed
+    window.dispatchEvent(new CustomEvent("km:data", { detail: key }));
   } catch {
     // Storage is full or blocked (e.g. some private browsing modes). Ignore it in the prototype.
   }

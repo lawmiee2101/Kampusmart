@@ -1,0 +1,49 @@
+// Wishlist: products the buyer hearted.
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Heart } from "lucide-react";
+import { getAllProducts, getShops } from "@/lib/api";
+import { useWishlist } from "@/lib/wishlist";
+import { ProductCard } from "@/components/product-card";
+import { Button } from "@/components/ui/button";
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription, EmptyContent } from "@/components/ui/empty";
+import type { Product, Shop } from "@/lib/types";
+
+export default function WishlistPage() {
+  const { ids } = useWishlist();
+  const [products, setProducts] = useState<Product[]>([]);
+  const [shops, setShops] = useState<Shop[]>([]);
+
+  useEffect(() => {
+    getAllProducts().then(setProducts);
+    getShops().then(setShops);
+  }, []);
+
+  const saved = products.filter((p) => ids.includes(p.id) && p.status === "approved");
+  const shopName = (id: string) => shops.find((s) => s.id === id)?.name;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div>
+        <h1 className="font-display text-4xl font-bold">Wishlist</h1>
+        <p className="text-muted-foreground">Things you&apos;ve saved for later.</p>
+      </div>
+      {saved.length === 0 ? (
+        <Empty className="border border-dashed">
+          <EmptyHeader>
+            <EmptyMedia variant="icon"><Heart /></EmptyMedia>
+            <EmptyTitle>Nothing saved yet</EmptyTitle>
+            <EmptyDescription>Tap the heart on any product to keep it here.</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent><Button asChild><Link href="/products">Browse products</Link></Button></EmptyContent>
+        </Empty>
+      ) : (
+        <div className="stagger grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-6">
+          {saved.map((p) => <ProductCard key={p.id} product={p} shopName={shopName(p.shopId)} />)}
+        </div>
+      )}
+    </div>
+  );
+}

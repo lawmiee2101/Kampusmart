@@ -25,6 +25,7 @@ export type Category =
 export type Shop = {
   id: string;
   ownerId: string;             // the seller's user id
+  kind?: "personal" | "shop";  // "personal" = an individual selling as themselves; default is a named shop
   name: string;
   logo?: string;               // optional: shops without a logo show their initials
   description: string;
@@ -32,6 +33,7 @@ export type Shop = {
   category: Category;
   pickupPoints: string[];      // e.g. "PUP Lagoon", "Main Building lobby"
   paymentQr?: string;          // GCash/Maya QR image
+  facebookUrl?: string;        // optional link to the seller's Facebook page or profile
 };
 
 // One item for sale. New products start as "pending" until an admin approves them.

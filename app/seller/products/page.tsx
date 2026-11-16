@@ -1,0 +1,100 @@
+// Seller's products: add, edit, change stock, remove.
+"use client";
+
+import { useEffect, useState } from "react";
+import Image from "next/image";
+import { Minus, Pencil, Plus, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { getProductsForShop, getShopByOwner, removeProduct, saveProduct } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
+import { ProductForm } from "@/components/product-form";
+import { Button } from "@/components/ui/button";
+import { ConfirmButton } from "@/components/confirm-button";
+import { Badge } from "@/components/ui/badge";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import type { Product, Shop } from "@/lib/types";
+
+const statusLabel = { approved: "Live", pending: "Waiting for review", removed: "Removed" } as const;
+
+export default function SellerProductsPage() {
+  const { user } = useAuth();
+  const [shop, setShop] = useState<Shop>();
+  const [products, setProducts] = useState<Product[]>([]);
+  const [editing, setEditing] = useState<Product | "new" | null>(null);
+
+  function refresh() {
+    if (!user) return;
+    getShopByOwner(user.id).then(async (s) => {
+      setShop(s);
+      if (s) setProducts((await getProductsForShop(s.id)).filter((p) => p.status !== "removed").sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+    });
+  }
+  useEffect(refresh, [user]);
+
+  async function changeStock(p: Product, by: number) {
+    const stock = Math.max(0, p.stock + by);
+    await saveProduct({ ...p, stock });
+    setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, stock } : x)));
+  }
+
+  async function remove(p: Product) {
+    await removeProduct(p.id);
+    toast.success(`${p.name} removed.`);
+    refresh();
+  }
+
+  if (!shop) return <p className="text-muted-foreground">Loading your shop...</p>;
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-3xl font-bold">Products</h1>
+          <p className="text-muted-foreground">{products.length} product{products.length === 1 ? "" : "s"} in {shop.name}</p>
+        </div>
+        <Button onClick={() => setEditing("new")}><Plus data-icon="inline-start" /> Add product</Button>
+      </div>
+
+      {products.length === 0 ? (
+        <Empty className="border border-dashed">
+          <EmptyHeader><EmptyTitle>No products yet</EmptyTitle><EmptyDescription>Add your first product to start selling.</EmptyDescription></EmptyHeader>
+          <EmptyContent><Button onClick={() => setEditing("new")}>Add product</Button></EmptyContent>
+        </Empty>
+      ) : (
+        <ul className="flex flex-col divide-y rounded-2xl border bg-card">
+          {products.map((p) => (
+            <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
+              <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted">
+                <Image src={p.photos[0]} alt="" fill sizes="64px" className="object-cover" unoptimized={p.photos[0]?.startsWith("data:")} />
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <span className="truncate font-medium">{p.name}</span>
+                <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                  <span className="tabular-nums">₱{p.price.toLocaleString()}</span> · {p.category}
+                  <Badge variant={p.status === "approved" ? "secondary" : "outline"}>{statusLabel[p.status]}</Badge>
+                  {p.stock <= 5 && <Badge className={p.stock === 0 ? "bg-destructive text-white" : "bg-accent text-accent-foreground"}>{p.stock === 0 ? "Sold out" : "Low stock"}</Badge>}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="flex items-center rounded-lg border" aria-label={`Stock for ${p.name}`}>
+                  <Button size="icon" variant="ghost" aria-label="One less in stock" disabled={p.stock === 0} onClick={() => changeStock(p, -1)}><Minus /></Button>
+                  <span className="w-10 text-center tabular-nums">{p.stock}</span>
+                  <Button size="icon" variant="ghost" aria-label="One more in stock" onClick={() => changeStock(p, 1)}><Plus /></Button>
+                </div>
+                <Button size="icon" variant="ghost" aria-label={`Edit ${p.name}`} onClick={() => setEditing(p)}><Pencil /></Button>
+                <ConfirmButton title={`Remove "${p.name}"?`} description="Buyers won't see it anymore. Past orders keep their details." confirmLabel="Remove" onConfirm={() => remove(p)}>
+                  <Button size="icon" variant="ghost" aria-label={`Remove ${p.name}`}><Trash2 /></Button>
+                </ConfirmButton>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {editing && (
+        <ProductForm key={editing === "new" ? "new" : editing.id} shopId={shop.id} product={editing === "new" ? undefined : editing}
+          open onOpenChange={(v) => !v && setEditing(null)} onSaved={refresh} />
+      )}
+    </div>
+  );
+}

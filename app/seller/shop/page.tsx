@@ -1,0 +1,162 @@
+// Seller's shop profile: name, logo, description, category, contact, pickup points and payment QR code.
+"use client";
+
+import { useEffect, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { ImagePlus, X } from "lucide-react";
+import { toast } from "sonner";
+import { getShopByOwner, saveShop } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
+import { fileToDataUrl } from "@/lib/image";
+import { normalizeFacebookUrl } from "@/lib/format";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import type { Category, Shop } from "@/lib/types";
+
+const categories: Category[] = ["Food", "Clothing", "Crafts", "Accessories", "School Supplies", "Services"];
+
+export default function ShopProfilePage() {
+  const { user } = useAuth();
+  const [shop, setShop] = useState<Shop>();
+  const [newPoint, setNewPoint] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => { if (user) getShopByOwner(user.id).then(setShop); }, [user]);
+  if (!shop) return <p className="text-muted-foreground">Loading your shop...</p>;
+
+  const update = (patch: Partial<Shop>) => setShop({ ...shop, ...patch });
+  const personal = shop.kind === "personal";
+
+  async function upload(file: File | undefined, key: "logo" | "paymentQr") {
+    if (!file) return;
+    try { update({ [key]: await fileToDataUrl(file, key === "logo" ? 400 : 700) }); }
+    catch (e) { toast.error((e as Error).message); }
+  }
+
+  function addPoint() {
+    const p = newPoint.trim();
+    if (p && !shop!.pickupPoints.includes(p)) update({ pickupPoints: [...shop!.pickupPoints, p] });
+    setNewPoint("");
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const next: Record<string, string> = {};
+    if (!shop!.name.trim()) next.name = personal ? "Enter the name buyers will see." : "Your shop needs a name.";
+    if (shop!.pickupPoints.length === 0) next.pickup = "Add at least one pickup point.";
+    if (!/^09\d{9}$/.test(shop!.contactNumber)) next.contact = "Use an 11-digit mobile number starting with 09.";
+    const fb = normalizeFacebookUrl(shop!.facebookUrl ?? "");
+    if (fb === null) next.facebook = "Paste a facebook.com link, e.g. facebook.com/yourpage.";
+    setErrors(next);
+    if (Object.keys(next).length) return;
+    const saved = { ...shop!, name: shop!.name.trim(), facebookUrl: fb || undefined };
+    await saveShop(saved);
+    setShop(saved);
+    toast.success("Shop profile saved.");
+  }
+
+  return (
+    <form onSubmit={submit} noValidate className="flex max-w-2xl flex-col gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h1 className="font-display text-3xl font-bold">{personal ? "Seller profile" : "Shop profile"}</h1>
+        <Button asChild variant="outline"><Link href={`/shops/${shop.id}`}>{personal ? "View my page" : "View my shop"}</Link></Button>
+      </div>
+      <FieldGroup>
+        {/* Sell as yourself, or under a shop name */}
+        <Field>
+          <FieldLabel>I sell as</FieldLabel>
+          <div role="radiogroup" className="grid grid-cols-2 gap-2">
+            {([["personal", "Just me", "Your name and photo"], ["shop", "A shop", "A shop name and logo"]] as const).map(([value, label, hint]) => (
+              <button key={value} type="button" role="radio" aria-checked={(shop.kind ?? "shop") === value}
+                onClick={() => update({ kind: value, ...(value === "personal" && user ? { name: user.name } : {}) })}
+                className="flex flex-col items-start rounded-lg border px-3 py-3 text-left transition aria-checked:border-primary aria-checked:bg-primary/10 hover:border-primary">
+                <span className="text-sm font-semibold">{label}</span>
+                <span className="text-xs text-muted-foreground">{hint}</span>
+              </button>
+            ))}
+          </div>
+        </Field>
+        <Field>
+          <FieldLabel>{personal ? "Profile photo" : "Logo"}</FieldLabel>
+          <div className="flex items-center gap-4">
+            <div className="relative grid size-20 place-items-center overflow-hidden rounded-full bg-muted font-display text-xl font-bold ring-2 ring-accent">
+              {shop.logo ? <Image src={shop.logo} alt="" fill sizes="80px" className="object-cover" /> : shop.name.slice(0, 2)}
+            </div>
+            <label className="cursor-pointer">
+              <span className="inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-sm font-medium transition hover:bg-muted"><ImagePlus className="size-4" /> {personal ? "Upload photo" : "Upload logo"}</span>
+              <input type="file" accept="image/*" className="sr-only" onChange={(e) => upload(e.target.files?.[0], "logo")} />
+            </label>
+            {shop.logo && <Button type="button" variant="ghost" size="sm" onClick={() => update({ logo: undefined })}>Remove</Button>}
+          </div>
+        </Field>
+        <Field data-invalid={!!errors.name || undefined}>
+          <FieldLabel htmlFor="s-name">{personal ? "Name buyers see" : "Shop name"}</FieldLabel>
+          <Input id="s-name" value={shop.name} onChange={(e) => update({ name: e.target.value })} />
+          {errors.name && <FieldError>{errors.name}</FieldError>}
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="s-desc">Description</FieldLabel>
+          <Textarea id="s-desc" value={shop.description} onChange={(e) => update({ description: e.target.value })} placeholder="What do you sell, and what makes it special?" />
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field>
+            <FieldLabel htmlFor="s-cat">Main category</FieldLabel>
+            <Select value={shop.category} onValueChange={(v) => update({ category: v as Category })}>
+              <SelectTrigger id="s-cat" className="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>{categories.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+            </Select>
+          </Field>
+          <Field data-invalid={!!errors.contact || undefined}>
+            <FieldLabel htmlFor="s-contact">Contact number</FieldLabel>
+            <Input id="s-contact" inputMode="numeric" value={shop.contactNumber} onChange={(e) => update({ contactNumber: e.target.value })} />
+            {errors.contact && <FieldError>{errors.contact}</FieldError>}
+          </Field>
+        </div>
+        <Field data-invalid={!!errors.facebook || undefined}>
+          <FieldLabel htmlFor="s-fb">Facebook page or profile (optional)</FieldLabel>
+          <Input id="s-fb" type="url" inputMode="url" placeholder="facebook.com/yourpage" value={shop.facebookUrl ?? ""}
+            onChange={(e) => update({ facebookUrl: e.target.value })} />
+          <FieldDescription>Buyers can open it from your page to see more of your work.</FieldDescription>
+          {errors.facebook && <FieldError>{errors.facebook}</FieldError>}
+        </Field>
+        <Field data-invalid={!!errors.pickup || undefined}>
+          <FieldLabel htmlFor="s-point">Pickup or meet-up points</FieldLabel>
+          <div className="flex flex-wrap gap-2">
+            {shop.pickupPoints.map((p) => (
+              <span key={p} className="flex items-center gap-1 rounded-full border bg-card py-1 pl-3 pr-1 text-sm">
+                {p}
+                <button type="button" aria-label={`Remove ${p}`} className="grid size-6 place-items-center rounded-full hover:bg-muted"
+                  onClick={() => update({ pickupPoints: shop.pickupPoints.filter((x) => x !== p) })}><X className="size-3.5" /></button>
+              </span>
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <Input id="s-point" placeholder="e.g. Library entrance" value={newPoint} onChange={(e) => setNewPoint(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addPoint(); } }} />
+            <Button type="button" variant="outline" onClick={addPoint}>Add</Button>
+          </div>
+          <FieldDescription>Any school, campus or public place where you can meet buyers.</FieldDescription>
+          {errors.pickup && <FieldError>{errors.pickup}</FieldError>}
+        </Field>
+        <Field>
+          <FieldLabel>GCash / Maya QR code</FieldLabel>
+          <div className="flex items-center gap-4">
+            <div className="relative grid size-28 place-items-center overflow-hidden rounded-lg border bg-muted text-center text-xs text-muted-foreground">
+              {shop.paymentQr ? <Image src={shop.paymentQr} alt="Your payment QR code" fill sizes="112px" className="object-contain" /> : "No QR yet"}
+            </div>
+            <label className="cursor-pointer">
+              <span className="inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-sm font-medium transition hover:bg-muted"><ImagePlus className="size-4" /> Upload QR</span>
+              <input type="file" accept="image/*" className="sr-only" onChange={(e) => upload(e.target.files?.[0], "paymentQr")} />
+            </label>
+          </div>
+          <FieldDescription>Buyers scan this at checkout when paying with GCash or Maya.</FieldDescription>
+        </Field>
+      </FieldGroup>
+      <Button type="submit" size="lg" className="self-start">Save shop profile</Button>
+    </form>
+  );
+}

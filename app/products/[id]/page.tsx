@@ -1,58 +1,175 @@
-// The catalog: all approved products, with search, category chips and a max-price filter.
+// One product: photos, price, stock, variants, quantity, add to cart, the shop, and more from the shop.
 "use client";
 
 import { useEffect, useState } from "react";
-import { getProducts } from "@/lib/api";
+import Link from "next/link";
+import Image from "next/image";
+import { useParams, useRouter } from "next/navigation";
+import { ArrowLeft, Heart, MapPin, Minus, Plus, ShoppingCart, Store } from "lucide-react";
+import { toast } from "sonner";
+import { getProduct, getProducts, getShop } from "@/lib/api";
+import { useCart } from "@/lib/cart-context";
+import { useWishlist } from "@/lib/wishlist";
 import { ProductCard } from "@/components/product-card";
-import { Input } from "@/components/ui/input";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from "@/components/ui/empty";
-import type { Product } from "@/lib/types";
+import { ReportButton } from "@/components/report-button";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyContent } from "@/components/ui/empty";
+import { cn } from "@/lib/utils";
+import type { Product, Shop } from "@/lib/types";
 
-const categories = ["Food", "Clothing", "Crafts", "Accessories", "School Supplies", "Services"];
+export default function ProductPage() {
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const { add } = useCart();
+  const { has, toggle } = useWishlist();
 
-export default function CatalogPage() {
-  // What the buyer typed or picked
-  const [q, setQ] = useState("");
-  const [category, setCategory] = useState("");
-  const [max, setMax] = useState<number | undefined>();
-  // The matching products to show
-  const [products, setProducts] = useState<Product[]>([]);
+  const [product, setProduct] = useState<Product | null | undefined>(undefined); // undefined = still loading
+  const [shop, setShop] = useState<Shop>();
+  const [more, setMore] = useState<Product[]>([]);
+  const [photo, setPhoto] = useState(0);
+  const [variant, setVariant] = useState<string>();
+  const [qty, setQty] = useState(1);
 
-  // Reload the results every time the search, category or max price changes.
   useEffect(() => {
-    getProducts({ q, category: category || undefined, max }).then(setProducts);
-  }, [q, category, max]);
+    getProduct(id).then(async (p) => {
+      setProduct(p ?? null);
+      if (!p) return;
+      setVariant(p.variants?.[0]);
+      setShop(await getShop(p.shopId));
+      setMore((await getProducts({ shopId: p.shopId })).filter((x) => x.id !== p.id).slice(0, 4));
+    });
+  }, [id]);
+
+  // Loading placeholders
+  if (product === undefined) {
+    return (
+      <div className="grid gap-8 md:grid-cols-2">
+        <Skeleton className="aspect-square w-full rounded-2xl" />
+        <div className="flex flex-col gap-4">
+          <Skeleton className="h-5 w-32" /><Skeleton className="h-10 w-3/4" /><Skeleton className="h-8 w-24" /><Skeleton className="h-24 w-full" />
+        </div>
+      </div>
+    );
+  }
+
+  if (product === null || product.status !== "approved") {
+    return (
+      <Empty>
+        <EmptyHeader>
+          <EmptyTitle>Product not found</EmptyTitle>
+          <EmptyDescription>It may have been removed by the seller.</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent><Button asChild><Link href="/products">Back to shop</Link></Button></EmptyContent>
+      </Empty>
+    );
+  }
+
+  const soldOut = product.stock === 0;
+  const saved = has(product.id);
+
+  function addToCart() {
+    add({ productId: product!.id, quantity: qty, variant });
+    toast.success(`Added ${qty} × ${product!.name} to your cart`, {
+      action: { label: "View cart", onClick: () => router.push("/cart") },
+    });
+  }
 
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="font-display text-4xl font-bold">Shop student-made</h1>
+    <div className="flex flex-col gap-14">
+      <div className="flex flex-col gap-6">
+        <Button asChild variant="ghost" className="self-start">
+          <Link href="/products"><ArrowLeft data-icon="inline-start" /> All products</Link>
+        </Button>
 
-      {/* Search box */}
-      <Input placeholder="Search pandesal, tote bags, tutoring..." value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="grid gap-8 md:grid-cols-2 md:gap-12">
+          {/* Photos */}
+          <div className="flex flex-col gap-3 animate-in fade-in zoom-in-95 duration-500">
+            <div className="relative aspect-square overflow-hidden rounded-2xl bg-muted">
+              <Image key={photo} src={product.photos[photo]} alt={product.name} fill priority
+                sizes="(min-width: 768px) 50vw, 100vw" className="object-cover animate-in fade-in duration-300" />
+            </div>
+            {product.photos.length > 1 && (
+              <div className="flex gap-2">
+                {product.photos.map((src, i) => (
+                  <button key={src} onClick={() => setPhoto(i)} aria-label={`Photo ${i + 1}`}
+                    className={cn("relative size-16 overflow-hidden rounded-lg border-2 transition", i === photo ? "border-primary" : "border-transparent opacity-70 hover:opacity-100")}>
+                    <Image src={src} alt="" fill sizes="64px" className="object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
 
-      {/* Category chips: pick one; click it again to clear */}
-      <ToggleGroup type="single" value={category} onValueChange={setCategory} className="flex-wrap">
-        {categories.map((c) => <ToggleGroupItem key={c} value={c}>{c}</ToggleGroupItem>)}
-      </ToggleGroup>
+          {/* Details */}
+          <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-right-4 duration-500">
+            <div className="flex flex-wrap gap-2">
+              <Badge variant="secondary">{product.category}</Badge>
+              {soldOut ? <Badge variant="destructive">Sold out</Badge>
+                : product.stock <= 5 ? <Badge className="bg-accent text-accent-foreground">Only {product.stock} left</Badge>
+                : <Badge variant="outline">{product.stock} in stock</Badge>}
+            </div>
+            <h1 className="font-display text-3xl font-bold md:text-4xl">{product.name}</h1>
+            <p className="font-display text-3xl font-bold text-lagoon">₱{product.price.toLocaleString()}</p>
+            <p className="text-muted-foreground">{product.description}</p>
 
-      {/* Max price filter */}
-      <Input type="number" placeholder="Max price (₱)" className="max-w-48"
-        onChange={(e) => setMax(e.target.value ? Number(e.target.value) : undefined)} />
+            {/* Variants */}
+            {product.variants && product.variants.length > 0 && (
+              <div className="flex flex-col gap-2">
+                <span className="text-sm font-medium">Option</span>
+                <div className="flex flex-wrap gap-2">
+                  {product.variants.map((v) => (
+                    <Button key={v} size="sm" variant={v === variant ? "default" : "outline"} onClick={() => setVariant(v)}>{v}</Button>
+                  ))}
+                </div>
+              </div>
+            )}
 
-      {/* Results: a friendly message if nothing matches, otherwise a grid of cards */}
-      {products.length === 0 ? (
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle>No products match</EmptyTitle>
-            <EmptyDescription>Try another keyword or clear the category filter.</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        // 2 per row on phones, 4 per row on bigger screens
-        <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
-          {products.map((p) => <ProductCard key={p.id} product={p} />)}
+            {/* Quantity + buttons */}
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center rounded-lg border">
+                <Button variant="ghost" size="icon-lg" aria-label="Less" disabled={qty <= 1} onClick={() => setQty(qty - 1)}><Minus /></Button>
+                <span className="w-10 text-center font-semibold tabular-nums">{qty}</span>
+                <Button variant="ghost" size="icon-lg" aria-label="More" disabled={qty >= product.stock} onClick={() => setQty(qty + 1)}><Plus /></Button>
+              </div>
+              <Button size="lg" className="h-10 flex-1 hover-wiggle" disabled={soldOut} onClick={addToCart}>
+                <ShoppingCart data-icon="inline-start" /> {soldOut ? "Sold out" : "Add to cart"}
+              </Button>
+              <Button size="icon-lg" variant="outline" className="size-10" aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
+                onClick={() => toast(toggle(product.id) ? "Saved to your wishlist" : "Removed from wishlist")}>
+                <Heart key={String(saved)} className={cn("pop", saved && "fill-primary text-primary")} />
+              </Button>
+            </div>
+
+            {/* The shop */}
+            {shop && (
+              <Link href={`/shops/${shop.id}`} className="group flex items-center gap-3 rounded-2xl border bg-card p-4 transition hover:border-primary/40 hover:shadow-md">
+                <Avatar className="size-12 ring-2 ring-accent">
+                  <AvatarImage src={shop.logo} alt="" />
+                  <AvatarFallback>{shop.name.slice(0, 2)}</AvatarFallback>
+                </Avatar>
+                <div className="flex min-w-0 flex-col">
+                  <span className="flex items-center gap-1 text-xs text-muted-foreground"><Store className="size-3" /> Sold by</span>
+                  <span className="truncate font-display font-semibold group-hover:text-primary">{shop.name}</span>
+                  <span className="flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="size-3" /> {shop.pickupPoints.join(" · ")}</span>
+                </div>
+              </Link>
+            )}
+            <ReportButton type="product" id={product.id} name={product.name} className="self-start px-0 text-muted-foreground" />
+          </div>
         </div>
+      </div>
+
+      {/* More from this shop */}
+      {more.length > 0 && shop && (
+        <section className="reveal flex flex-col gap-4">
+          <h2 className="font-display text-2xl font-bold">More from {shop.name}</h2>
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-6">
+            {more.map((p) => <ProductCard key={p.id} product={p} />)}
+          </div>
+        </section>
       )}
     </div>
   );

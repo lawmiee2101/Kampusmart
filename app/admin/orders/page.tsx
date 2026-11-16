@@ -1,0 +1,77 @@
+// Admin: monitor every order and transaction on the site.
+"use client";
+
+import { useEffect, useState } from "react";
+import { getAllOrders, getShops, getUsers } from "@/lib/api";
+import { formatSchedule } from "@/lib/format";
+import { OrderStatusBadge } from "@/components/order-status-badge";
+import { ProofDialog } from "@/components/proof-dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import type { Order, OrderStatus, Shop, User } from "@/lib/types";
+
+const statuses: OrderStatus[] = ["Pending", "Confirmed", "Ready for Pickup", "Completed", "Cancelled"];
+const paymentLabel = { cash: "Cash", gcash: "GCash", maya: "Maya" } as const;
+
+export default function AdminOrdersPage() {
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [shops, setShops] = useState<Shop[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
+  const [status, setStatus] = useState("all");
+
+  useEffect(() => {
+    getAllOrders().then(setOrders);
+    getShops().then(setShops);
+    getUsers().then(setUsers);
+  }, []);
+
+  const shown = status === "all" ? orders : orders.filter((o) => o.status === status);
+  const total = shown.filter((o) => o.status === "Completed").reduce((n, o) => n + o.total, 0);
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-3xl font-bold">Orders</h1>
+          <p className="text-muted-foreground">{shown.length} order{shown.length === 1 ? "" : "s"} · ₱{total.toLocaleString()} completed</p>
+        </div>
+        <Select value={status} onValueChange={setStatus}>
+          <SelectTrigger className="w-48" aria-label="Filter by status"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All statuses</SelectItem>
+            {statuses.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </div>
+      {shown.length === 0 ? (
+        <Empty className="border border-dashed"><EmptyHeader><EmptyTitle>No orders</EmptyTitle></EmptyHeader></Empty>
+      ) : (
+        <div className="overflow-x-auto rounded-2xl border bg-card">
+          <Table className="min-w-[820px]">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Order</TableHead><TableHead>Date</TableHead><TableHead>Buyer</TableHead><TableHead>Shop</TableHead>
+                <TableHead>Pickup</TableHead><TableHead>Payment</TableHead><TableHead className="text-right">Total</TableHead><TableHead>Status</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {shown.map((o) => (
+                <TableRow key={o.id} className="align-top">
+                  <TableCell className="font-medium">#{o.id}</TableCell>
+                  <TableCell>{new Date(o.createdAt).toLocaleDateString("en-PH", { month: "short", day: "numeric" })}</TableCell>
+                  <TableCell>{users.find((u) => u.id === o.buyerId)?.name ?? "—"}</TableCell>
+                  <TableCell>{shops.find((s) => s.id === o.shopId)?.name ?? "—"}</TableCell>
+                  <TableCell className="whitespace-normal">{o.pickupPoint}<div className="text-xs text-muted-foreground">{formatSchedule(o.schedule)}</div></TableCell>
+                  <TableCell>{paymentLabel[o.paymentMethod]}{o.proofOfPayment && <div><ProofDialog src={o.proofOfPayment} orderId={o.id} /></div>}</TableCell>
+                  <TableCell className="text-right tabular-nums">₱{o.total.toLocaleString()}</TableCell>
+                  <TableCell><OrderStatusBadge status={o.status} /></TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+    </div>
+  );
+}

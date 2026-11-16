@@ -1,0 +1,38 @@
+// A button that asks "Are you sure?" in a styled pop-up before doing something hard to undo.
+// Usage: <ConfirmButton title="Remove product?" onConfirm={...}><Button>Remove</Button></ConfirmButton>
+"use client";
+
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+
+export function ConfirmButton({ title, description, confirmLabel = "Confirm", destructive = true, onConfirm, children }: {
+  title: string; description?: string; confirmLabel?: string; destructive?: boolean;
+  onConfirm: () => void | Promise<void>; children: React.ReactElement;
+}) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function confirm() {
+    setBusy(true);
+    await onConfirm();
+    setBusy(false);
+    setOpen(false);
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>{children}</DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="font-display text-xl">{title}</DialogTitle>
+          {description && <DialogDescription>{description}</DialogDescription>}
+        </DialogHeader>
+        <DialogFooter>
+          <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
+          <Button variant={destructive ? "destructive" : "default"} onClick={confirm} disabled={busy}>{confirmLabel}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
