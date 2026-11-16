@@ -82,8 +82,10 @@ prototype has no server.
 - Sample QR codes in `public/images/qr/` are generated demo codes, not real payment accounts.
 
 ## Team
-- Akim, Jehara Keisha U. — <PPT/QualityAssurance>
-- Belocura, Lawrence M. — <Frontend>
-- Bumatay, Jacob Dylan S. — <TechDoc/PPT/QualtiyAssurance>
-- Cablao, Paolo C. — <Backend>
-- Santos, Dirk Benedict E. — <QualityAssurance>
+| Member | Role |
+|--------|------|
+| Akim, Jehara Keisha U. | Presentation, Quality Assurance |
+| Belocura, Lawrence M. | Frontend |
+| Bumatay, Jacob Dylan S. | Technical Documentation, Presentation, Quality Assurance |
+| Cablao, Paolo C. | Backend |
+| Santos, Dirk Benedict E. | Quality Assurance |
