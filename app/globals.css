@@ -1,88 +1,143 @@
+/* ============================================================
+   app/globals.css
+   Global styles for KampusMart: loads Tailwind and shadcn,
+   defines our colors and fonts, and sets page-wide defaults.
+   ============================================================ */
+
+/* Load Tailwind, shadcn's animations, and shadcn's base styles */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* Lets "dark:" classes work inside anything with the .dark class */
 @custom-variant dark (&:is(.dark *));
 
+/* ============================================================
+   @theme inline
+   Connects our color and font variables to Tailwind class names.
+   Example: --color-primary lets us write "bg-primary" or
+   "text-primary". The actual colors are in :root below.
+   ============================================================ */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
+  /* ----- Page ----- */
+  --color-background: var(--background);   /* bg-background: page background */
+  --color-foreground: var(--foreground);   /* text-foreground: main text */
+
+  /* ----- Fonts (loaded in app/layout.tsx) ----- */
+  --font-sans: var(--font-jakarta);         /* font-sans: body text (default everywhere) */
+  --font-mono: ui-monospace, monospace;     /* font-mono: code-style text (rarely used) */
+  --font-heading: var(--font-bricolage);    /* font-heading: shadcn's titles */
+  --font-display: var(--font-bricolage);    /* font-display: our own headings and shop names */
+
+  /* ----- Sidebar (dashboard side menus) ----- */
+  --color-sidebar-ring: var(--sidebar-ring);                                 /* focus outline inside the sidebar */
+  --color-sidebar-border: var(--sidebar-border);                             /* sidebar dividers */
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);       /* text on a hovered sidebar item */
+  --color-sidebar-accent: var(--sidebar-accent);                             /* hovered sidebar item background */
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);     /* text on the active sidebar item */
+  --color-sidebar-primary: var(--sidebar-primary);                           /* active sidebar item background */
+  --color-sidebar-foreground: var(--sidebar-foreground);                     /* normal sidebar text */
+  --color-sidebar: var(--sidebar);                                           /* sidebar background */
+
+  /* ----- Charts (seller sales summary, admin overview) ----- */
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
+
+  /* ----- Forms and borders ----- */
+  --color-ring: var(--ring);           /* outline when you Tab to a button or input */
+  --color-input: var(--input);         /* border of input boxes */
+  --color-border: var(--border);       /* all other borders and dividers */
+
+  /* ----- Status and emphasis ----- */
+  --color-destructive: var(--destructive);                   /* red: delete, cancel, errors */
+  --color-accent-foreground: var(--accent-foreground);       /* text on marigold highlights */
+  --color-accent: var(--accent);                             /* marigold highlight background */
+  --color-muted-foreground: var(--muted-foreground);         /* gray secondary text (dates, stock left) */
+  --color-muted: var(--muted);                               /* light background (image placeholders) */
+  --color-secondary-foreground: var(--secondary-foreground); /* text on secondary buttons */
+  --color-secondary: var(--secondary);                       /* less important button background */
+  --color-primary-foreground: var(--primary-foreground);     /* text on maroon buttons */
+  --color-primary: var(--primary);                           /* maroon: main buttons, links, logo */
+
+  /* ----- Pop-ups and cards ----- */
+  --color-popover-foreground: var(--popover-foreground);   /* text in dropdowns */
+  --color-popover: var(--popover);                         /* dropdown background */
+  --color-card-foreground: var(--card-foreground);         /* text inside cards */
+  --color-card: var(--card);                               /* card background */
+
+  /* ----- Corner roundness, all based on --radius ----- */
+  --radius-sm: calc(var(--radius) * 0.6);    /* small (badges) */
+  --radius-md: calc(var(--radius) * 0.8);    /* medium (inputs, buttons) */
+  --radius-lg: var(--radius);                /* standard (cards, photos) */
   --radius-xl: calc(var(--radius) * 1.4);
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* ============================================================
+   :root
+   The actual KampusMart colors (light mode).
+   Palette: Maroon #7B1E2B, Marigold #F2B33D, Lagoon #2E7D74,
+            Ink #1E1D24, Paper #FBFAF7, Line #E4E1DA
+   ============================================================ */
+   
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  /* ----- Page ----- */
+  --background: #FBFAF7;            /* Paper: off-white page background */
+  --foreground: #1E1D24;            /* Ink: main text color */
+
+  /* ----- Cards and pop-ups ----- */
+  --card: #FFFFFF;                  /* white cards stand out from the page */
+  --card-foreground: #1E1D24;
+  --popover: #FFFFFF;               /* white dropdowns and menus */
+  --popover-foreground: #1E1D24;
+
+  /* ----- Buttons and highlights ----- */
+  --primary: #7B1E2B;               /* Maroon: main buttons, links, logo */
+  --primary-foreground: #FFFFFF;    /* white text on maroon */
+  --secondary: #F1EEE8;             /* light beige: less important buttons */
+  --secondary-foreground: #1E1D24;
+  --muted: #F1EEE8;                 /* light background for placeholders */
+  --muted-foreground: #6B6873;      /* gray text: dates, "3 left", hints */
+  --accent: #F2B33D;                /* Marigold: featured badges, highlights */
+  --accent-foreground: #1E1D24;     /* dark text on marigold */
+  --destructive: oklch(0.577 0.245 27.325); /* red: cancel, delete, errors */
+
+  /* ----- Borders and focus ----- */
+  --border: #E4E1DA;                /* Line: borders and dividers */
+  --input: #E4E1DA;                 /* input box borders */
+  --ring: #7B1E2B;                  /* maroon focus outline for keyboard users */
+
+  /* ----- Chart colors ----- */
+  --chart-1: #7B1E2B;               /* Maroon */
+  --chart-2: #F2B33D;               /* Marigold */
+  --chart-3: #2E7D74;               /* Lagoon */
+  --chart-4: #B5838D;               /* soft rose */
+  --chart-5: #6B6873;               /* gray */
+
+  /* ----- Corner roundness ----- */
+  --radius: 0.75rem;                /* base roundness for everything */
+
+  /* ----- Sidebar ----- */
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #1E1D24;
+  --sidebar-primary: #7B1E2B;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #F1EEE8;
+  --sidebar-accent-foreground: #1E1D24;
+  --sidebar-border: #E4E1DA;
+  --sidebar-ring: #7B1E2B;
 }
 
+/* ============================================================
+   .dark
+   Colors for dark mode. KampusMart doesn't use dark mode yet,
+   but shadcn expects this block to exist, so we keep its defaults.
+   ============================================================ */
 .dark {
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
@@ -117,13 +172,20 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/* ============================================================
+   @layer base
+   Page-wide defaults applied to every element.
+   ============================================================ */
 @layer base {
+  /* Every element uses our border color and focus outline color by default */
   * {
     @apply border-border outline-ring/50;
   }
+  /* The page uses our background color and text color */
   body {
     @apply bg-background text-foreground;
   }
+  /* The whole site uses the body font by default */
   html {
     @apply font-sans;
   }
