@@ -1,36 +1,62 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# KampusMart
 
-## Getting Started
+A web-based marketplace for student-owned businesses at PUP and beyond.
+Verified student sellers open shops; students, faculty and staff browse,
+order, and pick up on campus.
 
-First, run the development server:
+## Objectives
+- Give student sellers one organized place instead of scattered Facebook posts
+- Let buyers compare products, order, and track pickups in one site
+- Let administrators verify sellers and keep listings trustworthy
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Tech stack
+- Next.js (App Router), React, TypeScript
+- Tailwind CSS, shadcn/ui, lucide-react icons
+- React Context + localStorage for state and data (prototype)
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Features
+**Buyer:** sign up / log in, browse and search by category and price,
+product and shop pages, cart, checkout with pickup point and schedule,
+cash or GCash/Maya with proof-of-payment upload, order tracking, wishlist
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+**Seller:** apply with student ID, shop profile and QR code, add/edit
+products and stock, accept/decline orders, update order status,
+sales summary, low-stock and new-order alerts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+**Admin:** approve sellers and listings, monitor orders, handle reports,
+post announcements
 
-## Learn More
+## Run it locally
+1. Install Node.js 20 or later
+2. `git clone <repo-url>` and `cd kampusmart`
+3. `npm install`
+4. `npm run dev`
+5. Open http://localhost:3000
 
-To learn more about Next.js, take a look at the following resources:
+## Demo accounts
+| Role   | Email                   |
+|--------|-------------------------|
+| Buyer  | buyer@kampusmart.test   |
+| Seller | seller@kampusmart.test  |
+| Admin  | admin@kampusmart.test   |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Data is stored in your browser's localStorage. Use "Reset demo data"
+in the admin dashboard to restore the starting data.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Project structure
+- `app/` pages and routes
+- `components/` reusable UI
+- `lib/` types, data layer, auth and cart state
+- `data/` seed data
+- `public/images/` product photos and logos
 
-## Deploy on Vercel
+## Limitations
+No payment gateway, delivery, native app, AI, chat, reviews, or
+multi-language support (see project proposal).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Team
+- Akim, Jehara Keisha U. — <part you built>
+- Beloura, Lawrence M. — <part you built>
+- Bumatay, Jacob Dylan S. — <part you built>
+- Cablao, Paolo C. — <part you built>
+- Santos, Dirk Benedict E. — <part you built>

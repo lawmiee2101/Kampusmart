@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useAuth } from "@/lib/auth-context";
 import { useCart } from "@/lib/cart-context";
+import Image from "next/image";
 
 // The page links. Used twice: in the desktop bar and in the phone menu.
 function NavLinks() {
@@ -34,8 +35,11 @@ export function Navbar() {
   return (
     <header className="border-b bg-background">
       <nav className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3">
-        {/* Logo: always goes back to the home page */}
-        <Link href="/" className="font-display text-2xl font-bold text-primary">KampusMart</Link>
+        {/* Logo: icon + name, goes back to the home page */}
+        <Link href="/" className="flex items-center gap-2 font-display text-2xl font-bold text-primary">
+        <Image src="/images/kampusmart_logo.png" alt="" width={40} height={37} priority />
+        KampusMart
+        </Link>
 
         {/* Desktop links: hidden on phones, shown from 768px wide (md) */}
         <div className="hidden gap-6 md:flex"><NavLinks /></div>

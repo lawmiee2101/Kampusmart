@@ -14,6 +14,7 @@ export type User = {
   course?: string;
   role: Role;
   sellerStatus?: "none" | "pending" | "approved" | "rejected";
+  studentIdPhoto?: string;   // uploaded student ID, checked by the admin
 };
 
 // The six product categories shown in the catalog.

@@ -100,3 +100,43 @@ export async function getUsers() {
 export async function getAnnouncements() {
   return load<Announcement[]>("announcements", seedAnnouncements);
 }
+
+// Find the shop owned by the logged-in seller, so seller pages know whose data to show.
+export async function getShopByOwner(ownerId: string) {
+  return load<Shop[]>("shops", seedShops).find((s) => s.ownerId === ownerId);
+}
+
+// A buyer applies to become a seller: mark them "pending" and save their student ID photo.
+export async function applyAsSeller(userId: string, studentIdPhoto: string) {
+  const users = load<User[]>("users", seedUsers);
+  save("users", users.map((u) => (u.id === userId ? { ...u, sellerStatus: "pending", studentIdPhoto } : u)));
+}
+
+// The admin approves or rejects a seller application.
+// Approving turns the user into a seller and creates an empty starter shop for them.
+export async function setSellerStatus(userId: string, status: "approved" | "rejected") {
+  const users = load<User[]>("users", seedUsers);
+  save("users", users.map((u) =>
+    u.id === userId ? { ...u, sellerStatus: status, role: status === "approved" ? "seller" : u.role } : u
+  ));
+  if (status === "approved") {
+    const shops = load<Shop[]>("shops", seedShops);
+    const user = users.find((u) => u.id === userId)!;
+    save("shops", [...shops, {
+      id: id(), ownerId: userId, name: `${user.name}'s Shop`, description: "", contactNumber: user.contactNumber,
+      category: "Food", pickupPoints: ["PUP Lagoon"],
+    }]);
+  }
+}
+
+// The admin approves or removes a product listing.
+// Only "approved" products appear in the catalog.
+export async function setProductStatus(productId: string, status: Product["status"]) {
+  save("products", load<Product[]>("products", seedProducts).map((p) => (p.id === productId ? { ...p, status } : p)));
+}
+
+// Every product, including pending and removed ones (for the admin's listings page).
+export async function getAllProducts() {
+  return load<Product[]>("products", seedProducts);
+}
+
