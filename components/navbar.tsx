@@ -14,6 +14,7 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import { ThemeToggle } from "@/components/theme-toggle";
 import { useAuth } from "@/lib/auth-context";
 import { useCart } from "@/lib/cart-context";
+import { useRequireLogin } from "@/lib/require-login";
 import { useOrderAlerts } from "@/lib/notifications";
 
 // Small number bubble next to a link (e.g. "2 order updates")
@@ -74,6 +75,7 @@ function NavSearch({ onDone, className }: { onDone?: () => void; className?: str
 export function Navbar() {
   const { user, logout } = useAuth();
   const { count } = useCart(); // number of items in the cart, for the badge
+  const requireLogin = useRequireLogin();
   const path = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   // Close the phone menu whenever the page changes
@@ -103,8 +105,9 @@ export function Navbar() {
             <Link href="/products"><Search /></Link>
           </Button>
           <ThemeToggle />
+          {/* Logged-out visitors are asked to log in before the cart opens */}
           <Button variant="ghost" asChild aria-label={`Cart, ${count} item${count === 1 ? "" : "s"}`}>
-            <Link href="/cart">
+            <Link href="/cart" onClick={(e) => { if (!requireLogin("view your cart", "/cart")) e.preventDefault(); }}>
               <ShoppingCart data-icon="inline-start" />
               <span className="hidden sm:inline">Cart</span>
               {count > 0 && <Badge key={count} className="pop">{count}</Badge>}

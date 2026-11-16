@@ -1,5 +1,6 @@
 // Browser tab title = the product's name (from the starter data).
 import type { Metadata } from "next";
+import { LoginGuard } from "@/components/login-guard";
 import { seedProducts } from "@/data/seed";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
@@ -9,5 +10,5 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 }
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <LoginGuard>{children}</LoginGuard>;
 }

@@ -1,9 +1,11 @@
 // The shopping cart, shared by the navbar (item count), cart page and checkout.
 // Saved in localStorage so the cart survives a page refresh.
+// Each account has its own cart; logged-out visitors have none.
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { load, save } from "./storage";
+import { useAuth } from "./auth-context";
 import type { CartItem } from "./types";
 
 // What every page can get from useCart().
@@ -20,20 +22,23 @@ const CartContext = createContext<Cart | null>(null);
 
 // Wrap the app in this (in app/layout.tsx) so every page can use the cart.
 export function CartProvider({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+  const key = user ? `cart:${user.id}` : null; // e.g. "cart:u1"; no key = logged out = no cart
   const [items, setItems] = useState<CartItem[]>([]);
-  const [loaded, setLoaded] = useState(false);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null); // whose cart is in `items`
 
-  // 1. When the site opens, load the saved cart.
+  // 1. When someone logs in (or switches account), load their saved cart. Logging out empties it.
   //    Also follow changes made in another tab of the same browser.
   useEffect(() => {
-    const restore = () => { setItems(load<CartItem[]>("cart", [])); setLoaded(true); };
+    const restore = () => { setItems(key ? load<CartItem[]>(key, []) : []); setLoadedKey(key); };
     restore();
-    const onStorage = (e: StorageEvent) => { if (e.key === "km:cart") restore(); };
+    const onStorage = (e: StorageEvent) => { if (key && e.key === `km:${key}`) restore(); };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
-  }, []);
-  // 2. Every time the cart changes, save it (only after step 1, so we don't save an empty cart over it).
-  useEffect(() => { if (loaded) save("cart", items); }, [items, loaded]);
+  }, [key]);
+  // 2. Every time the cart changes, save it to that person's cart
+  //    (only once their cart is loaded, so one account's items never land in another's).
+  useEffect(() => { if (key && loadedKey === key) save(key, items); }, [items, key, loadedKey]);
 
   // Add a product. If the same product and variant is already there, increase its quantity instead.
   const add = (item: CartItem) =>

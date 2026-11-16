@@ -43,7 +43,9 @@ export default function LoginPage() {
       return;
     }
     toast.success(`Welcome back, ${user.name.split(" ")[0]}!`);
-    router.push(homeFor(user));
+    // Came from a page that needs an account (e.g. the cart)? Go back there.
+    const next = new URLSearchParams(window.location.search).get("next");
+    router.push(next && next.startsWith("/") && !next.startsWith("//") ? next : homeFor(user));
   }
 
   return (

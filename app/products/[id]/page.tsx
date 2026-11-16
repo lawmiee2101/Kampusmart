@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { getProduct, getProducts, getShop } from "@/lib/api";
 import { useCart } from "@/lib/cart-context";
 import { useWishlist } from "@/lib/wishlist";
+import { useRequireLogin } from "@/lib/require-login";
 import { ProductCard } from "@/components/product-card";
 import { ReportButton } from "@/components/report-button";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,7 @@ export default function ProductPage() {
   const router = useRouter();
   const { add } = useCart();
   const { has, toggle } = useWishlist();
+  const requireLogin = useRequireLogin();
 
   const [product, setProduct] = useState<Product | null | undefined>(undefined); // undefined = still loading
   const [shop, setShop] = useState<Shop>();
@@ -71,6 +73,7 @@ export default function ProductPage() {
   const saved = has(product.id);
 
   function addToCart() {
+    if (!requireLogin("add items to your cart")) return;
     add({ productId: product!.id, quantity: qty, variant });
     toast.success(`Added ${qty} × ${product!.name} to your cart`, {
       action: { label: "View cart", onClick: () => router.push("/cart") },
@@ -138,7 +141,7 @@ export default function ProductPage() {
                 <ShoppingCart data-icon="inline-start" /> {soldOut ? "Sold out" : "Add to cart"}
               </Button>
               <Button size="icon-lg" variant="outline" className="size-10" aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
-                onClick={() => toast(toggle(product.id) ? "Saved to your wishlist" : "Removed from wishlist")}>
+                onClick={() => requireLogin("save items to your wishlist") && toast(toggle(product.id) ? "Saved to your wishlist" : "Removed from wishlist")}>
                 <Heart key={String(saved)} className={cn("pop", saved && "fill-primary text-primary")} />
               </Button>
             </div>

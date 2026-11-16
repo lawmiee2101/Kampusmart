@@ -10,11 +10,13 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useWishlist } from "@/lib/wishlist";
+import { useRequireLogin } from "@/lib/require-login";
 import { cn } from "@/lib/utils";
 import type { Product } from "@/lib/types";
 
 export function ProductCard({ product, shopName }: { product: Product; shopName?: string }) {
   const { has, toggle } = useWishlist();
+  const requireLogin = useRequireLogin();
   const saved = has(product.id);
 
   return (
@@ -62,7 +64,7 @@ export function ProductCard({ product, shopName }: { product: Product; shopName?
         type="button"
         aria-label={saved ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
         aria-pressed={saved}
-        onClick={() => toast(toggle(product.id) ? "Saved to your wishlist" : "Removed from wishlist")}
+        onClick={() => requireLogin("save items to your wishlist") && toast(toggle(product.id) ? "Saved to your wishlist" : "Removed from wishlist")}
         className="absolute right-4 top-4 z-10 grid size-8 place-items-center rounded-full bg-background/90 backdrop-blur transition hover:scale-110"
       >
         <Heart key={String(saved)} className={cn("size-4", saved ? "pop fill-primary text-primary" : "text-foreground")} />
