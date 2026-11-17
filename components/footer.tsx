@@ -3,6 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Mail, MapPin } from "lucide-react";
 
+// Footer links stored as data, so adding a link = adding one line here
 const columns = [
   {
     title: "Shop",
@@ -32,12 +33,14 @@ const columns = [
   },
 ];
 
+// The footer itself, shown at the bottom of every page
 export function Footer() {
   return (
     <footer className="mt-20 bg-brand text-brand-foreground">
       {/* Thin marigold-and-lagoon stripe on top */}
       <div aria-hidden className="h-1.5 bg-gradient-to-r from-accent via-lagoon to-accent" />
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
+        {/* Left column: logo, short description, location and email */}
         <div className="flex flex-col gap-4">
           <Link href="/" className="flex items-center gap-2 font-display text-2xl font-bold">
             <Image src="/images/kampusmart_logo_white.png" alt="" width={40} height={37} className="h-auto w-10" />
@@ -52,6 +55,7 @@ export function Footer() {
           </div>
         </div>
 
+        {/* One column of links for each item in "columns" */}
         {columns.map((col) => (
           <nav key={col.title} aria-label={col.title} className="flex flex-col gap-3">
             <h2 className="font-display font-semibold text-accent">{col.title}</h2>
@@ -63,6 +67,7 @@ export function Footer() {
           </nav>
         ))}
       </div>
+      {/* Bottom strip: copyright, disclaimer and photo credits */}
       <div className="border-t border-brand-foreground/15">
         <div className="mx-auto flex max-w-6xl flex-col gap-1 px-4 py-5 text-xs text-brand-foreground/60 sm:flex-row sm:justify-between">
           <span>© {new Date().getFullYear()} KampusMart. A student project at PUP.</span>

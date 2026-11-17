@@ -10,9 +10,11 @@ export function ConfirmButton({ title, description, confirmLabel = "Confirm", de
   title: string; description?: string; confirmLabel?: string; destructive?: boolean;
   onConfirm: () => void | Promise<void>; children: React.ReactElement;
 }) {
+  // open = is the pop-up showing, busy = is the action still running
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  // Runs the action, then closes the pop-up
   async function confirm() {
     setBusy(true);
     await onConfirm();
@@ -22,12 +24,14 @@ export function ConfirmButton({ title, description, confirmLabel = "Confirm", de
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
+      {/* The button passed in is what opens the pop-up */}
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="font-display text-xl">{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
+        {/* Cancel just closes; the red button runs the action */}
         <DialogFooter>
           <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
           <Button variant={destructive ? "destructive" : "default"} onClick={confirm} disabled={busy}>{confirmLabel}</Button>

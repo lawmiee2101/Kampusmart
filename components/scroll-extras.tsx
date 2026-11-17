@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 export function ScrollExtras() {
   const [show, setShow] = useState(false);
 
+  // Watch the scroll position
   useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY;
@@ -22,6 +23,7 @@ export function ScrollExtras() {
   }, []);
 
   return (
+    // Back-to-top button: fades in after 600px of scrolling
     <button
       type="button"
       aria-label="Back to top"

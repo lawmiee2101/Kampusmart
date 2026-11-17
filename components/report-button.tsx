@@ -12,15 +12,18 @@ import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
+// Reasons the buyer can pick from
 const reasons = ["Wrong or misleading info", "Item not received", "Unsafe or prohibited item", "Rude or suspicious seller", "Something else"];
 
 export function ReportButton({ type, id, name, className }: { type: "shop" | "product"; id: string; name: string; className?: string }) {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
+  // The form's values and error message
   const [reason, setReason] = useState(reasons[0]);
   const [details, setDetails] = useState("");
   const [error, setError] = useState("");
 
+  // Check the form, send the report to the admins, then reset it
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (reason === "Something else" && !details.trim()) return setError("Tell us what happened.");
@@ -31,6 +34,7 @@ export function ReportButton({ type, id, name, className }: { type: "shop" | "pr
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
+      {/* The small "Report shop / product" button */}
       <DialogTrigger asChild>
         <Button variant="ghost" size="sm" className={className}><Flag data-icon="inline-start" /> Report {type}</Button>
       </DialogTrigger>
@@ -39,12 +43,14 @@ export function ReportButton({ type, id, name, className }: { type: "shop" | "pr
           <DialogTitle>Report {name}</DialogTitle>
           <DialogDescription>Reports go to the KampusMart admins. The seller won&apos;t see who sent it.</DialogDescription>
         </DialogHeader>
+        {/* Must be logged in to send a report */}
         {!user ? (
           <Button asChild><Link href="/login">Log in to send a report</Link></Button>
         ) : (
           <form onSubmit={submit}>
             <FieldGroup>
               <Field>
+                {/* Pick a reason (radio buttons) */}
                 <FieldLabel>What&apos;s wrong?</FieldLabel>
                 <div className="flex flex-col gap-2" role="radiogroup">
                   {reasons.map((r) => (
@@ -56,6 +62,7 @@ export function ReportButton({ type, id, name, className }: { type: "shop" | "pr
                 </div>
               </Field>
               <Field data-invalid={!!error || undefined}>
+                {/* Extra details (required for "Something else") */}
                 <FieldLabel htmlFor="report-details">Details {reason !== "Something else" && "(optional)"}</FieldLabel>
                 <Textarea id="report-details" value={details} onChange={(e) => { setDetails(e.target.value); setError(""); }} />
                 {error && <FieldError>{error}</FieldError>}

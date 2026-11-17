@@ -21,6 +21,7 @@ const AuthContext = createContext<Auth | null>(null);
 
 // Wrap the whole app in this (in app/layout.tsx) so every page can read the login.
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  // user = who's logged in, ready = finished checking for a saved login
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
 
@@ -49,6 +50,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     save("session", null);
   }
 
+  // Share user/login/logout with everything inside
   return <AuthContext.Provider value={{ user, ready, login, logout }}>{children}</AuthContext.Provider>;
 }
 

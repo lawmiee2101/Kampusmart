@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 export function QrZoom({ src, shopName, amount, className }: { src: string; shopName: string; amount?: number; className?: string }) {
   return (
     <Dialog>
+      {/* Small QR thumbnail; tap it to open the big one */}
       <DialogTrigger asChild>
         <button type="button" aria-label={`Show ${shopName}'s QR code full size`}
           className={cn("group relative block overflow-hidden rounded-lg border bg-white transition hover:border-primary hover:shadow-md", className)}>
@@ -18,6 +19,7 @@ export function QrZoom({ src, shopName, amount, className }: { src: string; shop
           </span>
         </button>
       </DialogTrigger>
+      {/* Full-size QR pop-up */}
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">{shopName}</DialogTitle>
@@ -25,6 +27,7 @@ export function QrZoom({ src, shopName, amount, className }: { src: string; shop
             Scan with GCash or Maya{amount != null && <> and pay <span className="font-semibold text-foreground">₱{amount.toLocaleString()}</span></>}.
           </DialogDescription>
         </DialogHeader>
+        {/* Big QR on white so phone scanners can read it */}
         <div className="relative mx-auto aspect-square w-full max-w-sm overflow-hidden rounded-xl border bg-white">
           <Image src={src} alt={`GCash / Maya QR code for ${shopName}, full size`} fill sizes="400px" className="object-contain p-3" />
         </div>

@@ -21,7 +21,9 @@ import { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyContent } from "
 import { cn } from "@/lib/utils";
 import type { Product, Shop } from "@/lib/types";
 
+// One product's page (/products/<id>)
 export default function ProductPage() {
+  // The product id from the address, e.g. "p1"
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { add } = useCart();
@@ -29,12 +31,14 @@ export default function ProductPage() {
   const requireLogin = useRequireLogin();
 
   const [product, setProduct] = useState<Product | null | undefined>(undefined); // undefined = still loading
+  // shop = who sells it, more = other items from that shop, photo = which photo is showing, variant/qty = what the buyer picked
   const [shop, setShop] = useState<Shop>();
   const [more, setMore] = useState<Product[]>([]);
   const [photo, setPhoto] = useState(0);
   const [variant, setVariant] = useState<string>();
   const [qty, setQty] = useState(1);
 
+  // Load the product, then its shop and up to 4 more items from the same shop
   useEffect(() => {
     getProduct(id).then(async (p) => {
       setProduct(p ?? null);
@@ -57,6 +61,7 @@ export default function ProductPage() {
     );
   }
 
+  {/* No such product (or not approved yet): show a message */}
   if (product === null || product.status !== "approved") {
     return (
       <Empty>
@@ -69,9 +74,11 @@ export default function ProductPage() {
     );
   }
 
+  // Handy values for the buttons below
   const soldOut = product.stock === 0;
   const saved = has(product.id);
 
+  // Add to cart (asks to log in first), then show a toast with a "View cart" shortcut
   function addToCart() {
     if (!requireLogin("add items to your cart")) return;
     add({ productId: product!.id, quantity: qty, variant });
@@ -83,6 +90,7 @@ export default function ProductPage() {
   return (
     <div className="flex flex-col gap-14">
       <div className="flex flex-col gap-6">
+        {/* Back to the catalog */}
         <Button asChild variant="ghost" className="self-start">
           <Link href="/products"><ArrowLeft data-icon="inline-start" /> All products</Link>
         </Button>
@@ -91,9 +99,11 @@ export default function ProductPage() {
           {/* Photos */}
           <div className="flex flex-col gap-3 animate-in fade-in zoom-in-95 duration-500">
             <div className="relative aspect-square overflow-hidden rounded-2xl bg-muted">
+              {/* Big photo; key={photo} makes it fade in again when you switch photos */}
               <Image key={photo} src={product.photos[photo]} alt={product.name} fill priority
                 sizes="(min-width: 768px) 50vw, 100vw" className="object-cover animate-in fade-in duration-300" />
             </div>
+            {/* Thumbnails to switch photos (only if there are 2 or more) */}
             {product.photos.length > 1 && (
               <div className="flex gap-2">
                 {product.photos.map((src, i) => (
@@ -109,11 +119,13 @@ export default function ProductPage() {
           {/* Details */}
           <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-right-4 duration-500">
             <div className="flex flex-wrap gap-2">
+              {/* Category + stock badge */}
               <Badge variant="secondary">{product.category}</Badge>
               {soldOut ? <Badge variant="destructive">Sold out</Badge>
                 : product.stock <= 5 ? <Badge className="bg-accent text-accent-foreground">Only {product.stock} left</Badge>
                 : <Badge variant="outline">{product.stock} in stock</Badge>}
             </div>
+            {/* Name, price and description */}
             <h1 className="font-display text-3xl font-bold md:text-4xl">{product.name}</h1>
             <p className="font-display text-3xl font-bold text-lagoon">₱{product.price.toLocaleString()}</p>
             <p className="text-muted-foreground">{product.description}</p>
@@ -132,14 +144,17 @@ export default function ProductPage() {
 
             {/* Quantity + buttons */}
             <div className="flex flex-wrap items-center gap-3">
+              {/* Quantity stepper (can't go below 1 or above the stock) */}
               <div className="flex items-center rounded-lg border">
                 <Button variant="ghost" size="icon-lg" aria-label="Less" disabled={qty <= 1} onClick={() => setQty(qty - 1)}><Minus /></Button>
                 <span className="w-10 text-center font-semibold tabular-nums">{qty}</span>
                 <Button variant="ghost" size="icon-lg" aria-label="More" disabled={qty >= product.stock} onClick={() => setQty(qty + 1)}><Plus /></Button>
               </div>
+              {/* Add to cart */}
               <Button size="lg" className="h-10 flex-1 hover-wiggle" disabled={soldOut} onClick={addToCart}>
                 <ShoppingCart data-icon="inline-start" /> {soldOut ? "Sold out" : "Add to cart"}
               </Button>
+              {/* Wishlist heart */}
               <Button size="icon-lg" variant="outline" className="size-10" aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
                 onClick={() => requireLogin("save items to your wishlist") && toast(toggle(product.id) ? "Saved to your wishlist" : "Removed from wishlist")}>
                 <Heart key={String(saved)} className={cn("pop", saved && "fill-primary text-primary")} />
@@ -160,6 +175,7 @@ export default function ProductPage() {
                 </div>
               </Link>
             )}
+            {/* Report this product to the admin */}
             <ReportButton type="product" id={product.id} name={product.name} className="self-start px-0 text-muted-foreground" />
           </div>
         </div>

@@ -3,6 +3,7 @@
 
 import { ThemeProvider as NextThemesProvider } from "next-themes";
 
+// Wraps the whole app in app/layout.tsx
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   return (
     <NextThemesProvider attribute="class" defaultTheme="system" enableSystem>

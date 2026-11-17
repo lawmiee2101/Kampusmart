@@ -13,26 +13,34 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } f
 import { OrderStatusBadge } from "@/components/order-status-badge";
 import type { Order, OrderStatus, Product, Report, Shop, User } from "@/lib/types";
 
+// Every order status, in order (for the "Orders by status" chart)
 const statuses: OrderStatus[] = ["Pending", "Confirmed", "Ready for Pickup", "Completed", "Cancelled"];
+// Label and color for each chart (used by shadcn's ChartContainer)
 const salesConfig = { sales: { label: "Sales (₱)", color: "var(--chart-1)" } } satisfies ChartConfig;
 const statusConfig = { count: { label: "Orders", color: "var(--chart-3)" } } satisfies ChartConfig;
 
+// The admin overview page (/admin)
 export default function AdminOverviewPage() {
   const [data, setData] = useState<{ orders: Order[]; products: Product[]; users: User[]; shops: Shop[]; reports: Report[] }>();
 
+  // Load everything at once
   useEffect(() => {
     Promise.all([getAllOrders(), getAllProducts(), getUsers(), getShops(), getReports()])
       .then(([orders, products, users, shops, reports]) => setData({ orders, products, users, shops, reports }));
   }, []);
 
+  // Still loading
   if (!data) return <p className="text-muted-foreground">Loading...</p>;
   const { orders, products, users, shops, reports } = data;
 
+  // Only completed orders count as sales
   const completed = orders.filter((o) => o.status === "Completed");
   const sales = completed.reduce((n, o) => n + o.total, 0);
+  // Add up the sales for each day, oldest first, e.g. { day: "11-16", sales: 450 }
   const salesByDay = Object.entries(completed.reduce<Record<string, number>>((acc, o) => {
     const day = o.createdAt.slice(0, 10); acc[day] = (acc[day] ?? 0) + o.total; return acc;
   }, {})).sort(([a], [b]) => a.localeCompare(b)).map(([day, sales]) => ({ day: day.slice(5), sales }));
+  // How many orders are in each status
   const byStatus = statuses.map((s) => ({ status: s, count: orders.filter((o) => o.status === s).length }));
 
   // Things waiting for the admin
@@ -42,6 +50,7 @@ export default function AdminOverviewPage() {
     { label: "open reports", count: reports.filter((r) => r.status === "open").length, href: "/admin/reports" },
   ];
 
+  // The five numbers in the stats row
   const stats = [
     { label: "Completed sales", value: `₱${sales.toLocaleString()}` },
     { label: "Orders", value: orders.length },
@@ -50,6 +59,7 @@ export default function AdminOverviewPage() {
     { label: "Users", value: users.length },
   ];
 
+  // "Reset demo data": wipe the saved data, then reload the site
   function reset() {
     resetDemoData();
     window.location.assign(window.location.origin); // full reload so every page starts fresh
@@ -69,6 +79,7 @@ export default function AdminOverviewPage() {
         ))}
       </div>
 
+      {/* Stats row (gap-px + bg-border makes thin lines between the boxes) */}
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border md:grid-cols-5">
         {stats.map((s) => (
           <div key={s.label} className="bg-card p-4">
@@ -83,6 +94,7 @@ export default function AdminOverviewPage() {
           <CardHeader><CardTitle>Sales per day</CardTitle><CardDescription>Completed orders across all shops</CardDescription></CardHeader>
           <CardContent>
             {salesByDay.length === 0 ? <p className="text-muted-foreground">No completed sales yet.</p> : (
+              // Bar chart: sales per day
               <ChartContainer config={salesConfig} className="h-56 w-full">
                 <BarChart data={salesByDay}>
                   <CartesianGrid vertical={false} />
@@ -97,6 +109,7 @@ export default function AdminOverviewPage() {
         <Card>
           <CardHeader><CardTitle>Orders by status</CardTitle><CardDescription>Every order placed</CardDescription></CardHeader>
           <CardContent>
+            {/* Sideways bar chart: orders per status */}
             <ChartContainer config={statusConfig} className="h-56 w-full">
               <BarChart data={byStatus} layout="vertical" margin={{ left: 20 }}>
                 <XAxis type="number" allowDecimals={false} hide />
@@ -109,6 +122,7 @@ export default function AdminOverviewPage() {
         </Card>
       </div>
 
+      {/* The 5 newest orders */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <div><CardTitle>Recent activity</CardTitle><CardDescription>Latest orders</CardDescription></div>
@@ -124,6 +138,7 @@ export default function AdminOverviewPage() {
         </CardContent>
       </Card>
 
+      {/* Reset button (asks "Are you sure?" first) */}
       <Card className="border-destructive/30">
         <CardHeader>
           <CardTitle>Reset demo data</CardTitle>

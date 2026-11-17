@@ -2,8 +2,10 @@
 import type { Metadata } from "next";
 import { InfoPage } from "@/components/info-page";
 
+// Browser tab title
 export const metadata: Metadata = { title: "Terms of use" };
 
+// The Terms page (/terms); each <section> is one heading + its text
 export default function TermsPage() {
   return (
     <InfoPage title="Terms of use" intro="Last updated November 2026. By using KampusMart you agree to these terms.">

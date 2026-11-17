@@ -11,16 +11,19 @@ import { Button } from "@/components/ui/button";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription, EmptyContent } from "@/components/ui/empty";
 import type { Product, Shop } from "@/lib/types";
 
+// The wishlist page (/wishlist)
 export default function WishlistPage() {
   const { ids } = useWishlist();
   const [products, setProducts] = useState<Product[]>([]);
   const [shops, setShops] = useState<Shop[]>([]);
 
+  // Load every product and shop once
   useEffect(() => {
     getAllProducts().then(setProducts);
     getShops().then(setShops);
   }, []);
 
+  // Only the hearted products that are still for sale
   const saved = products.filter((p) => ids.includes(p.id) && p.status === "approved");
   const shopName = (id: string) => shops.find((s) => s.id === id)?.name;
 
@@ -30,6 +33,7 @@ export default function WishlistPage() {
         <h1 className="font-display text-4xl font-bold">Wishlist</h1>
         <p className="text-muted-foreground">Things you&apos;ve saved for later.</p>
       </div>
+      {/* Nothing saved: friendly message. Otherwise: a grid of product cards */}
       {saved.length === 0 ? (
         <Empty className="border border-dashed">
           <EmptyHeader>

@@ -5,7 +5,7 @@ import { seedProducts, seedShops, seedUsers, seedAnnouncements } from "@/data/se
 import type { Product, Shop, Order, OrderStatus, User, CartItem, Announcement, Report } from "./types";
 
 // Short random ID for new items
-const id = () => crypto.randomUUID().slice(0, 8);
+const id = () => Math.random().toString(36).slice(2, 10); // works on http:// addresses too (randomUUID needs https or localhost)
 
 // ---------- Products ----------
 
@@ -109,6 +109,7 @@ export async function getOrdersForShop(shopId: string) {
 // Cancelling an order puts its items back in stock.
 export async function updateOrderStatus(orderId: string, status: OrderStatus) {
   const orders = load<Order[]>("orders", []);
+  // Find the order being changed
   const order = orders.find((o) => o.id === orderId);
   if (order && status === "Cancelled" && order.status !== "Cancelled") {
     const products = loadProducts();
@@ -118,6 +119,7 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus) {
     }
     save("products", products);
   }
+  // Save the new status
   save("orders", orders.map((o) => (o.id === orderId ? { ...o, status } : o)));
 }
 
@@ -154,6 +156,7 @@ export async function setSellerStatus(userId: string, status: "approved" | "reje
     u.id === userId ? { ...u, sellerStatus: status, role: status === "approved" ? "seller" : u.role } : u
   ));
   if (status === "approved") {
+    // Give the new seller an empty starter shop
     const shops = load<Shop[]>("shops", seedShops);
     const user = users.find((u) => u.id === userId)!;
     save("shops", [...shops, {
@@ -216,6 +219,7 @@ export async function addAnnouncement(title: string, body: string) {
   const list = load<Announcement[]>("announcements", seedAnnouncements);
   save("announcements", [{ id: id(), title, body, createdAt: new Date().toISOString().slice(0, 10) }, ...list]);
 }
+// Admin deletes an announcement
 export async function deleteAnnouncement(announcementId: string) {
   save("announcements", load<Announcement[]>("announcements", seedAnnouncements).filter((a) => a.id !== announcementId));
 }
@@ -226,9 +230,11 @@ export async function deleteAnnouncement(announcementId: string) {
 export async function addReport(report: Omit<Report, "id" | "status">) {
   save("reports", [...load<Report[]>("reports", []), { ...report, id: id(), status: "open" as const }]);
 }
+// All reports, for the admin's Reports page
 export async function getReports() {
   return load<Report[]>("reports", []);
 }
+// Admin marks a report as handled
 export async function resolveReport(reportId: string) {
   save("reports", load<Report[]>("reports", []).map((r) => (r.id === reportId ? { ...r, status: "resolved" as const } : r)));
 }
@@ -243,6 +249,7 @@ export async function updateUser(userId: string, patch: Pick<User, "name" | "ema
   save("users", next);
   return next.find((u) => u.id === userId) ?? null;
 }
+// Read all accounts (starter users if nothing is saved yet)
 function loadUsers() {
   return load<User[]>("users", seedUsers);
 }

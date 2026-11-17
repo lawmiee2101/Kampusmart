@@ -13,15 +13,19 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import type { Announcement } from "@/lib/types";
 
+// The admin's announcements page (/admin/announcements)
 export default function AdminAnnouncementsPage() {
+  // The posted announcements, plus the new-announcement form's values
   const [list, setList] = useState<Announcement[]>([]);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [error, setError] = useState("");
 
+  // Reload the list
   function refresh() { getAnnouncements().then(setList); }
   useEffect(refresh, []);
 
+  // Post a new announcement (both boxes required)
   async function post(e: React.FormEvent) {
     e.preventDefault();
     if (!title.trim() || !body.trim()) return setError("Add a title and a message.");
@@ -31,6 +35,7 @@ export default function AdminAnnouncementsPage() {
     refresh();
   }
 
+  // Delete an announcement
   async function remove(a: Announcement) {
     await deleteAnnouncement(a.id);
     toast.success("Announcement deleted.");
@@ -39,6 +44,7 @@ export default function AdminAnnouncementsPage() {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[22rem_1fr] lg:items-start">
+      {/* Left: the form for a new announcement */}
       <Card>
         <CardHeader><CardTitle className="font-display text-xl">New announcement</CardTitle></CardHeader>
         <CardContent>
@@ -58,6 +64,7 @@ export default function AdminAnnouncementsPage() {
           </form>
         </CardContent>
       </Card>
+      {/* Right: every posted announcement, each with a delete button */}
       <div className="flex flex-col gap-3">
         <h1 className="font-display text-3xl font-bold">Announcements</h1>
         {list.length === 0 ? <p className="text-muted-foreground">No announcements.</p> : (

@@ -11,6 +11,7 @@ type Phase = "idle" | "loading" | "done";
 export function NavProgress() {
   const path = usePathname();
   const [phase, setPhase] = useState<Phase>("idle");
+  // Timer for the short delay before the bar appears
   const timer = useRef<number>(undefined);
 
   // Start: any left-click on a link to another page of this site
@@ -37,5 +38,6 @@ export function NavProgress() {
     return () => window.clearTimeout(t);
   }, [path]);
 
+  // The bar itself; its look and animation are in globals.css (.nav-progress)
   return <div aria-hidden className="nav-progress" data-phase={phase} />;
 }

@@ -13,8 +13,10 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription, EmptyContent } from "@/components/ui/empty";
 import type { Product, Shop } from "@/lib/types";
 
+// The cart page (/cart)
 export default function CartPage() {
   const { items, updateQuantity, remove } = useCart();
+  // Full product and shop details (the cart itself only stores ids and quantities)
   const [products, setProducts] = useState<Product[]>([]);
   const [shops, setShops] = useState<Shop[]>([]);
 
@@ -50,6 +52,7 @@ export default function CartPage() {
 
   // Grand total
   const total = lines.reduce((sum, l) => sum + l.product.price * l.item.quantity, 0);
+  // Total number of items
   const count = lines.reduce((n, l) => n + l.item.quantity, 0);
 
   return (
@@ -60,17 +63,21 @@ export default function CartPage() {
         {/* One card per shop */}
         {shopIds.map((shopId) => (
           <Card key={shopId}>
+            {/* Shop name at the top of its card */}
             <CardHeader>
               <CardTitle className="font-display">
                 <Link href={`/shops/${shopId}`} className="hover:text-primary">{shops.find((s) => s.id === shopId)?.name}</Link>
               </CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col divide-y">
+              {/* One row per item from this shop */}
               {lines.filter((l) => l.product.shopId === shopId).map(({ item, product }) => (
                 <div key={product.id + (item.variant ?? "")} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4 first:pt-0 last:pb-0">
+                  {/* Small photo */}
                   <Link href={`/products/${product.id}`} className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted">
                     <Image src={product.photos[0]} alt={product.name} fill sizes="64px" className="object-cover" />
                   </Link>
+                  {/* Name, option and price each */}
                   <div className="flex min-w-0 flex-1 flex-col">
                     <Link href={`/products/${product.id}`} className="truncate font-medium hover:text-primary">{product.name}</Link>
                     {item.variant && <span className="text-sm text-muted-foreground">{item.variant}</span>}
@@ -86,11 +93,13 @@ export default function CartPage() {
                       <Button size="icon" variant="ghost" aria-label="More" disabled={item.quantity >= product.stock}
                         onClick={() => updateQuantity(product.id, Math.min(product.stock, item.quantity + 1), item.variant)}><Plus /></Button>
                     </div>
+                    {/* Line total and remove button */}
                     <span className="w-20 text-right font-semibold tabular-nums">₱{(product.price * item.quantity).toLocaleString()}</span>
                     <Button size="icon" variant="ghost" aria-label={`Remove ${product.name}${item.variant ? ` (${item.variant})` : ""}`} onClick={() => remove(product.id, item.variant)}>
                       <Trash2 />
                     </Button>
                   </div>
+                  {/* Warning if the seller's stock dropped below what's in the cart */}
                   {item.quantity > product.stock && (
                     <p className="w-full text-sm text-destructive">Only {product.stock} left. Lower the quantity to check out.</p>
                   )}
@@ -110,6 +119,7 @@ export default function CartPage() {
             <span className="font-medium">Total</span>
             <span className="font-display text-2xl font-bold tabular-nums">₱{total.toLocaleString()}</span>
           </div>
+          {/* Reminder that every shop is a separate order */}
           {shopIds.length > 1 && <p className="text-xs text-muted-foreground">Each shop gets its own order and pickup.</p>}
           <Button size="lg" asChild><Link href="/checkout">Proceed to checkout</Link></Button>
         </CardContent>

@@ -17,32 +17,40 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/c
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { Category, Shop } from "@/lib/types";
 
+// Choices for the Main category dropdown
 const categories: Category[] = ["Food", "Clothing", "Crafts", "Accessories", "School Supplies", "Services"];
 
+// The seller's shop profile page (/seller/shop)
 export default function ShopProfilePage() {
   const { user } = useAuth();
   const [shop, setShop] = useState<Shop>();
+  // The pickup point being typed, and an error message for each box
   const [newPoint, setNewPoint] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
 
+  // Load this seller's shop
   useEffect(() => { if (user) getShopByOwner(user.id).then(setShop); }, [user]);
   if (!shop) return <p className="text-muted-foreground">Loading your shop...</p>;
 
+  // Change some fields of the shop (only on screen until they press Save)
   const update = (patch: Partial<Shop>) => setShop({ ...shop, ...patch });
   const personal = shop.kind === "personal";
 
+  // Logo or QR upload: shrink the photo and put it in the form
   async function upload(file: File | undefined, key: "logo" | "paymentQr") {
     if (!file) return;
     try { update({ [key]: await fileToDataUrl(file, key === "logo" ? 400 : 700) }); }
     catch (e) { toast.error((e as Error).message); }
   }
 
+  // Add the typed pickup point (skips blanks and duplicates)
   function addPoint() {
     const p = newPoint.trim();
     if (p && !shop!.pickupPoints.includes(p)) update({ pickupPoints: [...shop!.pickupPoints, p] });
     setNewPoint("");
   }
 
+  // Check the form, then save the shop
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const next: Record<string, string> = {};
@@ -61,6 +69,7 @@ export default function ShopProfilePage() {
 
   return (
     <form onSubmit={submit} noValidate className="flex max-w-2xl flex-col gap-6">
+      {/* Title + link to see the page the way buyers do */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h1 className="font-display text-3xl font-bold">{personal ? "Seller profile" : "Shop profile"}</h1>
         <Button asChild variant="outline"><Link href={`/shops/${shop.id}`}>{personal ? "View my page" : "View my shop"}</Link></Button>
@@ -81,6 +90,7 @@ export default function ShopProfilePage() {
           </div>
         </Field>
         <Field>
+          {/* Photo / logo with upload and remove buttons */}
           <FieldLabel>{personal ? "Profile photo" : "Logo"}</FieldLabel>
           <div className="flex items-center gap-4">
             <div className="relative grid size-20 place-items-center overflow-hidden rounded-full bg-muted font-display text-xl font-bold ring-2 ring-accent">
@@ -93,15 +103,18 @@ export default function ShopProfilePage() {
             {shop.logo && <Button type="button" variant="ghost" size="sm" onClick={() => update({ logo: undefined })}>Remove</Button>}
           </div>
         </Field>
+        {/* Name buyers see */}
         <Field data-invalid={!!errors.name || undefined}>
           <FieldLabel htmlFor="s-name">{personal ? "Name buyers see" : "Shop name"}</FieldLabel>
           <Input id="s-name" value={shop.name} onChange={(e) => update({ name: e.target.value })} />
           {errors.name && <FieldError>{errors.name}</FieldError>}
         </Field>
         <Field>
+          {/* Description */}
           <FieldLabel htmlFor="s-desc">Description</FieldLabel>
           <Textarea id="s-desc" value={shop.description} onChange={(e) => update({ description: e.target.value })} placeholder="What do you sell, and what makes it special?" />
         </Field>
+        {/* Category and contact number side by side */}
         <div className="grid gap-4 sm:grid-cols-2">
           <Field>
             <FieldLabel htmlFor="s-cat">Main category</FieldLabel>
@@ -116,6 +129,7 @@ export default function ShopProfilePage() {
             {errors.contact && <FieldError>{errors.contact}</FieldError>}
           </Field>
         </div>
+        {/* Optional Facebook link (checked when saving) */}
         <Field data-invalid={!!errors.facebook || undefined}>
           <FieldLabel htmlFor="s-fb">Facebook page or profile (optional)</FieldLabel>
           <Input id="s-fb" type="url" inputMode="url" placeholder="facebook.com/yourpage" value={shop.facebookUrl ?? ""}
@@ -123,6 +137,7 @@ export default function ShopProfilePage() {
           <FieldDescription>Buyers can open it from your page to see more of your work.</FieldDescription>
           {errors.facebook && <FieldError>{errors.facebook}</FieldError>}
         </Field>
+        {/* Pickup points: each one is a chip with an X, plus a box to add more (Enter works too) */}
         <Field data-invalid={!!errors.pickup || undefined}>
           <FieldLabel htmlFor="s-point">Pickup or meet-up points</FieldLabel>
           <div className="flex flex-wrap gap-2">
@@ -143,6 +158,7 @@ export default function ShopProfilePage() {
           {errors.pickup && <FieldError>{errors.pickup}</FieldError>}
         </Field>
         <Field>
+          {/* The payment QR buyers scan at checkout */}
           <FieldLabel>GCash / Maya QR code</FieldLabel>
           <div className="flex items-center gap-4">
             <div className="relative grid size-28 place-items-center overflow-hidden rounded-lg border bg-muted text-center text-xs text-muted-foreground">
@@ -156,6 +172,7 @@ export default function ShopProfilePage() {
           <FieldDescription>Buyers scan this at checkout when paying with GCash or Maya.</FieldDescription>
         </Field>
       </FieldGroup>
+      {/* Save everything */}
       <Button type="submit" size="lg" className="self-start">Save shop profile</Button>
     </form>
   );

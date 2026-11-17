@@ -8,6 +8,7 @@ import { UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
+// The demo accounts shown in the fake Google chooser
 const accounts = [
   { name: "Juan Dela Cruz", email: "buyer@kampusmart.test", color: "bg-lagoon" },
   { name: "Mylene Santos", email: "seller@kampusmart.test", color: "bg-brand" },
@@ -18,6 +19,7 @@ export function GoogleButton({ onPick, label = "Continue with Google" }: { onPic
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState<string>();
 
+  // Called when an account is clicked
   function pick(email: string) {
     setLoading(email);
     // Short pause so it feels like a real sign-in
@@ -26,11 +28,13 @@ export function GoogleButton({ onPick, label = "Continue with Google" }: { onPic
 
   return (
     <>
+      {/* The "Continue with Google" button */}
       <Button type="button" variant="outline" size="lg" className="h-11 w-full gap-2 text-base font-medium" onClick={() => setOpen(true)}>
         <span aria-hidden className="font-display text-xl font-bold leading-none">G</span>
         {label}
       </Button>
 
+      {/* The account chooser pop-up */}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader className="items-center text-center">
@@ -39,6 +43,7 @@ export function GoogleButton({ onPick, label = "Continue with Google" }: { onPic
             <DialogDescription>to continue to KampusMart</DialogDescription>
           </DialogHeader>
           <ul className="flex flex-col divide-y rounded-xl border">
+            {/* One row per demo account */}
             {accounts.map((a) => (
               <li key={a.email}>
                 <button type="button" disabled={!!loading} onClick={() => pick(a.email)}
@@ -53,6 +58,7 @@ export function GoogleButton({ onPick, label = "Continue with Google" }: { onPic
               </li>
             ))}
             <li>
+              {/* "Use another account" just closes the chooser (prototype only) */}
               <button type="button" onClick={() => setOpen(false)} className="flex w-full items-center gap-3 p-3 text-left text-sm transition hover:bg-muted">
                 <span className="grid size-9 place-items-center rounded-full bg-muted"><UserPlus className="size-4" /></span>
                 Use another account

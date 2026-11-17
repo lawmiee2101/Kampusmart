@@ -7,6 +7,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
+// title = label above the tabs, links = the tabs to show
 export function DashboardNav({ title, links }: { title: string; links: { href: string; label: string }[] }) {
   const path = usePathname();
   // The longest matching link is the active one (so /seller doesn't stay active on /seller/orders)
@@ -29,6 +30,7 @@ export function DashboardNav({ title, links }: { title: string; links: { href: s
   return (
     <div style={{ viewTransitionName: "dash-nav" }} className="flex flex-col gap-3">
       <p className="text-sm font-medium text-muted-foreground">{title}</p>
+      {/* Tab row: scrolls sideways on small screens, scrollbar hidden */}
       <nav aria-label={title} className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div ref={row} className="relative flex w-max gap-1 border-b">
           {links.map((l) => (
@@ -38,6 +40,7 @@ export function DashboardNav({ title, links }: { title: string; links: { href: s
               {l.label}
             </Link>
           ))}
+          {/* The sliding underline under the active tab */}
           {bar && (
             <span aria-hidden className="absolute -bottom-px left-0 h-0.5 rounded-full bg-primary transition-[transform,width] duration-300 ease-[cubic-bezier(.2,.7,.2,1)] motion-reduce:transition-none"
               style={{ width: bar.width, transform: `translateX(${bar.left}px)` }} />

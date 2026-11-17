@@ -2,8 +2,10 @@
 import type { Metadata } from "next";
 import { InfoPage } from "@/components/info-page";
 
+// Browser tab title
 export const metadata: Metadata = { title: "Privacy policy" };
 
+// The Privacy page (/privacy); each <section> is one heading + its text
 export default function PrivacyPage() {
   return (
     <InfoPage title="Privacy policy" intro="Last updated November 2026. How KampusMart collects, uses and protects your information.">

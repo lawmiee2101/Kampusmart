@@ -9,24 +9,29 @@ import { Input } from "@/components/ui/input";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { AuthShell } from "@/components/auth-shell";
 
+// The forgot-password page (/forgot-password)
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [wait, setWait] = useState(0); // seconds until "Resend" works again
 
+  // Count the resend timer down by 1 every second
   useEffect(() => {
     if (wait <= 0) return;
     const t = setTimeout(() => setWait(wait - 1), 1000);
     return () => clearTimeout(t);
   }, [wait]);
 
+  // "Send" just switches to the "Check your email" screen and starts a 30s timer
   function send(e?: React.FormEvent) {
     e?.preventDefault();
     setSent(true);
     setWait(30);
   }
 
+  // After sending: the confirmation screen
   if (sent) {
+    // Before sending: the email form
     return (
       <AuthShell title="Check your email">
         <div className="flex flex-col items-center gap-5 text-center animate-in fade-in zoom-in-95 duration-300">
@@ -34,6 +39,7 @@ export default function ForgotPasswordPage() {
           <p className="text-muted-foreground">
             If an account uses <span className="font-medium text-foreground">{email}</span>, we sent a link to reset your password. It expires in 30 minutes.
           </p>
+          {/* Resend button, disabled until the timer runs out */}
           <Button variant="outline" className="w-full" disabled={wait > 0} onClick={() => send()}>
             {wait > 0 ? `Resend in ${wait}s` : "Resend link"}
           </Button>

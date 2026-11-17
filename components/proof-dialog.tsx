@@ -8,8 +8,10 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 export function ProofDialog({ src, orderId }: { src: string; orderId: string }) {
   return (
     <Dialog>
+      {/* The "View proof" link that opens the pop-up */}
       <DialogTrigger asChild><Button size="sm" variant="link" className="h-auto px-0">View proof</Button></DialogTrigger>
       <DialogContent>
+        {/* Title + which order this proof is for */}
         <DialogHeader>
           <DialogTitle>Proof of payment</DialogTitle>
           <DialogDescription>Order #{orderId}</DialogDescription>

@@ -9,6 +9,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return { title: shop?.name ?? "Seller", description: shop?.description };
 }
 
+// Members only: LoginGuard sends logged-out visitors to the login page
 export default function Layout({ children }: { children: React.ReactNode }) {
   return <LoginGuard>{children}</LoginGuard>;
 }

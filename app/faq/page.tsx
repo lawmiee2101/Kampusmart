@@ -2,8 +2,10 @@
 import type { Metadata } from "next";
 import { InfoPage } from "@/components/info-page";
 
+// Browser tab title
 export const metadata: Metadata = { title: "FAQ" };
 
+// Each item is [question, answer]
 const buyerFaq = [
   ["Who can buy on KampusMart?", "Students, faculty and staff. Create an account, browse the shops and place an order."],
   ["How do I pay?", "Pay cash on pickup, or pay through GCash or Maya using the seller's QR code and upload a screenshot as proof of payment at checkout."],
@@ -12,6 +14,7 @@ const buyerFaq = [
   ["Can I cancel an order?", "Yes, while it's still Pending: open My orders and tap Cancel order. After the seller confirms it, message them using the number on their shop page."],
 ];
 
+// Same, for sellers
 const sellerFaq = [
   ["Who can sell?", "Currently enrolled students. You apply with a photo of your student ID and an admin reviews it."],
   ["How long does approval take?", "Usually a few days. You'll see your seller dashboard once you're approved."],
@@ -19,6 +22,7 @@ const sellerFaq = [
   ["Does KampusMart take a cut?", "No. Payments go directly from the buyer to you."],
 ];
 
+// Shows the questions; <details> opens and closes on click without any JavaScript
 function List({ items }: { items: string[][] }) {
   return (
     <div className="flex flex-col gap-2">
@@ -35,6 +39,7 @@ function List({ items }: { items: string[][] }) {
   );
 }
 
+// The FAQ page (/faq)
 export default function FaqPage() {
   return (
     <InfoPage title="Frequently asked questions" intro="Quick answers about buying and selling on KampusMart.">

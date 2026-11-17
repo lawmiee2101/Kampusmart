@@ -14,6 +14,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import type { User } from "@/lib/types";
 
+// The "My account" page (/account): checks the login, then shows the form
 export default function AccountPage() {
   const { user, ready } = useAuth();
   if (!ready) return null;
@@ -29,6 +30,7 @@ export default function AccountPage() {
   return <AccountForm key={user.id} user={user} />;
 }
 
+// The form itself, filled in with the user's current details
 function AccountForm({ user }: { user: User }) {
   const { login } = useAuth();
   const [form, setForm] = useState({
@@ -36,10 +38,12 @@ function AccountForm({ user }: { user: User }) {
     studentNumber: user.studentNumber ?? "", course: user.course ?? "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // Shortcut: set("name") makes the onChange for that box (and clears its error)
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => {
     setForm({ ...form, [k]: e.target.value }); setErrors({ ...errors, [k]: "" });
   };
 
+  // Check the inputs, save them, then refresh the login so the new name shows everywhere
   async function save(e: React.FormEvent) {
     e.preventDefault();
     const next: Record<string, string> = {};
@@ -50,6 +54,7 @@ function AccountForm({ user }: { user: User }) {
     if (sn && !/^\d{4}-\d{5}-[A-Z]{2}-\d$/.test(sn)) next.studentNumber = "Use the format 2023-00001-MN-0.";
     setErrors(next);
     if (Object.keys(next).length) return;
+    // Save (returns null if another account already has that email)
     const updated = await updateUser(user.id, {
       name: form.name.trim(), email: form.email.trim().toLowerCase(), contactNumber: form.contactNumber,
       studentNumber: sn || undefined, course: form.course.trim() || undefined,
@@ -59,6 +64,7 @@ function AccountForm({ user }: { user: User }) {
     toast.success("Your details were saved.");
   }
 
+  // Builds one labeled box with its error message, so each field below is one line
   const field = (k: keyof typeof form, label: string, props: React.ComponentProps<typeof Input> = {}) => (
     <Field data-invalid={!!errors[k] || undefined}>
       <FieldLabel htmlFor={`acc-${k}`}>{label}</FieldLabel>
@@ -71,6 +77,7 @@ function AccountForm({ user }: { user: User }) {
     <div className="mx-auto flex max-w-2xl flex-col gap-6">
       <div>
         <h1 className="font-display text-4xl font-bold">My account</h1>
+        {/* Role badge, plus a note if their seller application is in review */}
         <p className="flex flex-wrap items-center gap-2 text-muted-foreground">
           Signed in as <Badge variant="outline" className="capitalize">{user.role}</Badge>
           {user.sellerStatus === "pending" && <Badge className="bg-accent text-accent-foreground">Seller application in review</Badge>}
@@ -93,6 +100,7 @@ function AccountForm({ user }: { user: User }) {
           </form>
         </CardContent>
       </Card>
+      {/* Buyers who haven't applied yet get a shortcut to the seller application */}
       {user.role === "buyer" && user.sellerStatus !== "pending" && (
         <Card>
           <CardHeader><CardTitle className="font-display text-xl">Want to sell?</CardTitle><CardDescription>Open a shop after a quick student ID check.</CardDescription></CardHeader>

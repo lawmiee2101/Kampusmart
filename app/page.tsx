@@ -42,8 +42,10 @@ const heroPhotos = [
   { src: "/images/products/maroon-hoodie.jpg", className: "bottom-0 left-1/4 w-40 md:w-48 [--tilt:3deg]", delay: "delay-2" },
 ];
 
+// The home page component
 export default function HomePage() {
   const { user } = useAuth();
+  // Data the page shows, plus "loading" while it's being fetched
   const [products, setProducts] = useState<Product[]>([]);
   const [shops, setShops] = useState<Shop[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
@@ -58,9 +60,11 @@ export default function HomePage() {
 
   // Newest 10 products first
   const newest = [...products].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 10);
+  // Helpers: shop name from its id, and how many items are in a category
   const shopName = (id: string) => shops.find((s) => s.id === id)?.name;
   const countIn = (category: string) => products.filter((p) => p.category === category).length;
 
+  // Outline-button style that's readable on the maroon hero
   const outlineOnMaroon = "border-brand-foreground/40 bg-transparent text-brand-foreground hover:bg-brand-foreground/10 hover:text-brand-foreground";
 
   return (
@@ -73,6 +77,7 @@ export default function HomePage() {
 
         <div className="relative grid items-center gap-10 lg:grid-cols-[1.2fr_1fr]">
           <div className="flex flex-col gap-5 animate-in fade-in slide-in-from-bottom-4 duration-700">
+            {/* Main headline */}
             <h1 className="font-display text-4xl font-bold leading-[1.05] md:text-6xl">
               {/* "by students" gets a marigold underline that grows in (plain CSS, see .hero-underline) */}
               Made and sold <span className="hero-underline whitespace-nowrap text-accent">by students</span>
@@ -80,6 +85,7 @@ export default function HomePage() {
             <p className="max-w-xl text-brand-foreground/80 md:text-lg">
               Order from student-run shops and meet up at your school or anywhere that works for you and your seller.
             </p>
+            {/* Buttons: Start shopping + one that depends on who's logged in */}
             <div className="flex flex-wrap gap-3 pt-1">
               <Button asChild size="lg" variant="secondary" className="group">
                 <Link href="/products">Start shopping <ArrowRight data-icon="inline-end" className="transition group-hover:translate-x-1" /></Link>
@@ -101,6 +107,7 @@ export default function HomePage() {
 
           {/* Floating photo collage (desktop + tablet) */}
           <div aria-hidden className="relative hidden h-80 sm:block lg:h-96">
+            {/* Three tilted product photos that float up and down */}
             {heroPhotos.map((p) => (
               <div key={p.src} className={cn("float-slow absolute aspect-square overflow-hidden rounded-2xl border-4 border-brand-foreground/90 shadow-2xl", p.className, p.delay)}>
                 <Image src={p.src} alt="" fill sizes="200px" className="object-cover" />
@@ -125,6 +132,7 @@ export default function HomePage() {
             <Link href="/products">See all <ArrowRight data-icon="inline-end" className="transition group-hover:translate-x-1" /></Link>
           </Button>
         </div>
+        {/* While loading: gray placeholder cards. After: the swipeable carousel */}
         {loading ? (
           <div className="grid grid-cols-2 gap-4 md:mx-12 md:grid-cols-3 lg:grid-cols-4">
             {Array.from({ length: 4 }, (_, i) => <ProductCardSkeleton key={i} />)}
@@ -148,6 +156,7 @@ export default function HomePage() {
           and the line between markers shows the order (on phones it runs top to bottom). */}
       <section className="reveal flex flex-col gap-8">
         <h2 className="font-display text-3xl font-bold">How it works</h2>
+        {/* The steps as a numbered list (good for screen readers) */}
         <ol className="relative grid gap-8 md:grid-cols-3 md:gap-6">
           {steps.map(({ title, body }, i) => (
             <li key={title} className="group relative flex gap-4 md:flex-col md:gap-5">
@@ -174,6 +183,7 @@ export default function HomePage() {
       {/* Big tilted band of words that scrolls sideways */}
       <div aria-hidden className="overflow-hidden py-6">
       <section className="relative -mx-6 -rotate-2 overflow-hidden bg-accent py-4 shadow-lg">
+        {/* Two copies of the words, so the scrolling loops with no gap */}
         <div className="marquee flex w-max items-center gap-8 font-display text-3xl font-bold uppercase md:text-5xl">
           {[0, 1].map((copy) => (
             <div key={copy} className="flex items-center gap-8">
@@ -195,6 +205,7 @@ export default function HomePage() {
           <h2 className="flex items-center gap-2 font-display text-2xl font-bold">
             <Megaphone className="text-primary" /> Announcements
           </h2>
+          {/* One row per announcement: date on the left, title and text on the right */}
           {announcements.map((a) => (
             <article key={a.id} className="grid gap-1 border-t border-accent/40 pt-3 first-of-type:border-0 first-of-type:pt-0 sm:grid-cols-[7rem_1fr] sm:gap-4">
               <time dateTime={a.createdAt} className="text-sm font-medium text-primary tabular-nums">
@@ -214,6 +225,7 @@ export default function HomePage() {
         <h2 className="font-display text-3xl font-bold">Browse by category</h2>
         <ScrollArea className="w-full whitespace-nowrap">
           <div className="flex gap-3 pb-4 lg:grid lg:grid-cols-6">
+            {/* One colored tile per category; links to the catalog with that filter */}
             {categories.map(({ name, icon: Icon, color }) => (
               <Link
                 key={name}
@@ -240,6 +252,7 @@ export default function HomePage() {
         </div>
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
           {loading
+            // Placeholders while loading, then one photo card per individual seller
             ? Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="aspect-[3/4] rounded-2xl" />)
             : shops.filter((s) => s.kind === "personal").map((s) => (
               <Link key={s.id} href={`/shops/${s.id}`}
@@ -261,6 +274,7 @@ export default function HomePage() {
         <h2 className="font-display text-3xl font-bold">Student shops</h2>
         <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
           {loading
+            // Placeholders while loading, then one row per named shop
             ? Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="h-20 rounded-2xl" />)
             : shops.filter((s) => s.kind !== "personal").map((s) => (
               <Link
@@ -290,6 +304,7 @@ export default function HomePage() {
             <h2 className="font-display text-3xl font-bold">Got a side hustle?</h2>
             <p className="text-lagoon-foreground/85">Sell as yourself or open a shop. Verified with your student ID, free to use.</p>
           </div>
+          {/* Goes to the "Sell on KampusMart" page */}
           <Button asChild size="lg" variant="secondary" className="group">
             <Link href="/sell">Start selling <ArrowRight data-icon="inline-end" className="transition group-hover:translate-x-1" /></Link>
           </Button>

@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from "@/components/ui/empty";
 import type { Product, Shop } from "@/lib/types";
 
+// The category chips (same six categories as everywhere else)
 const categories = ["Food", "Clothing", "Crafts", "Accessories", "School Supplies", "Services"];
 type Sort = "newest" | "price-asc" | "price-desc";
 
@@ -28,6 +29,7 @@ export default function CatalogPage() {
   );
 }
 
+// Reads the address bar and passes the values to the catalog
 function CatalogFromUrl() {
   const params = useSearchParams();
   const q = params.get("q") ?? "";
@@ -35,6 +37,7 @@ function CatalogFromUrl() {
   return <Catalog key={params.toString()} initialQ={q} initialCategory={categories.includes(cat) ? cat : ""} />;
 }
 
+// The actual catalog page
 function Catalog({ initialQ, initialCategory }: { initialQ: string; initialCategory: string }) {
   // What the buyer typed or picked
   const [q, setQ] = useState(initialQ);
@@ -51,6 +54,7 @@ function Catalog({ initialQ, initialCategory }: { initialQ: string; initialCateg
   const [shops, setShops] = useState<Shop[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // On first load: get the shops (for the seller dropdown) and set up the slider's range
   useEffect(() => {
     getShops().then(setShops);
     // Slider goes from ₱0 to the most expensive product, rounded up to the next ₱50
@@ -69,14 +73,17 @@ function Catalog({ initialQ, initialCategory }: { initialQ: string; initialCateg
     });
   }, [q, category, min, max, shopId]);
 
+  // Sort a copy of the results in the chosen order
   const sorted = [...products].sort((a, b) =>
     sort === "price-asc" ? a.price - b.price : sort === "price-desc" ? b.price - a.price : b.createdAt.localeCompare(a.createdAt)
   );
+  // Shop name from its id, and whether any filter is on (shows "Clear filters")
   const shopName = (id: string) => shops.find((s) => s.id === id)?.name;
   const filtering = q || category || shopId !== "all" || min != null || max != null;
 
   return (
     <div className="flex flex-col gap-6">
+      {/* Page title */}
       <div className="animate-in fade-in slide-in-from-bottom-2 duration-500">
         <h1 className="font-display text-4xl font-bold md:text-5xl">Shop student-made</h1>
         <p className="text-muted-foreground">Food, merch, crafts and services from fellow Iskolars.</p>
@@ -84,10 +91,12 @@ function Catalog({ initialQ, initialCategory }: { initialQ: string; initialCateg
 
       {/* Search + sort */}
       <div className="flex flex-col gap-3 sm:flex-row">
+        {/* Search box */}
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input className="h-11 pl-9" placeholder="Search pandesal, tote bags, tutoring..." value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
+        {/* Filter by seller */}
         <Select value={shopId} onValueChange={setShopId}>
           <SelectTrigger className="h-11! sm:w-48" aria-label="Seller"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -95,6 +104,7 @@ function Catalog({ initialQ, initialCategory }: { initialQ: string; initialCateg
             {shops.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}
           </SelectContent>
         </Select>
+        {/* Sort order */}
         <Select value={sort} onValueChange={(v) => setSort(v as Sort)}>
           <SelectTrigger className="h-11! sm:w-44" aria-label="Sort by"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -108,8 +118,10 @@ function Catalog({ initialQ, initialCategory }: { initialQ: string; initialCateg
       {/* Price range: drag either handle, or type exact amounts */}
       <div className="flex flex-col gap-3 rounded-2xl border bg-card p-4 sm:flex-row sm:items-center sm:gap-6">
         <span className="shrink-0 text-sm font-medium">Price range</span>
+        {/* The two-handle slider */}
         <Slider min={0} max={ceiling} step={5} minStepsBetweenThumbs={1} value={range}
           onValueChange={(v) => setRange([v[0], v[1]])} className="flex-1" />
+        {/* Boxes for typing exact amounts */}
         <div className="flex shrink-0 items-center gap-2 text-sm">
           <PriceBox label="Minimum price" value={range[0]} onChange={(v) => setRange([Math.min(v, range[1]), range[1]])} />
           <span className="text-muted-foreground">to</span>
@@ -122,6 +134,7 @@ function Catalog({ initialQ, initialCategory }: { initialQ: string; initialCateg
         <ToggleGroup type="single" value={category} onValueChange={setCategory} className="flex-wrap" variant="outline" spacing={2}>
           {categories.map((c) => <ToggleGroupItem key={c} value={c} className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">{c}</ToggleGroupItem>)}
         </ToggleGroup>
+        {/* "Clear filters" only shows when something is filtered */}
         {filtering && (
           <Button variant="ghost" size="sm" onClick={() => { setQ(""); setCategory(""); setShopId("all"); setRange([0, ceiling]); }}>
             <X data-icon="inline-start" /> Clear filters
@@ -129,6 +142,7 @@ function Catalog({ initialQ, initialCategory }: { initialQ: string; initialCateg
         )}
       </div>
 
+      {/* How many items match */}
       {!loading && <p className="text-sm text-muted-foreground">{sorted.length} item{sorted.length === 1 ? "" : "s"}</p>}
 
       {/* Results: placeholders while loading, a friendly message if nothing matches, otherwise a grid */}
@@ -158,7 +172,7 @@ function PriceBox({ label, value, onChange }: { label: string; value: number; on
   return (
     <label className="flex h-9 items-center gap-1 rounded-lg border bg-background px-2 focus-within:ring-2 focus-within:ring-ring/40">
       <span className="text-muted-foreground">₱</span>
-      <input aria-label={label} type="number" min={0} value={value} className="w-14 bg-transparent tabular-nums outline-none"
+      <input aria-label={label} type="number" min={0} value={value || ""} placeholder="0" className="w-14 bg-transparent tabular-nums outline-none"
         onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))} />
     </label>
   );

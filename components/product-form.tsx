@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { Category, Product } from "@/lib/types";
 
+// Choices for the Category dropdown
 const categories: Category[] = ["Food", "Clothing", "Crafts", "Accessories", "School Supplies", "Services"];
 
 export function ProductForm({ shopId, product, open, onOpenChange, onSaved }: {
@@ -29,6 +30,7 @@ export function ProductForm({ shopId, product, open, onOpenChange, onSaved }: {
   }));
   const [errors, setErrors] = useState<Record<string, string>>({});
 
+  // Turn the picked photo files into data URLs (max 4 photos)
   async function addPhotos(files: FileList | null) {
     if (!files) return;
     try {
@@ -37,6 +39,7 @@ export function ProductForm({ shopId, product, open, onOpenChange, onSaved }: {
     } catch (e) { toast.error((e as Error).message); }
   }
 
+  // Check the inputs, then save the product
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const price = Number(form.price), stock = Number(form.stock);
@@ -48,6 +51,7 @@ export function ProductForm({ shopId, product, open, onOpenChange, onSaved }: {
     setErrors(next);
     if (Object.keys(next).length) return;
 
+    // "Small, Large" becomes ["Small", "Large"]
     const variants = form.variants.split(",").map((v) => v.trim()).filter(Boolean);
     try {
       await saveProduct({
@@ -63,6 +67,7 @@ export function ProductForm({ shopId, product, open, onOpenChange, onSaved }: {
     onSaved();
   }
 
+  // Shortcut: set("name") makes the onChange for the Name box
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm({ ...form, [k]: e.target.value });
 
   return (
@@ -74,6 +79,7 @@ export function ProductForm({ shopId, product, open, onOpenChange, onSaved }: {
         </DialogHeader>
         <form onSubmit={submit} noValidate>
           <FieldGroup>
+            {/* Photos: thumbnails with remove buttons, plus an "add" tile */}
             <Field data-invalid={!!errors.photos || undefined}>
               <FieldLabel>Photos (up to 4)</FieldLabel>
               <div className="flex flex-wrap gap-2">
@@ -94,11 +100,13 @@ export function ProductForm({ shopId, product, open, onOpenChange, onSaved }: {
               </div>
               {errors.photos && <FieldError>{errors.photos}</FieldError>}
             </Field>
+            {/* Product name */}
             <Field data-invalid={!!errors.name || undefined}>
               <FieldLabel htmlFor="p-name">Name</FieldLabel>
               <Input id="p-name" value={form.name} onChange={set("name")} />
               {errors.name && <FieldError>{errors.name}</FieldError>}
             </Field>
+            {/* Price and stock side by side */}
             <div className="grid grid-cols-2 gap-4">
               <Field data-invalid={!!errors.price || undefined}>
                 <FieldLabel htmlFor="p-price">Price (₱)</FieldLabel>
@@ -112,6 +120,7 @@ export function ProductForm({ shopId, product, open, onOpenChange, onSaved }: {
               </Field>
             </div>
             <Field>
+              {/* Category dropdown */}
               <FieldLabel htmlFor="p-category">Category</FieldLabel>
               <Select value={form.category} onValueChange={(v) => setForm({ ...form, category: v as Category })}>
                 <SelectTrigger id="p-category" className="w-full"><SelectValue /></SelectTrigger>
@@ -119,14 +128,17 @@ export function ProductForm({ shopId, product, open, onOpenChange, onSaved }: {
               </Select>
             </Field>
             <Field>
+              {/* Optional sizes / flavors / colors */}
               <FieldLabel htmlFor="p-variants">Options (optional)</FieldLabel>
               <Input id="p-variants" placeholder="Small, Medium, Large" value={form.variants} onChange={set("variants")} />
               <FieldDescription>Separate sizes, flavors or colors with commas.</FieldDescription>
             </Field>
             <Field>
+              {/* Description */}
               <FieldLabel htmlFor="p-desc">Description</FieldLabel>
               <Textarea id="p-desc" value={form.description} onChange={set("description")} />
             </Field>
+            {/* Cancel and Save buttons */}
             <div className="flex justify-end gap-2">
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
               <Button type="submit">{product ? "Save changes" : "Add product"}</Button>

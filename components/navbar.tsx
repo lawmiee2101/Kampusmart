@@ -2,6 +2,7 @@
 // a search box, light/dark switch and cart, and turns into a slide-in menu on phones.
 "use client";
 
+// Tools from Next.js, icons, shadcn parts and our own helpers
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
@@ -27,6 +28,7 @@ function Count({ n, label }: { n: number; label: string }) {
 function NavLinks() {
   const { user } = useAuth();
   const path = usePathname();
+  // How many order updates to show in the little badges
   const { buyerUpdates, sellerNew } = useOrderAlerts(user);
   // Underline the link for the page you're on (exact page or its sub-pages)
   const link = (href: string, label: string, badge?: React.ReactNode) => (
@@ -40,6 +42,7 @@ function NavLinks() {
   );
   return (
     <>
+      {/* Shop and About are shown to everyone */}
       {link("/products", "Shop")}
       {/* Buyer links: buyers AND sellers (a seller is a buyer who also has a shop) */}
       {user && user.role !== "admin" && link("/orders", "My orders", <Count n={buyerUpdates} label="order update" />)}
@@ -72,6 +75,7 @@ function NavSearch({ onDone, className }: { onDone?: () => void; className?: str
   );
 }
 
+// The navbar itself (added once in app/layout.tsx, so it's on every page)
 export function Navbar() {
   const { user, logout } = useAuth();
   const { count } = useCart(); // number of items in the cart, for the badge
@@ -83,6 +87,7 @@ export function Navbar() {
   if (path !== lastPath) { setLastPath(path); setMenuOpen(false); }
 
   return (
+    // Sticky header: stays on top while scrolling and blurs the page behind it
     <header style={{ viewTransitionName: "site-header" }} className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-md transition-shadow duration-300 [[data-scrolled]_&]:shadow-md [[data-scrolled]_&]:shadow-primary/5">
       <nav aria-label="Main" className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 transition-[padding] duration-300 sm:gap-6 [[data-scrolled]_&]:py-2">
         {/* Logo: icon + name, goes back to the home page */}
@@ -100,6 +105,7 @@ export function Navbar() {
 
         {/* Right side */}
         <div className="ml-auto flex items-center justify-end gap-1 sm:gap-2 lg:ml-0 lg:flex-1 lg:basis-0">
+          {/* Full search box on very wide screens, just a search icon on smaller ones */}
           <NavSearch className="hidden w-52 2xl:block" />
           <Button asChild variant="ghost" size="icon-lg" className="hidden lg:inline-flex 2xl:hidden" aria-label="Search products">
             <Link href="/products"><Search /></Link>
@@ -114,6 +120,7 @@ export function Navbar() {
             </Link>
           </Button>
 
+          {/* Logged in: account + log out buttons. Logged out: log in button */}
           {user ? (
             <>
               {/* Who is logged in; goes to their account page */}
@@ -131,6 +138,7 @@ export function Navbar() {
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon-lg" className="lg:hidden" aria-label="Open menu"><Menu /></Button>
             </SheetTrigger>
+            {/* Inside the phone menu: who's signed in, search, links, log in/out */}
             <SheetContent>
               <SheetTitle className="px-4 pt-4 font-display text-xl">Menu</SheetTitle> {/* required for screen readers */}
               {user && (

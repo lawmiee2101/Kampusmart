@@ -10,12 +10,14 @@ import { Badge } from "@/components/ui/badge";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import type { Product, Report, Shop, User } from "@/lib/types";
 
+// The admin's reports page (/admin/reports)
 export default function AdminReportsPage() {
   const [reports, setReports] = useState<Report[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [shops, setShops] = useState<Shop[]>([]);
   const [users, setUsers] = useState<User[]>([]);
 
+  // Load the reports (newest first) and the names they point to
   function refresh() {
     getReports().then((list) => setReports([...list].reverse()));
     getAllProducts().then(setProducts);
@@ -24,6 +26,7 @@ export default function AdminReportsPage() {
   }
   useEffect(refresh, []);
 
+  // Mark a report as handled (and optionally remove the reported product)
   async function resolve(r: Report, removeIt = false) {
     if (removeIt) await setProductStatus(r.target.id, "removed");
     await resolveReport(r.id);
@@ -31,6 +34,7 @@ export default function AdminReportsPage() {
     refresh();
   }
 
+  // Name and link of the shop or product that was reported
   const targetName = (r: Report) =>
     r.target.type === "shop" ? shops.find((s) => s.id === r.target.id)?.name : products.find((p) => p.id === r.target.id)?.name;
   const targetHref = (r: Report) => (r.target.type === "shop" ? `/shops/${r.target.id}` : `/products/${r.target.id}`);
@@ -38,6 +42,7 @@ export default function AdminReportsPage() {
   return (
     <div className="flex flex-col gap-5">
       <h1 className="font-display text-3xl font-bold">Reports</h1>
+      {/* No reports: message. Otherwise: one row per report */}
       {reports.length === 0 ? (
         <Empty className="border border-dashed">
           <EmptyHeader><EmptyTitle>No reports</EmptyTitle><EmptyDescription>When buyers report a shop or product, it shows up here.</EmptyDescription></EmptyHeader>
@@ -46,6 +51,7 @@ export default function AdminReportsPage() {
         <ul className="flex flex-col divide-y rounded-2xl border bg-card">
           {reports.map((r) => (
             <li key={r.id} className="flex flex-wrap items-start justify-between gap-3 p-4">
+              {/* What was reported, why, and by whom */}
               <div className="flex min-w-0 flex-col gap-1">
                 <span className="flex flex-wrap items-center gap-2">
                   <Badge variant="outline" className="capitalize">{r.target.type}</Badge>
@@ -55,6 +61,7 @@ export default function AdminReportsPage() {
                 <span className="text-sm">{r.reason}</span>
                 <span className="text-xs text-muted-foreground">From {users.find((u) => u.id === r.reporterId)?.name ?? "a buyer"}</span>
               </div>
+              {/* Action buttons, only for reports that are still open */}
               {r.status === "open" && (
                 <div className="flex gap-2">
                   {r.target.type === "product" && <Button size="sm" variant="outline" onClick={() => resolve(r, true)}>Remove product</Button>}

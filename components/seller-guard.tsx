@@ -15,9 +15,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { Shop } from "@/lib/types";
 
+// Wraps every seller page (see app/seller/layout.tsx)
 export function SellerGuard({ children }: { children: React.ReactNode }) {
   const { user, ready } = useAuth();
   const router = useRouter();
+  // The seller's shop, shown in the header
   const [shop, setShop] = useState<Shop>();
 
   // Once we know who is logged in, redirect non-sellers to /login.
@@ -54,11 +56,13 @@ export function SellerGuard({ children }: { children: React.ReactNode }) {
               <Badge variant="outline">{shop.category}</Badge>
             </span>
           </div>
+          {/* Opens the shop page the way buyers see it */}
           <Button asChild variant="outline" size="sm" className="ml-auto">
             <Link href={`/shops/${shop.id}`}><ExternalLink data-icon="inline-start" /> View as a buyer</Link>
           </Button>
         </div>
       )}
+      {/* Seller tabs, then the page itself */}
       <DashboardNav title="Seller dashboard" links={[{ href: "/seller", label: "Overview" }, { href: "/seller/products", label: "Products" }, { href: "/seller/orders", label: "Orders" }, { href: "/seller/shop", label: "Profile" }]} />
       {children}
     </div>

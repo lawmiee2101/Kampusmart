@@ -15,8 +15,10 @@ import type { Order, Product, Shop } from "@/lib/types";
 // Chart bar color and label
 const chartConfig = { sales: { label: "Sales (₱)", color: "var(--chart-1)" } } satisfies ChartConfig;
 
+// The seller's overview page (/seller)
 export default function SellerOverviewPage() {
   const { user } = useAuth();
+  // This seller's shop, orders and products, plus the new-order count
   const [shop, setShop] = useState<Shop>();
   const [orders, setOrders] = useState<Order[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -58,6 +60,7 @@ export default function SellerOverviewPage() {
   // Products with 5 or fewer left
   const lowStock = products.filter((p) => p.stock <= 5);
 
+  // Still loading
   if (!shop) return <p className="text-muted-foreground">Loading your shop...</p>;
 
   return (
@@ -100,6 +103,7 @@ export default function SellerOverviewPage() {
           {byDay.length === 0 ? (
             <p className="text-muted-foreground">No completed sales yet.</p>
           ) : (
+            // Bar chart: one bar per day
             <ChartContainer config={chartConfig} className="h-64 w-full">
               <BarChart data={byDay}>
                 <CartesianGrid vertical={false} />
@@ -122,6 +126,7 @@ export default function SellerOverviewPage() {
           {lowStock.length === 0 ? (
             <p className="text-muted-foreground">All products are well stocked.</p>
           ) : (
+            // One line per low-stock product
             lowStock.map((p) => (
               <p key={p.id}>{p.name}: <span className="font-semibold">{p.stock === 0 ? "sold out" : `${p.stock} left`}</span></p>
             ))

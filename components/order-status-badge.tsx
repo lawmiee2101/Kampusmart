@@ -11,6 +11,7 @@ const variant: Record<OrderStatus, "default" | "secondary" | "outline" | "destru
   Cancelled: "destructive",
 };
 
+// Use it like <OrderStatusBadge status={order.status} />
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
   return <Badge variant={variant[status]}>{status}</Badge>;
 }

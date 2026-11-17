@@ -11,10 +11,12 @@ import type { Shop } from "@/lib/types";
 const SPEED = 0.4; // pixels per frame while drifting
 
 export function ShopTicker({ shops }: { shops: Shop[] }) {
+  // ref = the scrolling row, paused = hovered/touched, drag = mouse-drag info
   const ref = useRef<HTMLDivElement>(null);
   const paused = useRef(false);
   const drag = useRef({ active: false, startX: 0, startScroll: 0, moved: false });
 
+  // The auto-drift loop
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -52,8 +54,10 @@ export function ShopTicker({ shops }: { shops: Shop[] }) {
   function endDrag() { drag.current.active = false; }
 
   return (
+    // The edges fade out using a CSS mask
     <section aria-label="Shops on KampusMart" className="-my-6 [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
       <div
+        // Hover/touch pauses it, a mouse can drag it
         ref={ref}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -67,6 +71,7 @@ export function ShopTicker({ shops }: { shops: Shop[] }) {
         onDragStart={(e) => e.preventDefault()}
         className="flex cursor-grab gap-3 overflow-x-auto py-2 select-none [scrollbar-width:none] active:cursor-grabbing [&::-webkit-scrollbar]:hidden"
       >
+        {/* The list twice so it can loop; the 2nd copy is hidden from screen readers and Tab */}
         {[...shops, ...shops].map((s, i) => (
           <Link
             key={s.id + i}

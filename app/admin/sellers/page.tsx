@@ -9,7 +9,9 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter }
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import type { User } from "@/lib/types";
 
+// The admin's seller requests page (/admin/sellers)
 export default function AdminSellersPage() {
+  // Users waiting for a decision
   const [pending, setPending] = useState<User[]>([]);
 
   // Load everyone whose seller application is waiting for a decision.

@@ -65,6 +65,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const count = items.reduce((n, i) => n + i.quantity, 0);
 
   return (
+    // Share the cart and its functions with everything inside
     <CartContext.Provider value={{ items, count, add, updateQuantity, remove, clear }}>
       {children}
     </CartContext.Provider>

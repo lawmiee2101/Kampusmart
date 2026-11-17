@@ -8,6 +8,7 @@ import { getOrdersForBuyer, getOrdersForShop, getShopByOwner } from "./api";
 import { load, save } from "./storage";
 import type { Order, User } from "./types";
 
+// orderId -> the status the buyer last saw
 type Seen = Record<string, Order["status"]>;
 
 // Call on the "My orders" page: remembers the status of every order the buyer has now seen.
@@ -16,6 +17,7 @@ export function markBuyerOrdersSeen(userId: string, orders: Order[]) {
   save(`seen-status:${userId}`, seen);
 }
 
+// Counts the badges for the navbar (buyer updates + new seller orders)
 export function useOrderAlerts(user: User | null) {
   const [buyerUpdates, setBuyerUpdates] = useState(0);
   const [sellerNew, setSellerNew] = useState(0);
@@ -23,6 +25,7 @@ export function useOrderAlerts(user: User | null) {
   useEffect(() => {
     if (!user) return;
     let cancelled = false;
+    // Recount the badges
     const refresh = () => {
       getOrdersForBuyer(user.id).then((orders) => {
         const seen = load<Seen>(`seen-status:${user.id}`, {});
@@ -30,6 +33,7 @@ export function useOrderAlerts(user: User | null) {
         const changed = orders.filter((o) => (seen[o.id] ? seen[o.id] !== o.status : o.status !== "Pending")).length;
         if (!cancelled) setBuyerUpdates(changed);
       });
+      // Sellers: count Pending orders they haven't opened yet
       if (user.role === "seller") {
         getShopByOwner(user.id).then(async (shop) => {
           if (!shop) return;
@@ -39,6 +43,7 @@ export function useOrderAlerts(user: User | null) {
         });
       }
     };
+    // Count now, and again whenever data changes
     refresh();
     window.addEventListener("km:data", refresh);
     window.addEventListener("storage", refresh); // changes made in another tab

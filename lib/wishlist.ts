@@ -12,8 +12,10 @@ export function useWishlist() {
   // Each account has its own wishlist
   const { user } = useAuth();
   const key = user ? `wishlist:${user.id}` : null;
+  // The saved product ids
   const [ids, setIds] = useState<string[]>([]);
 
+  // Load the list, and reload it whenever another heart button changes it
   useEffect(() => {
     const sync = () => setIds(key ? load<string[]>(key, []) : []);
     sync();
@@ -21,6 +23,7 @@ export function useWishlist() {
     return () => window.removeEventListener(EVENT, sync);
   }, [key]);
 
+  // Add the product if it's not saved, remove it if it is
   function toggle(productId: string) {
     if (!key) return false; // logged out (buttons ask to log in first anyway)
     const current = load<string[]>(key, []);
@@ -30,5 +33,6 @@ export function useWishlist() {
     return next.includes(productId); // true = now saved
   }
 
+  // ids = the list, has(id) = is it saved?, toggle(id) = heart/unheart
   return { ids, has: (id: string) => ids.includes(id), toggle };
 }

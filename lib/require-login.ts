@@ -7,10 +7,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useAuth } from "./auth-context";
 
+// Builds "/login?next=/the/page" so login can send them back
 export function loginUrl(back: string) {
   return `/login?next=${encodeURIComponent(back)}`;
 }
 
+// Hook used by the cart and heart buttons
 export function useRequireLogin() {
   const { user } = useAuth();
   const router = useRouter();

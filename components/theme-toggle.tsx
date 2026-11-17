@@ -13,11 +13,13 @@ import { Button } from "@/components/ui/button";
 // true only in the browser, so the icon doesn't flicker during the first render
 const useMounted = () => useSyncExternalStore(() => () => {}, () => true, () => false);
 
+// The light/dark button in the navbar
 export function ThemeToggle({ className }: { className?: string }) {
   const { resolvedTheme, setTheme } = useTheme();
   const mounted = useMounted();
   const dark = mounted && resolvedTheme === "dark";
 
+  // On click: switch the theme with a circle animation
   function toggle(e: React.MouseEvent<HTMLButtonElement>) {
     const next = dark ? "light" : "dark";
     const html = document.documentElement;
@@ -28,6 +30,7 @@ export function ThemeToggle({ className }: { className?: string }) {
       flushSync(() => setTheme(next));
     };
 
+    // No animation support or "reduce motion" on: just switch
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!document.startViewTransition || reduce) { apply(); return; }
 
@@ -50,6 +53,7 @@ export function ThemeToggle({ className }: { className?: string }) {
   }
 
   return (
+    // Sun icon in dark mode, moon icon in light mode
     <Button variant="ghost" size="icon-lg" className={className} onClick={toggle}
       aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}>
       {dark ? <Sun /> : <Moon />}

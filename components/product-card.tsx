@@ -14,9 +14,11 @@ import { useRequireLogin } from "@/lib/require-login";
 import { cn } from "@/lib/utils";
 import type { Product } from "@/lib/types";
 
+// product = which product to show, shopName = optional shop label
 export function ProductCard({ product, shopName }: { product: Product; shopName?: string }) {
   const { has, toggle } = useWishlist();
   const requireLogin = useRequireLogin();
+  // Is it already in the wishlist? (fills the heart)
   const saved = has(product.id);
 
   return (

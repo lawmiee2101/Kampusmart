@@ -24,6 +24,7 @@ export const metadata: Metadata = {
   description: "Shop from student-owned businesses and meet up wherever works for you",
 };
 
+// Every page on the site is placed inside this
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     // suppressHydrationWarning: the theme and splash scripts add attributes to <html> before React loads
@@ -38,7 +39,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <Script id="splash-check" strategy="beforeInteractive">
           {`try{if(sessionStorage.getItem("km:splash-seen")||matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.setAttribute("data-nosplash","")}catch(e){}`}
         </Script>
+        {/* Loading screen on the first visit */}
         <Splash />
+        {/* Light/dark mode for the whole site */}
         <ThemeProvider>
         <AuthProvider>
           <CartProvider>
@@ -53,7 +56,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
 
             {/* Where pop-up messages like "Added to cart" appear */}
             <Toaster />
+            {/* Back-to-top button + navbar shadow when scrolling */}
             <ScrollExtras />
+            {/* Thin loading bar when changing pages */}
             <NavProgress />
             {/* Gold bar at the very top that fills as you scroll down the page */}
             <div aria-hidden className="scroll-progress" />

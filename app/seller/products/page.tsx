@@ -14,14 +14,18 @@ import { Badge } from "@/components/ui/badge";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import type { Product, Shop } from "@/lib/types";
 
+// How each product status is written for the seller
 const statusLabel = { approved: "Live", pending: "Waiting for review", removed: "Removed" } as const;
 
+// The seller's products page (/seller/products)
 export default function SellerProductsPage() {
   const { user } = useAuth();
   const [shop, setShop] = useState<Shop>();
   const [products, setProducts] = useState<Product[]>([]);
+  // Which product the form is open for: a product (edit), "new" (add) or null (closed)
   const [editing, setEditing] = useState<Product | "new" | null>(null);
 
+  // Load this seller's products (not the removed ones), newest first
   function refresh() {
     if (!user) return;
     getShopByOwner(user.id).then(async (s) => {
@@ -31,18 +35,21 @@ export default function SellerProductsPage() {
   }
   useEffect(refresh, [user]);
 
+  // The + / - stock buttons (stock never goes below 0)
   async function changeStock(p: Product, by: number) {
     const stock = Math.max(0, p.stock + by);
     await saveProduct({ ...p, stock });
     setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, stock } : x)));
   }
 
+  // Remove a product (it's hidden, not deleted, so old orders still work)
   async function remove(p: Product) {
     await removeProduct(p.id);
     toast.success(`${p.name} removed.`);
     refresh();
   }
 
+  // Still loading
   if (!shop) return <p className="text-muted-foreground">Loading your shop...</p>;
 
   return (
@@ -52,9 +59,11 @@ export default function SellerProductsPage() {
           <h1 className="font-display text-3xl font-bold">Products</h1>
           <p className="text-muted-foreground">{products.length} product{products.length === 1 ? "" : "s"} in {shop.name}</p>
         </div>
+        {/* Opens the empty form */}
         <Button onClick={() => setEditing("new")}><Plus data-icon="inline-start" /> Add product</Button>
       </div>
 
+      {/* No products yet: message. Otherwise: one row per product */}
       {products.length === 0 ? (
         <Empty className="border border-dashed">
           <EmptyHeader><EmptyTitle>No products yet</EmptyTitle><EmptyDescription>Add your first product to start selling.</EmptyDescription></EmptyHeader>
@@ -67,6 +76,7 @@ export default function SellerProductsPage() {
               <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted">
                 <Image src={p.photos[0]} alt="" fill sizes="64px" className="object-cover" unoptimized={p.photos[0]?.startsWith("data:")} />
               </div>
+              {/* Name, price, category, status and low-stock badges */}
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="truncate font-medium">{p.name}</span>
                 <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
@@ -76,11 +86,13 @@ export default function SellerProductsPage() {
                 </span>
               </div>
               <div className="flex items-center gap-2">
+                {/* Stock stepper */}
                 <div className="flex items-center rounded-lg border" aria-label={`Stock for ${p.name}`}>
                   <Button size="icon" variant="ghost" aria-label="One less in stock" disabled={p.stock === 0} onClick={() => changeStock(p, -1)}><Minus /></Button>
                   <span className="w-10 text-center tabular-nums">{p.stock}</span>
                   <Button size="icon" variant="ghost" aria-label="One more in stock" onClick={() => changeStock(p, 1)}><Plus /></Button>
                 </div>
+                {/* Edit and remove buttons */}
                 <Button size="icon" variant="ghost" aria-label={`Edit ${p.name}`} onClick={() => setEditing(p)}><Pencil /></Button>
                 <ConfirmButton title={`Remove "${p.name}"?`} description="Buyers won't see it anymore. Past orders keep their details." confirmLabel="Remove" onConfirm={() => remove(p)}>
                   <Button size="icon" variant="ghost" aria-label={`Remove ${p.name}`}><Trash2 /></Button>
@@ -91,6 +103,7 @@ export default function SellerProductsPage() {
         </ul>
       )}
 
+      {/* The add/edit pop-up (key makes it start fresh for each product) */}
       {editing && (
         <ProductForm key={editing === "new" ? "new" : editing.id} shopId={shop.id} product={editing === "new" ? undefined : editing}
           open onOpenChange={(v) => !v && setEditing(null)} onSaved={refresh} />

@@ -26,6 +26,7 @@ const demoAccounts = [
 // Where each role lands after logging in
 const homeFor = (u: User) => (u.role === "admin" ? "/admin" : u.role === "seller" ? "/seller" : "/");
 
+// The login page (/login)
 export default function LoginPage() {
   const { login } = useAuth();
   const router = useRouter();
@@ -34,6 +35,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  // Used by the form, the Google button and the demo buttons
   async function logInAs(address: string) {
     setBusy(true);
     const user = await login(address.trim().toLowerCase());
@@ -51,10 +53,12 @@ export default function LoginPage() {
   return (
     <AuthShell title="Sign in to your account" description="Shop, sell or manage the market.">
       <FieldGroup>
+        {/* "Continue with Google" (simulated) */}
         <GoogleButton onPick={logInAs} />
 
         <FieldSeparator>or</FieldSeparator>
 
+        {/* Email + password form */}
         <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); logInAs(email); }}>
           <Field data-invalid={!!error || undefined}>
             <FieldLabel htmlFor="email">Email</FieldLabel>
@@ -67,16 +71,19 @@ export default function LoginPage() {
           <Field>
             <div className="flex items-center justify-between">
               <FieldLabel htmlFor="password">Password</FieldLabel>
+              {/* Link to reset the password */}
               <Link href="/forgot-password" className="text-sm text-primary underline-offset-4 hover:underline">Forgot your password?</Link>
             </div>
             <PasswordInput id="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
           </Field>
 
+          {/* Sign-in button (shows "Signing in..." while busy) */}
           <Button type="submit" size="lg" className="h-11 text-base" disabled={busy}>
             {busy ? "Signing in..." : "Sign in"}
           </Button>
         </form>
 
+        {/* Link to the sign-up page */}
         <p className="text-center text-sm text-muted-foreground">
           Don&apos;t have an account? <Link href="/signup" className="font-medium text-primary underline underline-offset-4">Sign up</Link>
         </p>

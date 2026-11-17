@@ -26,11 +26,13 @@ function nowForInput() {
   return d.toISOString().slice(0, 16);
 }
 
+// The checkout page (/checkout)
 export default function CheckoutPage() {
   const { user, ready } = useAuth();
   const { items, clear } = useCart();
   const router = useRouter();
 
+  // Full product and shop details for what's in the cart
   const [products, setProducts] = useState<Product[]>([]);
   const [shops, setShops] = useState<Shop[]>([]);
 
@@ -43,14 +45,17 @@ export default function CheckoutPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [placing, setPlacing] = useState(false);
 
+  // Load those details whenever the cart changes
   useEffect(() => {
     Promise.all(items.map((i) => getProduct(i.productId))).then((list) => setProducts(list.filter((p): p is Product => !!p)));
     getShops().then(setShops);
   }, [items]);
 
+  // Match each cart line with its product (skip products that no longer exist)
   const lines = items
     .map((item) => ({ item, product: products.find((p) => p.id === item.productId) }))
     .filter((l): l is { item: typeof l.item; product: Product } => !!l.product);
+  // The shops in this cart, their suggested pickup points (no duplicates), and the total
   const cartShops = shops.filter((s) => lines.some((l) => l.product.shopId === s.id));
   const pickupSuggestions = [...new Set(cartShops.flatMap((s) => s.pickupPoints))];
   const total = lines.reduce((sum, l) => sum + l.product.price * l.item.quantity, 0);
@@ -71,6 +76,7 @@ export default function CheckoutPage() {
       toast("Log in first to place your order.");
       return router.push("/login");
     }
+    // Check every field and collect the error messages
     const next: Record<string, string> = {};
     if (!pickupPoint.trim()) next.pickup = "Choose where you'll meet the seller.";
     if (!schedule) next.schedule = "Choose a date and time.";
@@ -79,6 +85,7 @@ export default function CheckoutPage() {
     setErrors(next);
     if (Object.keys(next).length) return;
 
+    // Everything OK: create the orders (lib/api checks the stock again)
     setPlacing(true);
     try {
       await placeOrders(user.id, items, { pickupPoint: pickupPoint.trim(), schedule, paymentMethod: payment, proofOfPayment: proof, notes });
@@ -91,6 +98,7 @@ export default function CheckoutPage() {
     }
   }
 
+  // Empty cart: nothing to check out
   if (items.length === 0) {
     return (
       <Empty>
@@ -104,6 +112,7 @@ export default function CheckoutPage() {
     <form onSubmit={handlePlaceOrder} noValidate className="grid gap-8 lg:grid-cols-[1fr_20rem] lg:items-start">
       <div className="flex flex-col gap-6">
         <h1 className="font-display text-3xl font-bold md:text-4xl">Checkout</h1>
+        {/* Reminder for visitors who aren't logged in */}
         {ready && !user && (
           <p className="rounded-xl bg-accent/20 p-4 text-sm">
             You&apos;ll need to <Link href="/login" className="font-medium text-primary underline">log in</Link> before placing your order.
@@ -116,8 +125,10 @@ export default function CheckoutPage() {
             <FieldLabel htmlFor="pickup">Pickup or meet-up point</FieldLabel>
             <Input id="pickup" list="pickup-points" className="h-11" placeholder="Any school, campus or place you agree on"
               value={pickupPoint} aria-invalid={!!errors.pickup || undefined} onChange={(e) => { setPickupPoint(e.target.value); setErrors({ ...errors, pickup: "" }); }} />
+            {/* Suggestions shown while typing */}
             <datalist id="pickup-points">{pickupSuggestions.map((p) => <option key={p} value={p} />)}</datalist>
             <FieldDescription>Type any meet-up spot, or tap one the seller suggests.</FieldDescription>
+            {/* The seller's pickup points as quick buttons */}
             {pickupSuggestions.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 {pickupSuggestions.map((p) => (
@@ -139,6 +150,7 @@ export default function CheckoutPage() {
           {/* How to pay */}
           <Field>
             <FieldLabel>Payment method</FieldLabel>
+            {/* Cash / GCash / Maya (only one can be picked) */}
             <ToggleGroup type="single" variant="outline" value={payment} onValueChange={(v) => v && setPayment(v as typeof payment)} className="flex-wrap">
               <ToggleGroupItem value="cash" className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">Cash on meet-up</ToggleGroupItem>
               <ToggleGroupItem value="gcash" className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">GCash</ToggleGroupItem>
@@ -152,6 +164,7 @@ export default function CheckoutPage() {
               <FieldLabel htmlFor="proof">Proof of payment</FieldLabel>
               <FieldDescription>Tap the seller&apos;s QR code to see it full size, pay the amount, then upload the screenshot.</FieldDescription>
               <div className="grid gap-3 sm:grid-cols-2">
+                {/* One QR card per shop, with how much to pay that shop */}
                 {cartShops.map((s) => {
                   const due = lines.filter((l) => l.product.shopId === s.id).reduce((n, l) => n + l.product.price * l.item.quantity, 0);
                   return (
@@ -165,6 +178,7 @@ export default function CheckoutPage() {
                   );
                 })}
               </div>
+              {/* Upload the payment screenshot */}
               <Input id="proof" type="file" accept="image/*" onChange={(e) => handleProof(e.target.files?.[0])} />
               {/* eslint-disable-next-line @next/next/no-img-element -- a local preview of the uploaded file, which next/image can't optimize */}
               {proof && <img src={proof} alt="Your payment screenshot" className="max-h-48 self-start rounded-md border" />}
@@ -184,6 +198,7 @@ export default function CheckoutPage() {
       <Card className="lg:sticky lg:top-24">
         <CardHeader><CardTitle className="font-display">Your order</CardTitle></CardHeader>
         <CardContent className="flex flex-col gap-3">
+          {/* Each item and its line total */}
           {lines.map(({ item, product }) => (
             <div key={product.id + (item.variant ?? "")} className="flex justify-between gap-3 text-sm">
               <span className="min-w-0">{item.quantity} × {product.name}{item.variant && <span className="text-muted-foreground"> ({item.variant})</span>}</span>
@@ -194,6 +209,7 @@ export default function CheckoutPage() {
             <span className="font-medium">Total</span>
             <span className="font-display text-2xl font-bold tabular-nums">₱{total.toLocaleString()}</span>
           </div>
+          {/* Submits the form (disabled while placing, so it can't be clicked twice) */}
           <Button type="submit" size="lg" disabled={placing}>{placing ? "Placing order..." : "Place order"}</Button>
         </CardContent>
       </Card>

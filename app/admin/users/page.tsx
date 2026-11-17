@@ -12,18 +12,21 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Product, Shop, User } from "@/lib/types";
 
+// The admin's users & shops page (/admin/users)
 export default function AdminUsersPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [shops, setShops] = useState<Shop[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [q, setQ] = useState("");
 
+  // Load all users, shops and products
   useEffect(() => {
     getUsers().then(setUsers);
     getShops().then(setShops);
     getAllProducts().then(setProducts);
   }, []);
 
+  // true if any of the given fields contains the search text
   const match = (...fields: (string | undefined)[]) => fields.some((f) => f?.toLowerCase().includes(q.toLowerCase()));
   const shownUsers = users.filter((u) => match(u.name, u.email, u.studentNumber, u.course));
   const shownShops = shops.filter((s) => match(s.name, s.category, users.find((u) => u.id === s.ownerId)?.name));
@@ -31,15 +34,18 @@ export default function AdminUsersPage() {
   return (
     <div className="flex flex-col gap-5">
       <h1 className="font-display text-3xl font-bold">Users & shops</h1>
+      {/* Search box (searches both tabs) */}
       <div className="relative max-w-md">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input className="pl-9" placeholder="Search by name, email, student number..." value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       <Tabs defaultValue="users">
+        {/* Two tabs: users and shops */}
         <TabsList>
           <TabsTrigger value="users">Users ({shownUsers.length})</TabsTrigger>
           <TabsTrigger value="shops">Shops ({shownShops.length})</TabsTrigger>
         </TabsList>
+        {/* Users tab: a table of accounts */}
         <TabsContent value="users">
           <div className="overflow-x-auto rounded-2xl border bg-card">
             <Table className="min-w-[720px]">
@@ -51,6 +57,7 @@ export default function AdminUsersPage() {
                     <TableCell>{u.email}</TableCell>
                     <TableCell>{u.studentNumber ?? "—"}{u.course && <div className="text-xs text-muted-foreground">{u.course}</div>}</TableCell>
                     <TableCell>{u.contactNumber}</TableCell>
+                    {/* Role badge, plus "Applied to sell" if pending */}
                     <TableCell className="flex flex-wrap gap-1">
                       <Badge variant={u.role === "admin" ? "default" : u.role === "seller" ? "secondary" : "outline"} className="capitalize">{u.role}</Badge>
                       {u.sellerStatus === "pending" && <Badge className="bg-accent text-accent-foreground">Applied to sell</Badge>}
@@ -61,6 +68,7 @@ export default function AdminUsersPage() {
             </Table>
           </div>
         </TabsContent>
+        {/* Shops tab: one card per shop, linking to its page */}
         <TabsContent value="shops">
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {shownShops.map((s) => (

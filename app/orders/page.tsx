@@ -17,13 +17,16 @@ import { cn } from "@/lib/utils";
 import { formatSchedule } from "@/lib/format";
 import type { Order, OrderStatus, Shop } from "@/lib/types";
 
+// The stages shown in the progress tracker (Cancelled isn't a step)
 const steps: OrderStatus[] = ["Pending", "Confirmed", "Ready for Pickup", "Completed"];
 
+// The buyer's "My orders" page (/orders)
 export default function OrdersPage() {
   const { user, ready } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
   const [shops, setShops] = useState<Shop[]>([]);
 
+  // Load this buyer's orders (newest first) and the shop names
   function refresh() {
     if (!user) return;
     getOrdersForBuyer(user.id).then((list) => {
@@ -34,12 +37,14 @@ export default function OrdersPage() {
   }
   useEffect(refresh, [user]);
 
+  // Buyer cancels a Pending order (the stock goes back to the seller)
   async function cancel(o: Order) {
     await updateOrderStatus(o.id, "Cancelled");
     toast.success(`Order #${o.id} cancelled.`);
     refresh();
   }
 
+  // Not logged in: ask them to log in
   if (ready && !user) {
     return (
       <Empty>
@@ -52,6 +57,7 @@ export default function OrdersPage() {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="font-display text-4xl font-bold">My orders</h1>
+      {/* No orders yet: friendly message. Otherwise: one card per order */}
       {orders.length === 0 ? (
         <Empty className="border border-dashed">
           <EmptyHeader>
@@ -64,9 +70,11 @@ export default function OrdersPage() {
       ) : (
         <div className="stagger flex flex-col gap-4">
           {orders.map((o) => {
+            // How far along this order is (0 = Pending ... 3 = Completed)
             const at = steps.indexOf(o.status);
             return (
               <Card key={o.id}>
+                {/* Shop name, order number, date and status */}
                 <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
                   <div>
                     <CardTitle className="font-display">{shops.find((s) => s.id === o.shopId)?.name ?? "Shop"}</CardTitle>
@@ -75,6 +83,7 @@ export default function OrdersPage() {
                   <OrderStatusBadge status={o.status} />
                 </CardHeader>
                 <CardContent className="flex flex-col gap-4">
+                  {/* What was ordered */}
                   <ul className="text-sm">
                     {o.items.map((i) => (
                       <li key={i.productId + (i.variant ?? "")} className="flex justify-between gap-4">
@@ -83,6 +92,7 @@ export default function OrdersPage() {
                       </li>
                     ))}
                   </ul>
+                  {/* Pickup point, schedule and total */}
                   <div className="flex flex-wrap justify-between gap-2 text-sm text-muted-foreground">
                     <span className="flex items-center gap-1.5"><MapPin className="size-4" /> {o.pickupPoint}</span>
                     <span className="flex items-center gap-1.5"><CalendarClock className="size-4" /> {formatSchedule(o.schedule)}</span>

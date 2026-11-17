@@ -14,8 +14,10 @@ import { Input } from "@/components/ui/input";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { AuthShell } from "@/components/auth-shell";
 
+// The seller application page (/sell)
 export default function SellPage() {
   const { user, ready, login } = useAuth();
+  // The form values (filled in from the account if already known)
   const [studentNumber, setStudentNumber] = useState(user?.studentNumber ?? "");
   const [course, setCourse] = useState(user?.course ?? "");
   const [photo, setPhoto] = useState<string>();
@@ -24,6 +26,7 @@ export default function SellPage() {
 
   if (!ready) return null;
 
+  // The page shows something different for each kind of visitor:
   if (!user) {
     return (
       <AuthShell title="Sell on KampusMart" description="Open your own shop and reach buyers at your school and beyond.">
@@ -35,6 +38,7 @@ export default function SellPage() {
     );
   }
 
+  // Already a seller: link to the dashboard
   if (user.role === "seller") {
     return (
       <AuthShell title="You're already a seller">
@@ -46,10 +50,12 @@ export default function SellPage() {
     );
   }
 
+  // Admins can't sell
   if (user.role === "admin") {
     return <AuthShell title="Admins can't open shops" description="Log in with a student account to apply." >{null}</AuthShell>;
   }
 
+  // Already applied: waiting for the admin
   if (user.sellerStatus === "pending") {
     return (
       <AuthShell title="Application sent">
@@ -62,6 +68,7 @@ export default function SellPage() {
     );
   }
 
+  // Check the form, then send the application to the admin
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const next: Record<string, string> = {};
@@ -76,23 +83,28 @@ export default function SellPage() {
     toast.success("Application sent! An admin will review it soon.");
   }
 
+  // Everyone else (buyers): the application form
   return (
     <AuthShell title="Apply as a student seller" description="We check every seller's student ID to keep KampusMart trustworthy.">
       <form onSubmit={submit} noValidate>
         <FieldGroup>
+          {/* Shown if a previous application was rejected */}
           {user.sellerStatus === "rejected" && (
             <p className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">Your last application wasn&apos;t approved. Check that your ID photo is clear, then apply again.</p>
           )}
+          {/* Student number */}
           <Field data-invalid={!!errors.studentNumber || undefined}>
             <FieldLabel htmlFor="sn">Student number</FieldLabel>
             <Input id="sn" className="h-11" placeholder="2023-00001-MN-0" value={studentNumber} onChange={(e) => setStudentNumber(e.target.value)} />
             {errors.studentNumber && <FieldError>{errors.studentNumber}</FieldError>}
           </Field>
+          {/* Course and year */}
           <Field data-invalid={!!errors.course || undefined}>
             <FieldLabel htmlFor="course">Course and year</FieldLabel>
             <Input id="course" className="h-11" placeholder="BSIT 3-1" value={course} onChange={(e) => setCourse(e.target.value)} />
             {errors.course && <FieldError>{errors.course}</FieldError>}
           </Field>
+          {/* Student ID photo: the dashed box opens the file picker and shows a preview */}
           <Field data-invalid={!!errors.photo || undefined}>
             <FieldLabel htmlFor="sid">Student ID photo</FieldLabel>
             <label htmlFor="sid" className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed p-5 text-center text-sm text-muted-foreground transition hover:border-primary hover:text-primary has-focus-visible:border-ring has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
