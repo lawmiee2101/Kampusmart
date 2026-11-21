@@ -76,8 +76,9 @@ export default function SellerProductsPage() {
               <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted">
                 <Image src={p.photos[0]} alt="" fill sizes="64px" className="object-cover" unoptimized={p.photos[0]?.startsWith("data:")} />
               </div>
-              {/* Name, price, category, status and low-stock badges */}
-              <div className="flex min-w-0 flex-1 flex-col gap-1">
+              {/* Name, price, category, status and low-stock badges.
+                  On phones it takes the whole row, so the buttons drop to the next line. */}
+              <div className="flex min-w-0 flex-1 basis-[calc(100%-5rem)] flex-col gap-1 sm:basis-0">
                 <span className="truncate font-medium">{p.name}</span>
                 <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                   <span className="tabular-nums">₱{p.price.toLocaleString()}</span> · {p.category}
@@ -85,7 +86,7 @@ export default function SellerProductsPage() {
                   {p.stock <= 5 && <Badge className={p.stock === 0 ? "bg-destructive text-white" : "bg-accent text-accent-foreground"}>{p.stock === 0 ? "Sold out" : "Low stock"}</Badge>}
                 </span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="ml-20 flex items-center gap-2 sm:ml-0">
                 {/* Stock stepper */}
                 <div className="flex items-center rounded-lg border" aria-label={`Stock for ${p.name}`}>
                   <Button size="icon" variant="ghost" aria-label="One less in stock" disabled={p.stock === 0} onClick={() => changeStock(p, -1)}><Minus /></Button>

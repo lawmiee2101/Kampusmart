@@ -63,8 +63,8 @@ export default function AdminListingsPage() {
               <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted">
                 <Image src={p.photos[0]} alt="" fill sizes="64px" className="object-cover" />
               </div>
-              {/* Name, shop, price and description */}
-              <div className="flex min-w-0 flex-1 flex-col">
+              {/* Name, shop, price and description (whole row on phones, so the buttons go underneath) */}
+              <div className="flex min-w-0 flex-1 basis-[calc(100%-5rem)] flex-col sm:basis-0">
                 <span className="font-medium">{p.name}</span>
                 <span className="text-sm text-muted-foreground">
                   <Link href={`/shops/${p.shopId}`} className="hover:text-primary">{shops.find((s) => s.id === p.shopId)?.name}</Link> · ₱{p.price.toLocaleString()} · {p.category} · {p.stock} in stock
@@ -72,7 +72,7 @@ export default function AdminListingsPage() {
                 {p.description && <span className="line-clamp-1 text-sm text-muted-foreground">{p.description}</span>}
               </div>
               {/* Buttons depend on the status: Approve/Restore and Remove */}
-              <div className="flex gap-2">
+              <div className="ml-20 flex gap-2 sm:ml-0">
                 {p.status !== "approved" && <Button size="sm" onClick={() => setStatus(p, "approved")}>{p.status === "removed" ? "Restore" : "Approve"}</Button>}
                 {p.status !== "removed" && <Button size="sm" variant="outline" onClick={() => setStatus(p, "removed")}>{p.status === "pending" ? "Reject" : "Remove"}</Button>}
               </div>
