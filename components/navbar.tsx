@@ -111,14 +111,14 @@ export function Navbar() {
             <Link href="/products"><Search /></Link>
           </Button>
           <ThemeToggle />
-          {/* Logged-out visitors are asked to log in before the cart opens */}
-          <Button variant="ghost" asChild aria-label={`Cart, ${count} item${count === 1 ? "" : "s"}`}>
+          {/* Logged-out visitors are asked to log in before the cart opens. Admins don't buy, so no cart for them. */}
+          {user?.role !== "admin" && <Button variant="ghost" asChild aria-label={`Cart, ${count} item${count === 1 ? "" : "s"}`}>
             <Link href="/cart" onClick={(e) => { if (!requireLogin("view your cart", "/cart")) e.preventDefault(); }}>
               <ShoppingCart data-icon="inline-start" />
               <span className="hidden sm:inline">Cart</span>
               {count > 0 && <Badge key={count} className="pop">{count}</Badge>}
             </Link>
-          </Button>
+          </Button>}
 
           {/* Logged in: account + log out buttons. Logged out: log in button */}
           {user ? (
