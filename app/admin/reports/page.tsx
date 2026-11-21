@@ -19,7 +19,8 @@ export default function AdminReportsPage() {
 
   // Load the reports (newest first) and the names they point to
   function refresh() {
-    getReports().then((list) => setReports([...list].reverse()));
+    // Newest first, and open reports above resolved ones
+    getReports().then((list) => setReports([...list].reverse().sort((a, b) => Number(a.status === "resolved") - Number(b.status === "resolved"))));
     getAllProducts().then(setProducts);
     getShops().then(setShops);
     getUsers().then(setUsers);
