@@ -53,9 +53,30 @@ export default function AdminOrdersPage() {
       {shown.length === 0 ? (
         <Empty className="border border-dashed"><EmptyHeader><EmptyTitle>No orders</EmptyTitle></EmptyHeader></Empty>
       ) : (
-        // The table scrolls sideways on small screens
-        <div className="overflow-x-auto rounded-2xl border bg-card">
-          <Table className="min-w-[820px]">
+        <>
+        {/* Phones and tablets: one card per order */}
+        <ul className="flex flex-col gap-3 lg:hidden">
+          {shown.map((o) => (
+            <li key={o.id} className="flex flex-col gap-3 rounded-2xl border bg-card p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-medium">#{o.id} <span className="font-normal text-muted-foreground">· {new Date(o.createdAt).toLocaleDateString("en-PH", { month: "short", day: "numeric" })}</span></p>
+                  <p className="truncate text-sm">{users.find((u) => u.id === o.buyerId)?.name ?? "—"} <span className="text-muted-foreground">from</span> {shops.find((s) => s.id === o.shopId)?.name ?? "—"}</p>
+                </div>
+                <OrderStatusBadge status={o.status} />
+              </div>
+              <dl className="grid grid-cols-3 gap-3 text-sm">
+                <div><dt className="text-xs text-muted-foreground">Pickup</dt><dd>{o.pickupPoint}<div className="text-xs text-muted-foreground">{formatSchedule(o.schedule)}</div></dd></div>
+                <div><dt className="text-xs text-muted-foreground">Payment</dt><dd>{paymentLabel[o.paymentMethod]}{o.proofOfPayment && <div><ProofDialog src={o.proofOfPayment} orderId={o.id} /></div>}</dd></div>
+                <div className="text-right"><dt className="text-xs text-muted-foreground">Total</dt><dd className="font-medium tabular-nums">₱{o.total.toLocaleString()}</dd></div>
+              </dl>
+            </li>
+          ))}
+        </ul>
+
+        {/* Laptops and desktops: a table */}
+        <div className="hidden overflow-x-auto rounded-2xl border bg-card lg:block">
+          <Table>
             {/* Column titles */}
             <TableHeader>
               <TableRow>
@@ -81,6 +102,7 @@ export default function AdminOrdersPage() {
             </TableBody>
           </Table>
         </div>
+        </>
       )}
     </div>
   );
