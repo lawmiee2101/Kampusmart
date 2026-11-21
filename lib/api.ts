@@ -281,11 +281,13 @@ export async function placeOrders(buyerId: string, cart: CartItem[], details: Pi
     if (!p || Number(p.stock) < item.quantity) {
       throw new Error(`Not enough stock for ${p?.name ?? "an item"}`);
     }
-    const { error: stockErr } = await supabase
-      .from("products")
-      .update({ stock: Number(p.stock) - item.quantity })
-      .eq("id", p.id);
+    // Lower the stock through a database function (buyers can't edit products directly)
+    const { data: took, error: stockErr } = await supabase.rpc("km_take_stock", {
+      p_product_id: p.id,
+      p_qty: item.quantity,
+    });
     if (stockErr) throw new Error(stockErr.message);
+    if (!took) throw new Error(`Not enough stock for ${p.name}`);
 
     const items = byShop.get(p.shop_id) ?? [];
     items.push({ productId: p.id, name: p.name, price: Number(p.price), quantity: item.quantity, variant: item.variant });
@@ -349,6 +351,13 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus) {
     }
     // Save the new status
     save("orders", orders.map((o) => (o.id === orderId ? { ...o, status } : o)));
+    return;
+  }
+
+  // Cancelling goes through a database function that also puts the stock back
+  if (status === "Cancelled") {
+    const { error } = await supabase.rpc("km_cancel_order", { p_order_id: orderId });
+    if (error) throw new Error(error.message);
     return;
   }
 
