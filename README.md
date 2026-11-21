@@ -12,7 +12,8 @@ order, and pick up on campus.
 ## Tech stack
 - Next.js (App Router), React, TypeScript
 - Tailwind CSS, shadcn/ui, lucide-react icons
-- React Context + localStorage for state and data (prototype)
+- Supabase (database, Google sign-in, file storage, Row Level Security)
+- Offline demo mode: seed data + localStorage (for presenting without Wi-Fi)
 
 ## Features
 **Buyer:** sign up (buyer or seller) / log in, "Continue with Google" and
@@ -43,37 +44,78 @@ Animations turn off for visitors who enable "reduce motion".
 1. Install Node.js 20 or later
 2. `git clone <repo-url>` and `cd kampusmart`
 3. `npm install`
-4. `npm run dev`
-5. Open http://localhost:3000 (or the "Network" link to test on your phone
+4. Make the `.env.local` file (see below)
+5. `npm run dev`
+6. Open http://localhost:3000 (or the "Network" link to test on your phone
    while it's on the same Wi-Fi)
 
 For presentations, run `npm run demo` instead. It builds the site once and
 serves the fast production version, so pages switch almost instantly.
 
-## Demo accounts
-Log in with any password, or use the Student / Seller / Admin buttons.
+### `.env.local`
+Make a file named exactly `.env.local` in the main `kampusmart` folder (next
+to `package.json`) with these three lines. Get the URL and key from Paolo, or
+from Supabase > Project Settings > API.
 
-| Role   | Email                   |
-|--------|-------------------------|
-| Buyer  | buyer@kampusmart.test   |
-| Seller | seller@kampusmart.test  |
-| Admin  | admin@kampusmart.test   |
+```
+NEXT_PUBLIC_DATA_MODE=supabase
+NEXT_PUBLIC_SUPABASE_URL=paste-the-project-url-here
+NEXT_PUBLIC_SUPABASE_ANON_KEY=paste-the-publishable-key-here
+```
 
-Data is stored in your browser's localStorage. Use "Reset demo data"
-on the admin overview to restore the starting data.
+- The site won't start without this file.
+- The file is ignored by git, so it never gets uploaded. Each member makes
+  their own.
+- After changing it, stop the site (Ctrl + C) and run `npm run dev` again.
+- Never put the `service_role` key, the database password or the Google
+  Client Secret in this file or in the repo.
+
+### Two modes
+| `NEXT_PUBLIC_DATA_MODE` | Data | Log in with | Needs internet |
+|---|---|---|---|
+| `supabase` | Real shared database | **Continue with Google** | Yes |
+| `local` | Seed data saved in your browser | Demo buttons (Student / Seller / Admin) | No |
+
+- Use `supabase` normally. Use `local` when presenting at school without Wi-Fi.
+- In `supabase` mode, the demo buttons only log you in on the website, not in
+  the database, so admin and seller actions get blocked. Use Google sign-in.
+
+### Admin accounts (supabase mode)
+New Google accounts start as buyers. To make someone an admin, run this in
+Supabase > SQL Editor:
+
+```sql
+update public.users set role = 'admin' where email = 'their.email@gmail.com';
+```
+
+Sellers become sellers when an admin approves their application in
+Admin > Seller requests.
+
+### Supabase setup files
+The `supabase/` folder holds SQL we ran in Supabase > SQL Editor:
+- `rls-fixes.sql`: extra security rules (admins manage shops, products and
+  orders; sellers see and update their shop's orders; buyers cancel their own
+  orders; users can't change their own role)
+- `stock-fix.sql`: lowers stock at checkout and puts it back when an order is
+  cancelled
+
+Uploads (product photos, shop logos, payment QR codes, student IDs) are kept
+in Supabase Storage.
 
 ## Project structure
 - `app/` pages and routes (`seller/` and `admin/` are the dashboards)
 - `components/` reusable UI (`components/ui/` holds the shadcn/ui parts)
-- `lib/` types, data layer (`api.ts`), auth, cart, wishlist and helpers
+- `lib/` types, data layer (`api.ts`, switches between Supabase and local
+  mode), Supabase client (`supabase.ts`), auth, cart, wishlist and helpers
+- `app/auth/callback/` where Google sign-in returns to
+- `supabase/` SQL for the database rules and stock functions
 - `data/` seed data
 - `public/images/` product photos, shop logos and QR codes
 
 ## Limitations
 No payment gateway, delivery, native app, AI, chat, reviews, or
 multi-language support (see project proposal). Google sign-in and password
-reset emails are simulated, and passwords aren't checked, because the
-prototype has no server.
+reset emails are simulated in local mode, and passwords aren't checked there.
 
 ## Photo credits
 - Ube pandesal: [Ptrcparian](https://commons.wikimedia.org/wiki/File:Ube_Pandesal_(Filipino_purple_yam_Bread_roll).jpg), CC BY-SA 4.0, cropped
