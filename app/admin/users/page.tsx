@@ -47,8 +47,26 @@ export default function AdminUsersPage() {
         </TabsList>
         {/* Users tab: a table of accounts */}
         <TabsContent value="users">
-          <div className="overflow-x-auto rounded-2xl border bg-card">
-            <Table className="min-w-[720px]">
+          {/* Phones: one card per account */}
+          <ul className="flex flex-col divide-y rounded-2xl border bg-card md:hidden">
+            {shownUsers.map((u) => (
+              <li key={u.id} className="flex flex-col gap-1 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-medium">{u.name}</span>
+                  <span className="flex flex-wrap gap-1">
+                    <Badge variant={u.role === "admin" ? "default" : u.role === "seller" ? "secondary" : "outline"} className="capitalize">{u.role}</Badge>
+                    {u.sellerStatus === "pending" && <Badge className="bg-accent text-accent-foreground">Applied to sell</Badge>}
+                  </span>
+                </div>
+                <span className="break-all text-sm text-muted-foreground">{u.email} · {u.contactNumber}</span>
+                {u.studentNumber && <span className="text-sm text-muted-foreground">{u.studentNumber}{u.course && ` · ${u.course}`}</span>}
+              </li>
+            ))}
+          </ul>
+
+          {/* Tablets and up: a table */}
+          <div className="hidden overflow-x-auto rounded-2xl border bg-card md:block">
+            <Table>
               <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Email</TableHead><TableHead>Student no. / course</TableHead><TableHead>Contact</TableHead><TableHead>Role</TableHead></TableRow></TableHeader>
               <TableBody>
                 {shownUsers.map((u) => (

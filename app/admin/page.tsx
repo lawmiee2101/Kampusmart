@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, LabelList, XAxis, YAxis } from "recharts";
 import { getAllOrders, getAllProducts, getReports, getShops, getUsers } from "@/lib/api";
 import { resetDemoData } from "@/lib/storage";
 import { Button } from "@/components/ui/button";
@@ -82,7 +82,8 @@ export default function AdminOverviewPage() {
       {/* Stats row (gap-px + bg-border makes thin lines between the boxes) */}
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border md:grid-cols-5">
         {stats.map((s) => (
-          <div key={s.label} className="bg-card p-4">
+          // The last box fills the whole row on phones, so there's no empty gap
+          <div key={s.label} className="bg-card p-4 last:col-span-2 md:last:col-span-1">
             <dt className="text-sm text-muted-foreground">{s.label}</dt>
             <dd className="font-display text-2xl font-bold tabular-nums">{s.value}</dd>
           </div>
@@ -96,11 +97,14 @@ export default function AdminOverviewPage() {
             {salesByDay.length === 0 ? <p className="text-muted-foreground">No completed sales yet.</p> : (
               // Bar chart: sales per day
               <ChartContainer config={salesConfig} className="h-56 w-full">
-                <BarChart data={salesByDay}>
+                <BarChart data={salesByDay} margin={{ top: 24 }}>
                   <CartesianGrid vertical={false} />
                   <XAxis dataKey="day" tickLine={false} axisLine={false} />
                   <ChartTooltip content={<ChartTooltipContent />} />
-                  <Bar dataKey="sales" fill="var(--color-sales)" radius={4} />
+                  <Bar dataKey="sales" fill="var(--color-sales)" radius={4} maxBarSize={56}>
+                  {/* Peso amount above each bar */}
+                  <LabelList dataKey="sales" position="top" className="fill-foreground" fontSize={12} formatter={(v) => `₱${Number(v).toLocaleString()}`} />
+                </Bar>
                 </BarChart>
               </ChartContainer>
             )}
@@ -111,11 +115,14 @@ export default function AdminOverviewPage() {
           <CardContent>
             {/* Sideways bar chart: orders per status */}
             <ChartContainer config={statusConfig} className="h-56 w-full">
-              <BarChart data={byStatus} layout="vertical" margin={{ left: 20 }}>
+              <BarChart data={byStatus} layout="vertical" margin={{ left: 20, right: 32 }}>
                 <XAxis type="number" allowDecimals={false} hide />
                 <YAxis type="category" dataKey="status" tickLine={false} axisLine={false} width={110} />
                 <ChartTooltip content={<ChartTooltipContent />} />
-                <Bar dataKey="count" fill="var(--color-count)" radius={4} />
+                <Bar dataKey="count" fill="var(--color-count)" radius={4} maxBarSize={28}>
+                  {/* Number of orders at the end of each bar */}
+                  <LabelList dataKey="count" position="right" className="fill-foreground" fontSize={12} />
+                </Bar>
               </BarChart>
             </ChartContainer>
           </CardContent>
