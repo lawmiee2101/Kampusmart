@@ -45,16 +45,19 @@ export function SellerGuard({ children }: { children: React.ReactNode }) {
       {/* Whose dashboard this is */}
       {shop && (
         <div style={{ viewTransitionName: "dash-head" }} className="flex flex-wrap items-center gap-4">
-          <Avatar className="size-14 ring-2 ring-accent">
-            <AvatarImage src={shop.logo} alt="" />
-            <AvatarFallback className="font-bold">{shop.name.slice(0, 2)}</AvatarFallback>
-          </Avatar>
-          <div className="flex min-w-0 flex-col">
-            <span className="text-sm text-muted-foreground">{shop.kind === "personal" ? "Your seller page" : "Your shop"}</span>
-            <span className="flex flex-wrap items-center gap-2">
-              <span className="truncate font-display text-2xl font-bold">{shop.name}</span>
-              <Badge variant="outline">{shop.category}</Badge>
-            </span>
+          {/* Logo and name stay side by side, even on phones */}
+          <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
+            <Avatar className="size-12 shrink-0 ring-2 ring-accent sm:size-14">
+              <AvatarImage src={shop.logo} alt="" />
+              <AvatarFallback className="font-bold">{shop.name.slice(0, 2)}</AvatarFallback>
+            </Avatar>
+            <div className="flex min-w-0 flex-col">
+              <span className="text-sm text-muted-foreground">{shop.kind === "personal" ? "Your seller page" : "Your shop"}</span>
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="truncate font-display text-xl font-bold sm:text-2xl">{shop.name}</span>
+                <Badge variant="outline">{shop.category}</Badge>
+              </span>
+            </div>
           </div>
           {/* Opens the shop page the way buyers see it */}
           <Button asChild variant="outline" size="sm" className="ml-auto">

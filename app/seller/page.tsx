@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Bar, BarChart, CartesianGrid, XAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, LabelList, XAxis } from "recharts";
 import { getShopByOwner, getOrdersForShop, getProducts } from "@/lib/api";
 import { load } from "@/lib/storage";
 import { useAuth } from "@/lib/auth-context";
@@ -105,11 +105,14 @@ export default function SellerOverviewPage() {
           ) : (
             // Bar chart: one bar per day
             <ChartContainer config={chartConfig} className="h-64 w-full">
-              <BarChart data={byDay}>
+              <BarChart data={byDay} margin={{ top: 24 }}>
                 <CartesianGrid vertical={false} />
                 <XAxis dataKey="day" tickLine={false} axisLine={false} />
                 <ChartTooltip content={<ChartTooltipContent />} />
-                <Bar dataKey="sales" fill="var(--color-sales)" radius={4} />
+                <Bar dataKey="sales" fill="var(--color-sales)" radius={4} maxBarSize={56}>
+                  {/* Peso amount above each bar */}
+                  <LabelList dataKey="sales" position="top" className="fill-foreground" fontSize={12} formatter={(v) => `₱${Number(v).toLocaleString()}`} />
+                </Bar>
               </BarChart>
             </ChartContainer>
           )}
