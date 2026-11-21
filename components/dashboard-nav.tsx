@@ -20,6 +20,9 @@ export function DashboardNav({ title, links }: { title: string; links: { href: s
     const measure = () => {
       const el = row.current?.querySelector<HTMLElement>('[aria-current="page"]');
       setBar(el ? { left: el.offsetLeft, width: el.offsetWidth } : null);
+      // On phones the tabs scroll sideways: bring the active tab into view
+      const nav = row.current?.parentElement;
+      if (el && nav && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = el.offsetLeft - (nav.clientWidth - el.offsetWidth) / 2;
     };
     measure();
     window.addEventListener("resize", measure);
@@ -30,8 +33,9 @@ export function DashboardNav({ title, links }: { title: string; links: { href: s
   return (
     <div style={{ viewTransitionName: "dash-nav" }} className="flex flex-col gap-3">
       <p className="text-sm font-medium text-muted-foreground">{title}</p>
-      {/* Tab row: scrolls sideways on small screens, scrollbar hidden */}
-      <nav aria-label={title} className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {/* Tab row: scrolls sideways on small screens, scrollbar hidden.
+          The right edge fades out on phones so people can tell there are more tabs. */}
+      <nav aria-label={title} className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] max-sm:pr-12 max-sm:[mask-image:linear-gradient(to_right,#000_80%,transparent)] [&::-webkit-scrollbar]:hidden">
         <div ref={row} className="relative flex w-max gap-1 border-b">
           {links.map((l) => (
             <Link key={l.href} href={l.href} aria-current={l.href === active ? "page" : undefined}

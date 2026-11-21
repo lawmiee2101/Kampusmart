@@ -50,6 +50,19 @@ export default function SellerOrdersPage() {
     refresh();
   }
 
+  // The buttons for one order (Accept / Mark as ready / Complete, and Decline before it's ready).
+  // Used in both the phone cards and the desktop table.
+  const actions = (o: Order) => (
+    <div className="flex flex-wrap gap-2">
+      {nextStep[o.status] && <Button size="sm" onClick={() => move(o, nextStep[o.status]!.to)}>{nextStep[o.status]!.label}</Button>}
+      {(o.status === "Pending" || o.status === "Confirmed") && (
+        <ConfirmButton title={`Decline order #${o.id}?`} description="The buyer will see it as cancelled, and the items go back into stock." confirmLabel="Decline order" onConfirm={() => move(o, "Cancelled")}>
+          <Button size="sm" variant="outline">Decline</Button>
+        </ConfirmButton>
+      )}
+    </div>
+  );
+
   return (
     <div className="flex flex-col gap-4">
       <h1 className="font-display text-3xl font-bold">Orders</h1>
@@ -59,9 +72,37 @@ export default function SellerOrdersPage() {
           <EmptyHeader><EmptyTitle>No orders yet</EmptyTitle><EmptyDescription>New orders from buyers will show up here.</EmptyDescription></EmptyHeader>
         </Empty>
       ) : (
-        // overflow-x-auto lets the table scroll sideways on phones
-        <div className="overflow-x-auto rounded-2xl border bg-card">
-          <Table className="min-w-[860px]">
+        <>
+        {/* Phones and tablets: one card per order */}
+        <ul className="flex flex-col gap-3 lg:hidden">
+          {orders.map((o) => {
+            const buyer = buyers.find((b) => b.id === o.buyerId);
+            return (
+              <li key={o.id} className="flex flex-col gap-3 rounded-2xl border bg-card p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-medium">#{o.id} <span className="font-normal text-muted-foreground">· ₱{o.total.toLocaleString()}</span></p>
+                    <p className="text-sm">{buyer?.name ?? "Buyer"} <span className="text-muted-foreground">· {buyer?.contactNumber}</span></p>
+                  </div>
+                  <OrderStatusBadge status={o.status} />
+                </div>
+                <div className="text-sm">
+                  {o.items.map((i) => <div key={i.productId + (i.variant ?? "")}>{i.quantity} × {i.name}{i.variant && ` (${i.variant})`}</div>)}
+                  {o.notes && <div className="mt-1 text-xs text-muted-foreground">Note: {o.notes}</div>}
+                </div>
+                <dl className="grid grid-cols-2 gap-3 text-sm">
+                  <div><dt className="text-xs text-muted-foreground">Pickup</dt><dd>{o.pickupPoint}<div className="text-xs text-muted-foreground">{formatSchedule(o.schedule)}</div></dd></div>
+                  <div><dt className="text-xs text-muted-foreground">Payment</dt><dd>{paymentLabel[o.paymentMethod]}{o.proofOfPayment && <div><ProofDialog src={o.proofOfPayment} orderId={o.id} /></div>}</dd></div>
+                </dl>
+                {actions(o)}
+              </li>
+            );
+          })}
+        </ul>
+
+        {/* Laptops and desktops: a table */}
+        <div className="hidden overflow-x-auto rounded-2xl border bg-card lg:block">
+          <Table>
             {/* Column titles */}
             <TableHeader>
               <TableRow>
@@ -92,23 +133,14 @@ export default function SellerOrdersPage() {
                     <TableCell className="whitespace-normal">{o.pickupPoint}<div className="text-xs text-muted-foreground">{formatSchedule(o.schedule)}</div></TableCell>
                     <TableCell>{paymentLabel[o.paymentMethod]}{o.proofOfPayment && <div><ProofDialog src={o.proofOfPayment} orderId={o.id} /></div>}</TableCell>
                     <TableCell><OrderStatusBadge status={o.status} /></TableCell>
-                    <TableCell>
-                      <div className="flex gap-2">
-                        {/* Main button (Accept / Mark as ready / Complete), and Decline before the order is ready */}
-                        {nextStep[o.status] && <Button size="sm" onClick={() => move(o, nextStep[o.status]!.to)}>{nextStep[o.status]!.label}</Button>}
-                        {(o.status === "Pending" || o.status === "Confirmed") && (
-                          <ConfirmButton title={`Decline order #${o.id}?`} description="The buyer will see it as cancelled, and the items go back into stock." confirmLabel="Decline order" onConfirm={() => move(o, "Cancelled")}>
-                            <Button size="sm" variant="outline">Decline</Button>
-                          </ConfirmButton>
-                        )}
-                      </div>
-                    </TableCell>
+                    <TableCell>{actions(o)}</TableCell>
                   </TableRow>
                 );
               })}
             </TableBody>
           </Table>
         </div>
+        </>
       )}
     </div>
   );
