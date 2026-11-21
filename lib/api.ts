@@ -1,11 +1,128 @@
-// All data reads and saves go through here. A real backend only changes this file.
+// All data reads and saves go through here.
+// Switches between Supabase ("supabase") and seed.ts/localStorage ("local") via NEXT_PUBLIC_DATA_MODE.
 
 import { load, save } from "./storage";
+import { supabase, isLocalMode } from "./supabase";
 import { seedProducts, seedShops, seedUsers, seedAnnouncements } from "@/data/seed";
 import type { Product, Shop, Order, OrderStatus, User, CartItem, Announcement, Report } from "./types";
 
 // Short random ID for new items
 const id = () => Math.random().toString(36).slice(2, 10); // works on http:// addresses too (randomUUID needs https or localhost)
+
+// ---------- Auth (Real Google OAuth in Supabase mode) ----------
+
+export async function signInWithGoogle() {
+  if (isLocalMode) return null;
+  const redirectTo = typeof window !== "undefined" ? `${window.location.origin}/auth/callback` : undefined;
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo },
+  });
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function signOutUser() {
+  if (isLocalMode) return;
+  const { error } = await supabase.auth.signOut();
+  if (error) throw new Error(error.message);
+}
+
+export async function getCurrentProfile(): Promise<User | null> {
+  if (isLocalMode) return null;
+  const { data: authData } = await supabase.auth.getUser();
+  const authUser = authData.user;
+  if (!authUser) return null;
+
+  const { data, error } = await supabase
+    .from("users")
+    .select("*")
+    .or(`auth_id.eq.${authUser.id},email.eq.${authUser.email}`)
+    .limit(1)
+    .single();
+
+  if (error || !data) return null;
+  return mapUser(data);
+}
+
+// ---------- Row Mappers (DB snake_case <-> App camelCase) ----------
+
+function mapUser(row: any): User {
+  return {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    contactNumber: row.contact_number ?? "",
+    role: row.role,
+    sellerStatus: row.seller_status ?? "none",
+    studentNumber: row.student_number ?? undefined,
+    course: row.course ?? undefined,
+    studentIdPhoto: row.student_id_photo ?? undefined,
+  };
+}
+
+function mapShop(row: any): Shop {
+  return {
+    id: row.id,
+    ownerId: row.owner_id,
+    kind: row.kind ?? undefined,
+    name: row.name,
+    logo: row.logo ?? undefined,
+    description: row.description ?? "",
+    contactNumber: row.contact_number ?? "",
+    category: row.category,
+    pickupPoints: row.pickup_points ?? [],
+    paymentQr: row.payment_qr ?? undefined,
+  };
+}
+
+function mapProduct(row: any): Product {
+  return {
+    id: row.id,
+    shopId: row.shop_id,
+    name: row.name,
+    photos: row.photos ?? [],
+    description: row.description ?? "",
+    price: Number(row.price),
+    stock: Number(row.stock),
+    category: row.category,
+    variants: row.variants ?? undefined,
+    status: row.status,
+    createdAt: row.created_at,
+  };
+}
+
+function mapOrder(row: any): Order {
+  return {
+    id: row.id,
+    buyerId: row.buyer_id,
+    shopId: row.shop_id,
+    items: row.items ?? [],
+    total: Number(row.total),
+    status: row.status,
+    pickupPoint: row.pickup_point,
+    schedule: row.schedule,
+    paymentMethod: row.payment_method,
+    proofOfPayment: row.proof_of_payment ?? undefined,
+    notes: row.notes ?? undefined,
+    createdAt: row.created_at,
+  };
+}
+
+function mapReport(row: any): Report {
+  return {
+    id: row.id,
+    reporterId: row.reporter_id ?? "",
+    target: row.target ?? {
+      type: row.target_type ?? "product",
+      id: row.target_id ?? "",
+      name: row.target_name ?? "",
+    },
+    reason: row.reason,
+    details: row.details ?? "",
+    status: row.status,
+  } as Report;
+}
 
 // ---------- Products ----------
 
@@ -22,28 +139,81 @@ function loadProducts() {
 
 // Catalog: approved products, with search and filters
 export async function getProducts(filter?: { q?: string; category?: string; min?: number; max?: number; shopId?: string }) {
-  let list = loadProducts().filter((p) => p.status === "approved");
-  if (filter?.q) list = list.filter((p) => p.name.toLowerCase().includes(filter.q!.toLowerCase()));
-  if (filter?.category) list = list.filter((p) => p.category === filter.category);
-  if (filter?.shopId) list = list.filter((p) => p.shopId === filter.shopId);
-  if (filter?.min != null) list = list.filter((p) => p.price >= filter.min!);
-  if (filter?.max != null) list = list.filter((p) => p.price <= filter.max!);
-  return list;
+  if (isLocalMode) {
+    let list = loadProducts().filter((p) => p.status === "approved");
+    if (filter?.q) list = list.filter((p) => p.name.toLowerCase().includes(filter.q!.toLowerCase()));
+    if (filter?.category) list = list.filter((p) => p.category === filter.category);
+    if (filter?.shopId) list = list.filter((p) => p.shopId === filter.shopId);
+    if (filter?.min != null) list = list.filter((p) => p.price >= filter.min!);
+    if (filter?.max != null) list = list.filter((p) => p.price <= filter.max!);
+    return list;
+  }
+
+  let query = supabase.from("products").select("*").eq("status", "approved");
+  if (filter?.q) query = query.ilike("name", `%${filter.q}%`);
+  if (filter?.category) query = query.eq("category", filter.category);
+  if (filter?.shopId) query = query.eq("shop_id", filter.shopId);
+  if (filter?.min != null) query = query.gte("price", filter.min);
+  if (filter?.max != null) query = query.lte("price", filter.max);
+
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+  return (data ?? []).map(mapProduct);
 }
 
 // One product by id
 export async function getProduct(productId: string) {
-  return loadProducts().find((p) => p.id === productId);
+  if (isLocalMode) {
+    return loadProducts().find((p) => p.id === productId);
+  }
+  const { data, error } = await supabase.from("products").select("*").eq("id", productId).single();
+  if (error) return undefined;
+  return mapProduct(data);
 }
 
 // Seller adds (as pending) or edits a product
 export async function saveProduct(p: Omit<Product, "id" | "createdAt" | "status"> & { id?: string }) {
-  const all = loadProducts();
-  const next = p.id
-    ? all.map((x) => (x.id === p.id ? { ...x, ...p } : x))
-    : [...all, { ...p, id: id(), status: "pending" as const, createdAt: new Date().toISOString() }];
-  // The demo keeps everything in the browser, which only holds a few MB of photos
-  if (!save("products", next)) throw new Error("The browser's storage is full. Use fewer or smaller photos, or ask the admin to reset the demo data.");
+  if (isLocalMode) {
+    const all = loadProducts();
+    const next = p.id
+      ? all.map((x) => (x.id === p.id ? { ...x, ...p } : x))
+      : [...all, { ...p, id: id(), status: "pending" as const, createdAt: new Date().toISOString() }];
+    // The demo keeps everything in the browser, which only holds a few MB of photos
+    if (!save("products", next)) throw new Error("The browser's storage is full. Use fewer or smaller photos, or ask the admin to reset the demo data.");
+    return;
+  }
+
+  if (p.id) {
+    const { error } = await supabase
+      .from("products")
+      .update({
+        shop_id: p.shopId,
+        name: p.name,
+        photos: p.photos,
+        description: p.description,
+        price: p.price,
+        stock: p.stock,
+        category: p.category,
+        variants: p.variants ?? null,
+      })
+      .eq("id", p.id);
+    if (error) throw new Error(error.message);
+  } else {
+    const { error } = await supabase.from("products").insert({
+      id: id(),
+      shop_id: p.shopId,
+      name: p.name,
+      photos: p.photos,
+      description: p.description,
+      price: p.price,
+      stock: p.stock,
+      category: p.category,
+      variants: p.variants ?? null,
+      status: "pending",
+      created_at: new Date().toISOString(),
+    });
+    if (error) throw new Error(error.message);
+  }
 }
 
 // ---------- Shops ----------
@@ -62,193 +232,434 @@ function loadShops() {
 
 // One shop by id
 export async function getShop(shopId: string) {
-  return loadShops().find((s) => s.id === shopId);
+  if (isLocalMode) {
+    return loadShops().find((s) => s.id === shopId);
+  }
+  const { data, error } = await supabase.from("shops").select("*").eq("id", shopId).single();
+  if (error) return undefined;
+  return mapShop(data);
 }
 
 // ---------- Orders ----------
 
 // Checkout: check stock, reduce it, one order per shop
 export async function placeOrders(buyerId: string, cart: CartItem[], details: Pick<Order, "pickupPoint" | "schedule" | "paymentMethod" | "proofOfPayment" | "notes">) {
-  const products = loadProducts();
-  const orders = load<Order[]>("orders", []);
-  const byShop = new Map<string, Order["items"]>(); // shopId -> items
+  if (isLocalMode) {
+    const products = loadProducts();
+    const orders = load<Order[]>("orders", []);
+    const byShop = new Map<string, Order["items"]>(); // shopId -> items
 
-  // Check stock and group items by shop
-  for (const item of cart) {
-    const p = products.find((x) => x.id === item.productId);
-    if (!p || p.stock < item.quantity) throw new Error(`Not enough stock for ${p?.name ?? "an item"}`);
-    p.stock -= item.quantity;
-    const items = byShop.get(p.shopId) ?? [];
-    items.push({ productId: p.id, name: p.name, price: p.price, quantity: item.quantity, variant: item.variant });
-    byShop.set(p.shopId, items);
+    // Check stock and group items by shop
+    for (const item of cart) {
+      const p = products.find((x) => x.id === item.productId);
+      if (!p || p.stock < item.quantity) throw new Error(`Not enough stock for ${p?.name ?? "an item"}`);
+      p.stock -= item.quantity;
+      const items = byShop.get(p.shopId) ?? [];
+      items.push({ productId: p.id, name: p.name, price: p.price, quantity: item.quantity, variant: item.variant });
+      byShop.set(p.shopId, items);
+    }
+
+    // One "Pending" order per shop
+    const created: Order[] = [...byShop].map(([shopId, items]) => ({
+      id: id(), buyerId, shopId, items,
+      total: items.reduce((sum, i) => sum + i.price * i.quantity, 0),
+      status: "Pending", createdAt: new Date().toISOString(), ...details,
+    }));
+
+    save("products", products);
+    save("orders", [...orders, ...created]);
+    return created;
   }
 
-  // One "Pending" order per shop
-  const created: Order[] = [...byShop].map(([shopId, items]) => ({
-    id: id(), buyerId, shopId, items,
+  const productIds = cart.map((c) => c.productId);
+  const { data: dbProducts, error: prodErr } = await supabase.from("products").select("*").in("id", productIds);
+  if (prodErr) throw new Error(prodErr.message);
+
+  const byShop = new Map<string, Order["items"]>();
+  for (const item of cart) {
+    const p = dbProducts?.find((x) => x.id === item.productId);
+    if (!p || Number(p.stock) < item.quantity) {
+      throw new Error(`Not enough stock for ${p?.name ?? "an item"}`);
+    }
+    const { error: stockErr } = await supabase
+      .from("products")
+      .update({ stock: Number(p.stock) - item.quantity })
+      .eq("id", p.id);
+    if (stockErr) throw new Error(stockErr.message);
+
+    const items = byShop.get(p.shop_id) ?? [];
+    items.push({ productId: p.id, name: p.name, price: Number(p.price), quantity: item.quantity, variant: item.variant });
+    byShop.set(p.shop_id, items);
+  }
+
+  const createdRows = [...byShop].map(([shopId, items]) => ({
+    id: id(),
+    buyer_id: buyerId,
+    shop_id: shopId,
+    items,
     total: items.reduce((sum, i) => sum + i.price * i.quantity, 0),
-    status: "Pending", createdAt: new Date().toISOString(), ...details,
+    status: "Pending" as OrderStatus,
+    pickup_point: details.pickupPoint,
+    schedule: details.schedule,
+    payment_method: details.paymentMethod,
+    proof_of_payment: details.proofOfPayment ?? null,
+    notes: details.notes ?? null,
+    created_at: new Date().toISOString(),
   }));
 
-  save("products", products);
-  save("orders", [...orders, ...created]);
-  return created;
+  const { data: inserted, error: orderErr } = await supabase.from("orders").insert(createdRows).select("*");
+  if (orderErr) throw new Error(orderErr.message);
+  return (inserted ?? []).map(mapOrder);
 }
 
 // Buyer's orders
 export async function getOrdersForBuyer(buyerId: string) {
-  return load<Order[]>("orders", []).filter((o) => o.buyerId === buyerId);
+  if (isLocalMode) {
+    return load<Order[]>("orders", []).filter((o) => o.buyerId === buyerId);
+  }
+  const { data, error } = await supabase.from("orders").select("*").eq("buyer_id", buyerId);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map(mapOrder);
 }
 
 // Shop's orders
 export async function getOrdersForShop(shopId: string) {
-  return load<Order[]>("orders", []).filter((o) => o.shopId === shopId);
+  if (isLocalMode) {
+    return load<Order[]>("orders", []).filter((o) => o.shopId === shopId);
+  }
+  const { data, error } = await supabase.from("orders").select("*").eq("shop_id", shopId);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map(mapOrder);
 }
 
 // Change an order's status
 // Cancelling an order puts its items back in stock.
 export async function updateOrderStatus(orderId: string, status: OrderStatus) {
-  const orders = load<Order[]>("orders", []);
-  // Find the order being changed
-  const order = orders.find((o) => o.id === orderId);
-  if (order && status === "Cancelled" && order.status !== "Cancelled") {
-    const products = loadProducts();
-    for (const item of order.items) {
-      const p = products.find((x) => x.id === item.productId);
-      if (p) p.stock += item.quantity;
+  if (isLocalMode) {
+    const orders = load<Order[]>("orders", []);
+    // Find the order being changed
+    const order = orders.find((o) => o.id === orderId);
+    if (order && status === "Cancelled" && order.status !== "Cancelled") {
+      const products = loadProducts();
+      for (const item of order.items) {
+        const p = products.find((x) => x.id === item.productId);
+        if (p) p.stock += item.quantity;
+      }
+      save("products", products);
     }
-    save("products", products);
+    // Save the new status
+    save("orders", orders.map((o) => (o.id === orderId ? { ...o, status } : o)));
+    return;
   }
-  // Save the new status
-  save("orders", orders.map((o) => (o.id === orderId ? { ...o, status } : o)));
+
+  const { error } = await supabase.from("orders").update({ status }).eq("id", orderId);
+  if (error) throw new Error(error.message);
 }
 
 // ---------- Users ----------
 
 // All accounts
 export async function getUsers() {
-  return load<User[]>("users", seedUsers);
+  if (isLocalMode) return loadUsers();
+  const { data, error } = await supabase.from("users").select("*");
+  if (error) throw new Error(error.message);
+  return (data ?? []).map(mapUser);
 }
 
 // ---------- Announcements ----------
 
 // Home page announcements
 export async function getAnnouncements() {
-  return load<Announcement[]>("announcements", seedAnnouncements);
+  if (isLocalMode) return load<Announcement[]>("announcements", seedAnnouncements);
+  const { data, error } = await supabase.from("announcements").select("*").order("created_at", { ascending: false });
+  if (error) throw new Error(error.message);
+  return (data ?? []).map((a) => ({
+    id: a.id,
+    title: a.title,
+    body: a.body,
+    createdAt: a.created_at,
+  }));
 }
 
 // Find the shop owned by the logged-in seller, so seller pages know whose data to show.
 export async function getShopByOwner(ownerId: string) {
-  return loadShops().find((s) => s.ownerId === ownerId);
+  if (isLocalMode) {
+    return loadShops().find((s) => s.ownerId === ownerId);
+  }
+  const { data, error } = await supabase.from("shops").select("*").eq("owner_id", ownerId).limit(1).single();
+  if (error) return undefined;
+  return mapShop(data);
 }
 
 // A buyer applies to become a seller: mark them "pending" and save their student ID photo.
 export async function applyAsSeller(userId: string, studentIdPhoto: string, details?: Pick<User, "studentNumber" | "course">) {
-  const users = load<User[]>("users", seedUsers);
-  save("users", users.map((u) => (u.id === userId ? { ...u, ...details, sellerStatus: "pending", studentIdPhoto } : u)));
+  if (isLocalMode) {
+    const users = load<User[]>("users", seedUsers);
+    save("users", users.map((u) => (u.id === userId ? { ...u, ...details, sellerStatus: "pending", studentIdPhoto } : u)));
+    return;
+  }
+
+  const { error } = await supabase
+    .from("users")
+    .update({
+      student_number: details?.studentNumber ?? null,
+      course: details?.course ?? null,
+      seller_status: "pending",
+      student_id_photo: studentIdPhoto,
+    })
+    .eq("id", userId);
+  if (error) throw new Error(error.message);
 }
 
 // The admin approves or rejects a seller application.
 // Approving turns the user into a seller and creates an empty starter shop for them.
 export async function setSellerStatus(userId: string, status: "approved" | "rejected") {
-  const users = load<User[]>("users", seedUsers);
-  save("users", users.map((u) =>
-    u.id === userId ? { ...u, sellerStatus: status, role: status === "approved" ? "seller" : u.role } : u
-  ));
-  if (status === "approved") {
-    // Give the new seller an empty starter shop
-    const shops = load<Shop[]>("shops", seedShops);
-    const user = users.find((u) => u.id === userId)!;
-    save("shops", [...shops, {
-      id: id(), ownerId: userId, kind: "personal", name: user.name, description: "", contactNumber: user.contactNumber,
-      category: "Food", pickupPoints: ["PUP Lagoon"],
-    }]);
+  if (isLocalMode) {
+    const users = load<User[]>("users", seedUsers);
+    save("users", users.map((u) =>
+      u.id === userId ? { ...u, sellerStatus: status, role: status === "approved" ? "seller" : u.role } : u
+    ));
+    if (status === "approved") {
+      // Give the new seller an empty starter shop
+      const shops = load<Shop[]>("shops", seedShops);
+      const user = users.find((u) => u.id === userId)!;
+      save("shops", [...shops, {
+        id: id(), ownerId: userId, kind: "personal", name: user.name, description: "", contactNumber: user.contactNumber,
+        category: "Food", pickupPoints: ["PUP Lagoon"],
+      }]);
+    }
+    return;
+  }
+
+  const { data: userRow, error: userErr } = await supabase
+    .from("users")
+    .update({
+      seller_status: status,
+      ...(status === "approved" ? { role: "seller" } : {}),
+    })
+    .eq("id", userId)
+    .select("*")
+    .single();
+  if (userErr) throw new Error(userErr.message);
+
+  if (status === "approved" && userRow) {
+    const { error: shopErr } = await supabase.from("shops").insert({
+      id: id(),
+      owner_id: userId,
+      kind: "personal",
+      name: userRow.name,
+      description: "",
+      contact_number: userRow.contact_number ?? "",
+      category: "Food",
+      pickup_points: ["PUP Lagoon"],
+    });
+    if (shopErr) throw new Error(shopErr.message);
   }
 }
 
 // The admin approves or removes a product listing.
 // Only "approved" products appear in the catalog.
 export async function setProductStatus(productId: string, status: Product["status"]) {
-  save("products", loadProducts().map((p) => (p.id === productId ? { ...p, status } : p)));
+  if (isLocalMode) {
+    save("products", loadProducts().map((p) => (p.id === productId ? { ...p, status } : p)));
+    return;
+  }
+  const { error } = await supabase.from("products").update({ status }).eq("id", productId);
+  if (error) throw new Error(error.message);
 }
 
 // Every product, including pending and removed ones (for the admin's listings page).
 export async function getAllProducts() {
-  return loadProducts();
+  if (isLocalMode) return loadProducts();
+  const { data, error } = await supabase.from("products").select("*");
+  if (error) throw new Error(error.message);
+  return (data ?? []).map(mapProduct);
 }
 
 // All shops
 export async function getShops() {
-  return loadShops();
+  if (isLocalMode) return loadShops();
+  const { data, error } = await supabase.from("shops").select("*");
+  if (error) throw new Error(error.message);
+  return (data ?? []).map(mapShop);
 }
+
 // Sign up: create a new buyer account. Returns null if the email is already used.
 export async function createUser(details: Pick<User, "name" | "email" | "contactNumber" | "studentNumber" | "course">) {
-  const users = load<User[]>("users", seedUsers);
-  if (users.some((u) => u.email === details.email)) return null;
-  const user: User = { ...details, id: id(), role: "buyer", sellerStatus: "none" };
-  save("users", [...users, user]);
-  return user;
+  if (isLocalMode) {
+    const users = load<User[]>("users", seedUsers);
+    if (users.some((u) => u.email === details.email)) return null;
+    const user: User = { ...details, id: id(), role: "buyer", sellerStatus: "none" };
+    save("users", [...users, user]);
+    return user;
+  }
+
+  const { data: existing } = await supabase.from("users").select("id").eq("email", details.email).limit(1);
+  if (existing && existing.length > 0) return null;
+
+  const newRow = {
+    id: id(),
+    name: details.name,
+    email: details.email,
+    contact_number: details.contactNumber,
+    student_number: details.studentNumber ?? null,
+    course: details.course ?? null,
+    role: "buyer",
+    seller_status: "none",
+  };
+  const { data, error } = await supabase.from("users").insert(newRow).select("*").single();
+  if (error) throw new Error(error.message);
+  return mapUser(data);
 }
 
 // ---------- Seller tools ----------
 
 // Seller edits their shop profile (name, logo, description, category, pickup points, QR code).
 export async function saveShop(shop: Shop) {
-  save("shops", loadShops().map((s) => (s.id === shop.id ? shop : s)));
+  if (isLocalMode) {
+    save("shops", loadShops().map((s) => (s.id === shop.id ? shop : s)));
+    return;
+  }
+  const { error } = await supabase
+    .from("shops")
+    .update({
+      name: shop.name,
+      kind: shop.kind ?? null,
+      logo: shop.logo ?? null,
+      description: shop.description,
+      contact_number: shop.contactNumber,
+      category: shop.category,
+      pickup_points: shop.pickupPoints,
+      payment_qr: shop.paymentQr ?? null,
+    })
+    .eq("id", shop.id);
+  if (error) throw new Error(error.message);
 }
 
 // Seller removes one of their products. It's marked "removed" so old orders still make sense.
 export async function removeProduct(productId: string) {
-  save("products", loadProducts().map((p) => (p.id === productId ? { ...p, status: "removed" as const } : p)));
+  if (isLocalMode) {
+    save("products", loadProducts().map((p) => (p.id === productId ? { ...p, status: "removed" as const } : p)));
+    return;
+  }
+  await setProductStatus(productId, "removed");
 }
 
 // A seller's products in every status (pending, approved, removed), for their dashboard.
 export async function getProductsForShop(shopId: string) {
-  return loadProducts().filter((p) => p.shopId === shopId);
+  if (isLocalMode) return loadProducts().filter((p) => p.shopId === shopId);
+  const { data, error } = await supabase.from("products").select("*").eq("shop_id", shopId);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map(mapProduct);
 }
 
 // ---------- Admin tools ----------
 
 // Every order on the site, newest first.
 export async function getAllOrders() {
-  return load<Order[]>("orders", []).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  if (isLocalMode) {
+    return load<Order[]>("orders", []).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+  const { data, error } = await supabase.from("orders").select("*").order("created_at", { ascending: false });
+  if (error) throw new Error(error.message);
+  return (data ?? []).map(mapOrder);
 }
 
 // Post or delete an announcement on the home page.
 export async function addAnnouncement(title: string, body: string) {
-  const list = load<Announcement[]>("announcements", seedAnnouncements);
-  save("announcements", [{ id: id(), title, body, createdAt: new Date().toISOString().slice(0, 10) }, ...list]);
+  if (isLocalMode) {
+    const list = load<Announcement[]>("announcements", seedAnnouncements);
+    save("announcements", [{ id: id(), title, body, createdAt: new Date().toISOString().slice(0, 10) }, ...list]);
+    return;
+  }
+  const { error } = await supabase.from("announcements").insert({
+    id: id(),
+    title,
+    body,
+    created_at: new Date().toISOString().slice(0, 10),
+  });
+  if (error) throw new Error(error.message);
 }
+
 // Admin deletes an announcement
 export async function deleteAnnouncement(announcementId: string) {
-  save("announcements", load<Announcement[]>("announcements", seedAnnouncements).filter((a) => a.id !== announcementId));
+  if (isLocalMode) {
+    save("announcements", load<Announcement[]>("announcements", seedAnnouncements).filter((a) => a.id !== announcementId));
+    return;
+  }
+  const { error } = await supabase.from("announcements").delete().eq("id", announcementId);
+  if (error) throw new Error(error.message);
 }
 
 // ---------- Reports ----------
 
 // A buyer reports a shop or product.
 export async function addReport(report: Omit<Report, "id" | "status">) {
-  save("reports", [...load<Report[]>("reports", []), { ...report, id: id(), status: "open" as const }]);
+  if (isLocalMode) {
+    save("reports", [...load<Report[]>("reports", []), { ...report, id: id(), status: "open" as const }]);
+    return;
+  }
+  const r = report as any;
+  const targetObj = r.target ?? { type: r.targetType, id: r.targetId, name: r.targetName };
+  const { error } = await supabase.from("reports").insert({
+    id: id(),
+    reporter_id: r.reporterId ?? null,
+    target_type: targetObj?.type ?? r.targetType ?? "product",
+    target_id: targetObj?.id ?? r.targetId ?? "",
+    target_name: targetObj?.name ?? r.targetName ?? null,
+    reason: r.reason,
+    details: r.details ?? "",
+    status: "open",
+  });
+  if (error) throw new Error(error.message);
 }
+
 // All reports, for the admin's Reports page
 export async function getReports() {
-  return load<Report[]>("reports", []);
+  if (isLocalMode) return load<Report[]>("reports", []);
+  const { data, error } = await supabase.from("reports").select("*");
+  if (error) throw new Error(error.message);
+  return (data ?? []).map(mapReport);
 }
+
 // Admin marks a report as handled
 export async function resolveReport(reportId: string) {
-  save("reports", load<Report[]>("reports", []).map((r) => (r.id === reportId ? { ...r, status: "resolved" as const } : r)));
+  if (isLocalMode) {
+    save("reports", load<Report[]>("reports", []).map((r) => (r.id === reportId ? { ...r, status: "resolved" as const } : r)));
+    return;
+  }
+  const { error } = await supabase.from("reports").update({ status: "resolved" }).eq("id", reportId);
+  if (error) throw new Error(error.message);
 }
 
 // ---------- Account ----------
 
 // A user edits their own details. Returns the updated user (or null if the email is taken).
 export async function updateUser(userId: string, patch: Pick<User, "name" | "email" | "contactNumber" | "studentNumber" | "course">) {
-  const users = loadUsers();
-  if (users.some((u) => u.id !== userId && u.email === patch.email)) return null;
-  const next = users.map((u) => (u.id === userId ? { ...u, ...patch } : u));
-  save("users", next);
-  return next.find((u) => u.id === userId) ?? null;
+  if (isLocalMode) {
+    const users = loadUsers();
+    if (users.some((u) => u.id !== userId && u.email === patch.email)) return null;
+    const next = users.map((u) => (u.id === userId ? { ...u, ...patch } : u));
+    save("users", next);
+    return next.find((u) => u.id === userId) ?? null;
+  }
+
+  const { data, error } = await supabase
+    .from("users")
+    .update({
+      name: patch.name,
+      email: patch.email,
+      contact_number: patch.contactNumber,
+      student_number: patch.studentNumber ?? null,
+      course: patch.course ?? null,
+    })
+    .eq("id", userId)
+    .select("*")
+    .single();
+  if (error) throw new Error(error.message);
+  return data ? mapUser(data) : null;
 }
+
 // Read all accounts (starter users if nothing is saved yet)
 function loadUsers() {
   return load<User[]>("users", seedUsers);
