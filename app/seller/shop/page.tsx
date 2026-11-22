@@ -2,11 +2,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { ImagePlus, X } from "lucide-react";
 import { toast } from "sonner";
-import { getShopByOwner, saveShop } from "@/lib/api";
+import { getShopByOwner, removeShop, saveShop } from "@/lib/api";
+import { ConfirmButton } from "@/components/confirm-button";
 import { useAuth } from "@/lib/auth-context";
 import { fileToDataUrl } from "@/lib/image";
 import { normalizeFacebookUrl } from "@/lib/format";
@@ -22,7 +24,8 @@ const categories: Category[] = ["Food", "Clothing", "Crafts", "Accessories", "Sc
 
 // The seller's shop profile page (/seller/shop)
 export default function ShopProfilePage() {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
+  const router = useRouter();
   const [shop, setShop] = useState<Shop>();
   // The pickup point being typed, and an error message for each box
   const [newPoint, setNewPoint] = useState("");
@@ -67,8 +70,22 @@ export default function ShopProfilePage() {
     toast.success("Shop profile saved.");
   }
 
+  // Close the shop for good: the seller goes back to being a buyer
+  async function closeShop() {
+    if (!shop) return;
+    try {
+      await removeShop(shop.id);
+      await refreshUser();
+      toast.success("Your shop is closed. You can apply to sell again anytime.");
+      router.push("/");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't close your shop.");
+    }
+  }
+
   return (
-    <form onSubmit={submit} noValidate className="flex max-w-2xl flex-col gap-6">
+    <div className="flex max-w-2xl flex-col gap-10">
+    <form onSubmit={submit} noValidate className="flex flex-col gap-6">
       {/* Title + link to see the page the way buyers do */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h1 className="font-display text-3xl font-bold">{personal ? "Seller profile" : "Shop profile"}</h1>
@@ -175,5 +192,25 @@ export default function ShopProfilePage() {
       {/* Save everything */}
       <Button type="submit" size="lg" className="self-start">Save shop profile</Button>
     </form>
+
+    {/* Close the shop (asks first) */}
+    <section className="flex flex-col gap-3 rounded-2xl border border-destructive/30 p-5">
+      <h2 className="font-display text-lg font-bold">{personal ? "Stop selling" : "Close my shop"}</h2>
+      <p className="text-sm text-muted-foreground">
+        This deletes your {personal ? "seller page" : "shop"}, all your products and your finished orders, and turns your account back into a buyer account.
+        Finish or cancel any open orders first. You can apply to sell again later.
+      </p>
+      <ConfirmButton
+        title={personal ? "Stop selling?" : `Close ${shop.name}?`}
+        description="Your products and finished orders will be deleted. This can't be undone."
+        confirmLabel={personal ? "Stop selling" : "Close shop"}
+        onConfirm={closeShop}
+      >
+        <Button type="button" variant="outline" className="self-start border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive">
+          {personal ? "Stop selling" : "Close my shop"}
+        </Button>
+      </ConfirmButton>
+    </section>
+    </div>
   );
 }

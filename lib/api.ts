@@ -466,7 +466,8 @@ export async function setSellerStatus(userId: string, status: "approved" | "reje
   }
 }
 
-// The admin removes a whole shop: its finished orders, its products and the shop itself.
+// Removes a whole shop: its finished orders, its products and the shop itself.
+// Used by admins (any shop) and by sellers closing their own shop.
 // The owner goes back to being a buyer. Refused while the shop has unfinished orders.
 export async function removeShop(shopId: string) {
   const unfinished: OrderStatus[] = ["Pending", "Confirmed", "Ready for Pickup"];
@@ -483,6 +484,9 @@ export async function removeShop(shopId: string) {
     save("shops", shops.filter((s) => s.id !== shopId));
     const users = load<User[]>("users", seedUsers);
     save("users", users.map((u) => (u.id === shop.ownerId && u.role === "seller" ? { ...u, role: "buyer" as const, sellerStatus: "none" as const } : u)));
+    // If the seller closed their own shop, update their login too
+    const session = load<User | null>("session", null);
+    if (session?.id === shop.ownerId && session.role === "seller") save("session", { ...session, role: "buyer", sellerStatus: "none" });
     return;
   }
 
