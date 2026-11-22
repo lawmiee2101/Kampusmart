@@ -86,5 +86,6 @@ export type Report = {
   target: { type: "shop" | "product"; id: string };
   reason: string;
   status: "open" | "resolved";
+  resolvedAt?: string;  // when an admin resolved it; hidden from the dashboard 30 days later
 };
 
