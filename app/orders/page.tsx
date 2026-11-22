@@ -93,10 +93,10 @@ export default function OrdersPage() {
                     ))}
                   </ul>
                   {/* Pickup point, schedule and total */}
-                  <div className="flex flex-wrap justify-between gap-2 text-sm text-muted-foreground">
+                  <div className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-3">
                     <span className="flex items-center gap-1.5"><MapPin className="size-4" /> {o.pickupPoint}</span>
                     <span className="flex items-center gap-1.5"><CalendarClock className="size-4" /> {formatSchedule(o.schedule)}</span>
-                    <span className="font-semibold text-foreground">Total ₱{o.total.toLocaleString()}</span>
+                    <span className="font-semibold text-foreground tabular-nums justify-self-end">Total ₱{o.total.toLocaleString()}</span>
                   </div>
                   {/* Buyers can cancel until the seller confirms */}
                   {o.status === "Pending" && (
