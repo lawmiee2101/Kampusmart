@@ -7,6 +7,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { getAllProducts, getShops, setProductStatus } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import { ConfirmButton } from "@/components/confirm-button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import type { Product, Shop } from "@/lib/types";
@@ -74,7 +75,18 @@ export default function AdminListingsPage() {
               {/* Buttons depend on the status: Approve/Restore and Remove */}
               <div className="ml-20 flex gap-2 sm:ml-0">
                 {p.status !== "approved" && <Button size="sm" onClick={() => setStatus(p, "approved")}>{p.status === "removed" ? "Restore" : "Approve"}</Button>}
-                {p.status !== "removed" && <Button size="sm" variant="outline" onClick={() => setStatus(p, "removed")}>{p.status === "pending" ? "Reject" : "Remove"}</Button>}
+                {p.status !== "removed" && (
+                  <ConfirmButton
+                    title={`${p.status === "pending" ? "Reject" : "Remove"} ${p.name}?`}
+                    description={p.status === "pending"
+                      ? "It won't go live. You can still approve it later from the Removed filter."
+                      : "It's taken off the shop and the catalog. Orders already placed can still be finished, and you can cancel them in Orders if needed. You can restore it later."}
+                    confirmLabel={p.status === "pending" ? "Reject" : "Remove"}
+                    onConfirm={() => setStatus(p, "removed")}
+                  >
+                    <Button size="sm" variant="outline">{p.status === "pending" ? "Reject" : "Remove"}</Button>
+                  </ConfirmButton>
+                )}
               </div>
             </li>
           ))}
