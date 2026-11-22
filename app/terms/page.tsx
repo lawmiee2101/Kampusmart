@@ -41,6 +41,7 @@ export default function TermsPage() {
           <li>Buyers and sellers agree on the pickup point and schedule shown at checkout.</li>
           <li>Please show up for pickups. Repeated no-shows may lead to a suspended account.</li>
           <li>Refunds and exchanges are settled between the buyer and the seller.</li>
+          <li>Administrators may cancel orders for listings that break these rules. If you already paid, the seller must refund you.</li>
         </ul>
       </section>
       <section>
