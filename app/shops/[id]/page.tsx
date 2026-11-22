@@ -65,7 +65,8 @@ export default function ShopPage() {
               {/* Pickup points, phone number, item count */}
               <div className="flex flex-wrap gap-x-5 gap-y-1 pt-1 text-sm text-lagoon-foreground">
                 <span className="flex items-center gap-1.5"><MapPin className="size-4" /> {shop.pickupPoints.join(" · ")}</span>
-                <span className="flex items-center gap-1.5"><Phone className="size-4" /> {shop.contactNumber}</span>
+                {/* Only show the phone number if the seller added one */}
+                {shop.contactNumber && <span className="flex items-center gap-1.5"><Phone className="size-4" /> {shop.contactNumber}</span>}
                 <span className="flex items-center gap-1.5"><Package className="size-4" /> {products.length} items</span>
               </div>
               {/* Seller's Facebook page or profile, if they added one */}
@@ -93,7 +94,7 @@ export default function ShopPage() {
             <h2 className="font-display text-xl font-bold">Pay with GCash or Maya</h2>
             <p className="max-w-prose text-sm text-muted-foreground">
               Tap the code to see it full size. Scan it when you check out, then upload your payment screenshot. You can also pay in cash when you meet.
-              Questions? Text {shop.contactNumber}.
+              {shop.contactNumber && <> Questions? Text {shop.contactNumber}.</>}
             </p>
             {/* Report this shop to the admin */}
             <ReportButton type="shop" id={shop.id} name={shop.name} className="self-start px-0 text-muted-foreground" />

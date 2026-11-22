@@ -1,4 +1,4 @@
--- KampusMart: let admins remove a whole shop
+-- KampusMart: remove a whole shop (an admin, or the seller closing their own shop)
 -- Run once in Supabase > SQL Editor (after rls-fixes.sql).
 --
 -- What it does, all at once (if any step fails, nothing changes):
@@ -15,13 +15,14 @@ as $$
 declare
   v_owner text;
 begin
-  if not public.km_is_admin() then
-    raise exception 'Only admins can remove shops';
-  end if;
-
   select owner_id into v_owner from public.shops where id = p_shop_id;
   if not found then
     raise exception 'Shop not found';
+  end if;
+
+  -- Admins can remove any shop; sellers can only close their own
+  if not (public.km_is_admin() or v_owner = public.km_my_user_id()) then
+    raise exception 'You can only close your own shop';
   end if;
 
   if exists (
