@@ -7,6 +7,7 @@ import { Minus, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { getProductsForShop, getShopByOwner, removeProduct, saveProduct } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { SuspendedAlert } from "@/components/suspended-alert";
 import { ProductForm } from "@/components/product-form";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -20,6 +21,8 @@ const statusLabel = { approved: "Live", pending: "Waiting for review", removed: 
 // The seller's products page (/seller/products)
 export default function SellerProductsPage() {
   const { user } = useAuth();
+  // Suspended sellers can see their products but can't add or edit them
+  const suspended = !!user?.suspended;
   const [shop, setShop] = useState<Shop>();
   const [products, setProducts] = useState<Product[]>([]);
   // Which product the form is open for: a product (edit), "new" (add) or null (closed)
@@ -60,14 +63,15 @@ export default function SellerProductsPage() {
           <p className="text-muted-foreground">{products.length} product{products.length === 1 ? "" : "s"} in {shop.name}</p>
         </div>
         {/* Opens the empty form */}
-        <Button onClick={() => setEditing("new")}><Plus data-icon="inline-start" /> Add product</Button>
+        <Button onClick={() => setEditing("new")} disabled={suspended}><Plus data-icon="inline-start" /> Add product</Button>
       </div>
+      <SuspendedAlert blocked="add or edit products" />
 
       {/* No products yet: message. Otherwise: one row per product */}
       {products.length === 0 ? (
         <Empty className="border border-dashed">
           <EmptyHeader><EmptyTitle>No products yet</EmptyTitle><EmptyDescription>Add your first product to start selling.</EmptyDescription></EmptyHeader>
-          <EmptyContent><Button onClick={() => setEditing("new")}>Add product</Button></EmptyContent>
+          <EmptyContent><Button onClick={() => setEditing("new")} disabled={suspended}>Add product</Button></EmptyContent>
         </Empty>
       ) : (
         <ul className="flex flex-col divide-y rounded-2xl border bg-card">
@@ -89,14 +93,14 @@ export default function SellerProductsPage() {
               <div className="ml-20 flex items-center gap-2 sm:ml-0">
                 {/* Stock stepper */}
                 <div className="flex items-center rounded-lg border" aria-label={`Stock for ${p.name}`}>
-                  <Button size="icon" variant="ghost" aria-label="One less in stock" disabled={p.stock === 0} onClick={() => changeStock(p, -1)}><Minus /></Button>
+                  <Button size="icon" variant="ghost" aria-label="One less in stock" disabled={p.stock === 0 || suspended} onClick={() => changeStock(p, -1)}><Minus /></Button>
                   <span className="w-10 text-center tabular-nums">{p.stock}</span>
-                  <Button size="icon" variant="ghost" aria-label="One more in stock" onClick={() => changeStock(p, 1)}><Plus /></Button>
+                  <Button size="icon" variant="ghost" aria-label="One more in stock" disabled={suspended} onClick={() => changeStock(p, 1)}><Plus /></Button>
                 </div>
                 {/* Edit and remove buttons */}
-                <Button size="icon" variant="ghost" aria-label={`Edit ${p.name}`} onClick={() => setEditing(p)}><Pencil /></Button>
+                <Button size="icon" variant="ghost" aria-label={`Edit ${p.name}`} onClick={() => setEditing(p)} disabled={suspended}><Pencil /></Button>
                 <ConfirmButton title={`Remove "${p.name}"?`} description="Buyers won't see it anymore. Past orders keep their details." confirmLabel="Remove" onConfirm={() => remove(p)}>
-                  <Button size="icon" variant="ghost" aria-label={`Remove ${p.name}`}><Trash2 /></Button>
+                  <Button size="icon" variant="ghost" aria-label={`Remove ${p.name}`} disabled={suspended}><Trash2 /></Button>
                 </ConfirmButton>
               </div>
             </li>

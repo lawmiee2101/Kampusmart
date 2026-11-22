@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { getProduct, getShops, placeOrders } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { SuspendedAlert } from "@/components/suspended-alert";
 import { useCart } from "@/lib/cart-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -76,6 +77,7 @@ export default function CheckoutPage() {
       toast("Log in first to place your order.");
       return router.push("/login");
     }
+    if (user.suspended) return toast.error("Your account is suspended, so you can't place orders right now.");
     // Check every field and collect the error messages
     const next: Record<string, string> = {};
     if (!pickupPoint.trim()) next.pickup = "Choose where you'll meet the seller.";
@@ -112,6 +114,7 @@ export default function CheckoutPage() {
     <form onSubmit={handlePlaceOrder} noValidate className="grid gap-8 lg:grid-cols-[1fr_20rem] lg:items-start">
       <div className="flex flex-col gap-6">
         <h1 className="font-display text-3xl font-bold md:text-4xl">Checkout</h1>
+        <SuspendedAlert blocked="place orders" />
         {/* Reminder for visitors who aren't logged in */}
         {ready && !user && (
           <p className="rounded-xl bg-accent/20 p-4 text-sm">
@@ -210,7 +213,7 @@ export default function CheckoutPage() {
             <span className="font-display text-2xl font-bold tabular-nums">₱{total.toLocaleString()}</span>
           </div>
           {/* Submits the form (disabled while placing, so it can't be clicked twice) */}
-          <Button type="submit" size="lg" disabled={placing}>{placing ? "Placing order..." : "Place order"}</Button>
+          <Button type="submit" size="lg" disabled={placing || !!user?.suspended}>{placing ? "Placing order..." : "Place order"}</Button>
         </CardContent>
       </Card>
     </form>

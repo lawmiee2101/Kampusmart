@@ -15,6 +15,7 @@ export type User = {
   role: Role;
   sellerStatus?: "none" | "pending" | "approved" | "rejected";
   studentIdPhoto?: string;   // uploaded student ID, checked by the admin
+  suspended?: boolean;       // set by an admin: can browse, but can't list products, order or apply to sell
 };
 
 // The six product categories shown in the catalog.

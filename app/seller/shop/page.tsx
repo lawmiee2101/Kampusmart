@@ -206,7 +206,7 @@ export default function ShopProfilePage() {
         confirmLabel={personal ? "Stop selling" : "Close shop"}
         onConfirm={closeShop}
       >
-        <Button type="button" variant="outline" className="self-start border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive">
+        <Button type="button" variant="destructive" size="lg" className="self-start">
           {personal ? "Stop selling" : "Close my shop"}
         </Button>
       </ConfirmButton>
