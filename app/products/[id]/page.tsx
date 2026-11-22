@@ -5,12 +5,13 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Heart, MapPin, Minus, Plus, ShoppingCart, Store } from "lucide-react";
+import { ArrowLeft, Heart, MapPin, Minus, Pencil, Plus, ShoppingCart, Store } from "lucide-react";
 import { toast } from "sonner";
 import { getProduct, getProducts, getShop } from "@/lib/api";
 import { useCart } from "@/lib/cart-context";
 import { useWishlist } from "@/lib/wishlist";
 import { useRequireLogin } from "@/lib/require-login";
+import { useAuth } from "@/lib/auth-context";
 import { ProductCard } from "@/components/product-card";
 import { ReportButton } from "@/components/report-button";
 import { Button } from "@/components/ui/button";
@@ -29,6 +30,7 @@ export default function ProductPage() {
   const { add } = useCart();
   const { has, toggle } = useWishlist();
   const requireLogin = useRequireLogin();
+  const { user } = useAuth();
 
   const [product, setProduct] = useState<Product | null | undefined>(undefined); // undefined = still loading
   // shop = who sells it, more = other items from that shop, photo = which photo is showing, variant/qty = what the buyer picked
@@ -77,6 +79,8 @@ export default function ProductPage() {
   // Handy values for the buttons below
   const soldOut = product.stock === 0;
   const saved = has(product.id);
+  // Sellers can't buy from their own shop, so they get a "manage it" button instead
+  const isOwn = !!user && shop?.ownerId === user.id;
 
   // Add to cart (asks to log in first), then show a toast with a "View cart" shortcut
   function addToCart() {
@@ -142,7 +146,16 @@ export default function ProductPage() {
               </div>
             )}
 
-            {/* Quantity + buttons */}
+            {/* The seller's own product: no buying, just a shortcut to manage it */}
+            {isOwn ? (
+              <div className="flex flex-col gap-3 rounded-2xl border bg-muted/40 p-4">
+                <p className="text-sm text-muted-foreground">This is your product. Buyers see an Add to cart button here.</p>
+                <Button asChild size="lg" variant="outline" className="self-start">
+                  <Link href="/seller/products"><Pencil data-icon="inline-start" /> Manage in My shop</Link>
+                </Button>
+              </div>
+            ) : (
+            /* Quantity + buttons */
             <div className="flex flex-wrap items-center gap-3">
               {/* Quantity stepper (can't go below 1 or above the stock) */}
               <div className="flex items-center rounded-lg border">
@@ -160,6 +173,7 @@ export default function ProductPage() {
                 <Heart key={String(saved)} className={cn("pop", saved && "fill-primary text-primary")} />
               </Button>
             </div>
+            )}
 
             {/* The shop */}
             {shop && (

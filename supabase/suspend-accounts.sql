@@ -31,7 +31,8 @@ drop policy if exists "Suspended users can't order" on public.orders;
 create policy "Suspended users can't order" on public.orders
   as restrictive for insert with check (not public.km_is_suspended());
 
--- 4) Checkout also takes stock through km_take_stock, so check there too
+-- 4) Checkout also takes stock through km_take_stock, so check there too.
+--    It also stops sellers from ordering from their own shop.
 create or replace function public.km_take_stock(p_product_id text, p_qty int)
 returns boolean
 language plpgsql security definer set search_path = public
@@ -42,6 +43,12 @@ begin
   end if;
   if public.km_is_suspended() then
     raise exception 'Your account is suspended, so you can''t place orders right now.';
+  end if;
+  if exists (
+    select 1 from public.products p join public.shops s on s.id = p.shop_id
+     where p.id = p_product_id and s.owner_id = public.km_my_user_id()
+  ) then
+    raise exception 'You can''t order from your own shop.';
   end if;
   if p_qty is null or p_qty <= 0 then
     raise exception 'Quantity must be at least 1';

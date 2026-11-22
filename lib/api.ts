@@ -250,11 +250,13 @@ export async function placeOrders(buyerId: string, cart: CartItem[], details: Pi
     const products = loadProducts();
     const orders = load<Order[]>("orders", []);
     const byShop = new Map<string, Order["items"]>(); // shopId -> items
+    const myShopIds = loadShops().filter((s) => s.ownerId === buyerId).map((s) => s.id);
 
     // Check stock and group items by shop
     for (const item of cart) {
       const p = products.find((x) => x.id === item.productId);
       if (!p || p.stock < item.quantity) throw new Error(`Not enough stock for ${p?.name ?? "an item"}`);
+      if (myShopIds.includes(p.shopId)) throw new Error("You can't order from your own shop.");
       p.stock -= item.quantity;
       const items = byShop.get(p.shopId) ?? [];
       items.push({ productId: p.id, name: p.name, price: p.price, quantity: item.quantity, variant: item.variant });
