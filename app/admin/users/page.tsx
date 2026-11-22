@@ -3,8 +3,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Search } from "lucide-react";
-import { getShops, getUsers, getAllProducts } from "@/lib/api";
+import { Search, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { getShops, getUsers, getAllProducts, removeShop } from "@/lib/api";
+import { Button } from "@/components/ui/button";
+import { ConfirmButton } from "@/components/confirm-button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -25,6 +28,18 @@ export default function AdminUsersPage() {
     getShops().then(setShops);
     getAllProducts().then(setProducts);
   }, []);
+
+  // Remove a shop, then reload the lists (the owner's role changes too)
+  async function remove(shop: Shop) {
+    try {
+      await removeShop(shop.id);
+      toast.success(`${shop.name} was removed.`);
+      const [u, s2, p] = await Promise.all([getUsers(), getShops(), getAllProducts()]);
+      setUsers(u); setShops(s2); setProducts(p);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't remove the shop.");
+    }
+  }
 
   // true if any of the given fields contains the search text
   const match = (...fields: (string | undefined)[]) => fields.some((f) => f?.toLowerCase().includes(q.toLowerCase()));
@@ -90,8 +105,9 @@ export default function AdminUsersPage() {
         <TabsContent value="shops">
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {shownShops.map((s) => (
-              <li key={s.id}>
-                <Link href={`/shops/${s.id}`} className="flex items-center gap-3 rounded-2xl border bg-card p-4 transition hover:border-primary/40">
+              <li key={s.id} className="flex items-center gap-2 rounded-2xl border bg-card p-4 transition hover:border-primary/40">
+                {/* Click the shop to open its page */}
+                <Link href={`/shops/${s.id}`} className="flex min-w-0 flex-1 items-center gap-3">
                   <Avatar className="size-11"><AvatarImage src={s.logo} alt="" /><AvatarFallback>{s.name.slice(0, 2)}</AvatarFallback></Avatar>
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate font-medium">{s.name}</span>
@@ -100,6 +116,17 @@ export default function AdminUsersPage() {
                     </span>
                   </span>
                 </Link>
+                {/* Remove the whole shop (asks first) */}
+                <ConfirmButton
+                  title={`Remove ${s.name}?`}
+                  description="This deletes the shop, all its products and its finished orders, and turns the owner back into a buyer. It can't be undone. Shops with unfinished orders can't be removed."
+                  confirmLabel="Remove shop"
+                  onConfirm={() => remove(s)}
+                >
+                  <Button size="icon" variant="ghost" aria-label={`Remove ${s.name}`} className="shrink-0 text-muted-foreground hover:text-destructive">
+                    <Trash2 />
+                  </Button>
+                </ConfirmButton>
               </li>
             ))}
           </ul>

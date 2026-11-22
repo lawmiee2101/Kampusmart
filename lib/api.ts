@@ -466,6 +466,31 @@ export async function setSellerStatus(userId: string, status: "approved" | "reje
   }
 }
 
+// The admin removes a whole shop: its finished orders, its products and the shop itself.
+// The owner goes back to being a buyer. Refused while the shop has unfinished orders.
+export async function removeShop(shopId: string) {
+  const unfinished: OrderStatus[] = ["Pending", "Confirmed", "Ready for Pickup"];
+  if (isLocalMode) {
+    const shops = load<Shop[]>("shops", seedShops);
+    const shop = shops.find((s) => s.id === shopId);
+    if (!shop) throw new Error("Shop not found");
+    const orders = load<Order[]>("orders", []);
+    if (orders.some((o) => o.shopId === shopId && unfinished.includes(o.status))) {
+      throw new Error("This shop still has unfinished orders. Complete or cancel them first.");
+    }
+    save("orders", orders.filter((o) => o.shopId !== shopId));
+    save("products", loadProducts().filter((p) => p.shopId !== shopId));
+    save("shops", shops.filter((s) => s.id !== shopId));
+    const users = load<User[]>("users", seedUsers);
+    save("users", users.map((u) => (u.id === shop.ownerId && u.role === "seller" ? { ...u, role: "buyer" as const, sellerStatus: "none" as const } : u)));
+    return;
+  }
+
+  // Done by a database function so every step happens together (see supabase/remove-shop.sql)
+  const { error } = await supabase.rpc("km_remove_shop", { p_shop_id: shopId });
+  if (error) throw new Error(error.message);
+}
+
 // The admin approves or removes a product listing.
 // Only "approved" products appear in the catalog.
 export async function setProductStatus(productId: string, status: Product["status"]) {
