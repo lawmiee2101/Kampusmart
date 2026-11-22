@@ -58,6 +58,7 @@ function mapUser(row: any): User {
     studentNumber: row.student_number ?? undefined,
     course: row.course ?? undefined,
     studentIdPhoto: row.student_id_photo ?? undefined,
+    suspended: row.suspended ?? false,
   };
 }
 
@@ -373,6 +374,18 @@ export async function getUsers() {
   const { data, error } = await supabase.from("users").select("*");
   if (error) throw new Error(error.message);
   return (data ?? []).map(mapUser);
+}
+
+// The admin suspends an account (or lifts the suspension).
+// Suspended people can still log in and browse, but can't add or edit listings,
+// place orders, or apply to sell. The database enforces this too (see supabase/suspend-accounts.sql).
+export async function setUserSuspended(userId: string, suspended: boolean) {
+  if (isLocalMode) {
+    save("users", loadUsers().map((u) => (u.id === userId ? { ...u, suspended } : u)));
+    return;
+  }
+  const { error } = await supabase.from("users").update({ suspended }).eq("id", userId);
+  if (error) throw new Error(error.message);
 }
 
 // ---------- Announcements ----------
