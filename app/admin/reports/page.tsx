@@ -7,8 +7,18 @@ import { toast } from "sonner";
 import { getAllProducts, getReports, getShops, getUsers, resolveReport, setProductStatus } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { ConfirmButton } from "@/components/confirm-button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import type { Product, Report, Shop, User } from "@/lib/types";
+
+// Resolved reports drop off this page after this many days (they stay in the database)
+const KEEP_RESOLVED_DAYS = 30;
+
+// true if a resolved report is older than KEEP_RESOLVED_DAYS
+function isExpired(r: Report) {
+  if (r.status !== "resolved" || !r.resolvedAt) return false;
+  return Date.now() - new Date(r.resolvedAt).getTime() > KEEP_RESOLVED_DAYS * 24 * 60 * 60 * 1000;
+}
 
 // The admin's reports page (/admin/reports)
 export default function AdminReportsPage() {
@@ -20,7 +30,7 @@ export default function AdminReportsPage() {
   // Load the reports (newest first) and the names they point to
   function refresh() {
     // Newest first, and open reports above resolved ones
-    getReports().then((list) => setReports([...list].reverse().sort((a, b) => Number(a.status === "resolved") - Number(b.status === "resolved"))));
+    getReports().then((list) => setReports([...list].filter((r) => !isExpired(r)).reverse().sort((a, b) => Number(a.status === "resolved") - Number(b.status === "resolved"))));
     getAllProducts().then(setProducts);
     getShops().then(setShops);
     getUsers().then(setUsers);
@@ -42,7 +52,10 @@ export default function AdminReportsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="font-display text-3xl font-bold">Reports</h1>
+      <div className="flex flex-col gap-1">
+        <h1 className="font-display text-3xl font-bold">Reports</h1>
+        <p className="text-sm text-muted-foreground">Resolved reports disappear from here after {KEEP_RESOLVED_DAYS} days.</p>
+      </div>
       {/* No reports: message. Otherwise: one row per report */}
       {reports.length === 0 ? (
         <Empty className="border border-dashed">
@@ -65,7 +78,16 @@ export default function AdminReportsPage() {
               {/* Action buttons, only for reports that are still open */}
               {r.status === "open" && (
                 <div className="flex gap-2">
-                  {r.target.type === "product" && <Button size="sm" variant="outline" onClick={() => resolve(r, true)}>Remove product</Button>}
+                  {r.target.type === "product" && (
+                    <ConfirmButton
+                      title={`Remove ${targetName(r) ?? "this product"}?`}
+                      description="It's taken off the shop and the catalog, and this report is marked resolved. The seller can't put it back."
+                      confirmLabel="Remove product"
+                      onConfirm={() => resolve(r, true)}
+                    >
+                      <Button size="sm" variant="outline">Remove product</Button>
+                    </ConfirmButton>
+                  )}
                   <Button size="sm" onClick={() => resolve(r)}>Mark resolved</Button>
                 </div>
               )}

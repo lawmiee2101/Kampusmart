@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { getOrdersForShop, getShopByOwner, getUsers, updateOrderStatus } from "@/lib/api";
+import { getOrdersForShop, getProductsForShop, getShopByOwner, getUsers, updateOrderStatus } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { formatSchedule } from "@/lib/format";
 import { save } from "@/lib/storage";
@@ -11,6 +11,7 @@ import { OrderStatusBadge } from "@/components/order-status-badge";
 import { ProofDialog } from "@/components/proof-dialog";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/confirm-button";
+import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import type { Order, OrderStatus, User } from "@/lib/types";
@@ -29,6 +30,7 @@ export default function SellerOrdersPage() {
   const { user } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
   const [buyers, setBuyers] = useState<User[]>([]);
+  const [removedIds, setRemovedIds] = useState<string[]>([]); // this shop's products an admin took down
 
   // Load this shop's orders (newest first) and the buyers' names
   function refresh() {
@@ -37,11 +39,17 @@ export default function SellerOrdersPage() {
       if (!shop) return;
       const list = (await getOrdersForShop(shop.id)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       setOrders(list);
+      getProductsForShop(shop.id).then((ps) => setRemovedIds(ps.filter((p) => p.status === "removed").map((p) => p.id)));
       save(`seen-order-ids:${shop.id}`, list.map((o) => o.id)); // clears the "new order" alert on the overview
     });
     getUsers().then(setBuyers);
   }
   useEffect(refresh, [user]);
+
+  // Unfinished order with an item an admin removed: show a tag so the seller knows
+  const removedTag = (o: Order) =>
+    (o.status === "Pending" || o.status === "Confirmed" || o.status === "Ready for Pickup") &&
+    o.items.some((i) => removedIds.includes(i.productId)) && <div className="pt-1"><Badge variant="destructive">Listing removed</Badge></div>;
 
   // Move an order to its next status, then reload
   async function move(order: Order, to: OrderStatus) {
@@ -52,11 +60,12 @@ export default function SellerOrdersPage() {
 
   // The buttons for one order (Accept / Mark as ready / Complete, and Decline before it's ready).
   // Used in both the phone cards and the desktop table.
-  const actions = (o: Order) => (
-    <div className="flex flex-wrap gap-2">
+  // (in the table the buttons stay on one line; on phone cards they can wrap)
+  const actions = (o: Order, wrap = true) => (
+    <div className={wrap ? "flex flex-wrap gap-2" : "flex gap-2"}>
       {nextStep[o.status] && <Button size="sm" onClick={() => move(o, nextStep[o.status]!.to)}>{nextStep[o.status]!.label}</Button>}
       {(o.status === "Pending" || o.status === "Confirmed") && (
-        <ConfirmButton title={`Decline order #${o.id}?`} description="The buyer will see it as cancelled, and the items go back into stock." confirmLabel="Decline order" onConfirm={() => move(o, "Cancelled")}>
+        <ConfirmButton title={`Decline order #${o.id}?`} description={o.paymentMethod === "cash" ? "The buyer will see it as cancelled, and the items go back into stock." : `The buyer will see it as cancelled, and the items go back into stock. If they already paid by ${o.paymentMethod === "gcash" ? "GCash" : "Maya"}, send the ₱${o.total.toLocaleString()} back to them.`} confirmLabel="Decline order" onConfirm={() => move(o, "Cancelled")}>
           <Button size="sm" variant="outline">Decline</Button>
         </ConfirmButton>
       )}
@@ -82,6 +91,7 @@ export default function SellerOrdersPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-medium">#{o.id} <span className="font-normal text-muted-foreground">· ₱{o.total.toLocaleString()}</span></p>
+                    {removedTag(o)}
                     <p className="text-sm">{buyer?.name ?? "Buyer"} <span className="text-muted-foreground">· {buyer?.contactNumber}</span></p>
                   </div>
                   <OrderStatusBadge status={o.status} />
@@ -122,7 +132,7 @@ export default function SellerOrdersPage() {
                 return (
                   <TableRow key={o.id} className="align-top">
                     {/* Order number + total, buyer + phone number */}
-                    <TableCell className="font-medium">#{o.id}<div className="text-xs text-muted-foreground">₱{o.total.toLocaleString()}</div></TableCell>
+                    <TableCell className="font-medium">#{o.id}<div className="text-xs text-muted-foreground">₱{o.total.toLocaleString()}</div>{removedTag(o)}</TableCell>
                     <TableCell>{buyer?.name ?? "Buyer"}<div className="text-xs text-muted-foreground">{buyer?.contactNumber}</div></TableCell>
                     <TableCell className="whitespace-normal">
                       {/* What they ordered, plus the buyer's note */}
@@ -133,7 +143,7 @@ export default function SellerOrdersPage() {
                     <TableCell className="whitespace-normal">{o.pickupPoint}<div className="text-xs text-muted-foreground">{formatSchedule(o.schedule)}</div></TableCell>
                     <TableCell>{paymentLabel[o.paymentMethod]}{o.proofOfPayment && <div><ProofDialog src={o.proofOfPayment} orderId={o.id} /></div>}</TableCell>
                     <TableCell><OrderStatusBadge status={o.status} /></TableCell>
-                    <TableCell>{actions(o)}</TableCell>
+                    <TableCell>{actions(o, false)}</TableCell>
                   </TableRow>
                 );
               })}

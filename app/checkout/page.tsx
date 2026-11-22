@@ -8,6 +8,9 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { getProduct, getShops, placeOrders } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { SuspendedAlert } from "@/components/suspended-alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Store } from "lucide-react";
 import { useCart } from "@/lib/cart-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,12 +22,18 @@ import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/ui/em
 import { QrZoom } from "@/components/qr-zoom";
 import type { Product, Shop } from "@/lib/types";
 
-// "2026-11-16T14:05" for the current minute, used as the earliest allowed schedule
-function nowForInput() {
-  const d = new Date();
-  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-  return d.toISOString().slice(0, 16);
+// Meet-ups must be at least 1 hour from now (so the seller has time to see the order and prepare)
+// and at most 30 days ahead
+const MIN_HOURS_AHEAD = 1;
+const MAX_DAYS_AHEAD = 30;
+
+// A date in the "2026-11-16T14:05" format the date-and-time picker uses, in local time
+function toInput(d: Date) {
+  const local = new Date(d.getTime() - d.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
 }
+const earliest = () => new Date(Date.now() + MIN_HOURS_AHEAD * 60 * 60_000);
+const latest = () => new Date(Date.now() + MAX_DAYS_AHEAD * 24 * 60 * 60_000);
 
 // The checkout page (/checkout)
 export default function CheckoutPage() {
@@ -57,6 +66,8 @@ export default function CheckoutPage() {
     .filter((l): l is { item: typeof l.item; product: Product } => !!l.product);
   // The shops in this cart, their suggested pickup points (no duplicates), and the total
   const cartShops = shops.filter((s) => lines.some((l) => l.product.shopId === s.id));
+  // Products in the cart that the user sells themselves (sellers can't order from their own shop)
+  const ownItems = lines.filter((l) => shops.find((s) => s.id === l.product.shopId)?.ownerId === user?.id);
   const pickupSuggestions = [...new Set(cartShops.flatMap((s) => s.pickupPoints))];
   const total = lines.reduce((sum, l) => sum + l.product.price * l.item.quantity, 0);
 
@@ -76,11 +87,14 @@ export default function CheckoutPage() {
       toast("Log in first to place your order.");
       return router.push("/login");
     }
+    if (user.suspended) return toast.error("Your account is suspended, so you can't place orders right now.");
+    if (ownItems.length) return toast.error("You can't order from your own shop. Remove your own products from the cart first.");
     // Check every field and collect the error messages
     const next: Record<string, string> = {};
     if (!pickupPoint.trim()) next.pickup = "Choose where you'll meet the seller.";
     if (!schedule) next.schedule = "Choose a date and time.";
-    else if (new Date(schedule) < new Date()) next.schedule = "Pick a time in the future.";
+    else if (new Date(schedule) < earliest()) next.schedule = `Pick a time at least ${MIN_HOURS_AHEAD} hour from now, so the seller has time to prepare.`;
+    else if (new Date(schedule) > latest()) next.schedule = `Pick a time within the next ${MAX_DAYS_AHEAD} days.`;
     if (payment !== "cash" && !proof) next.proof = "Upload your payment screenshot.";
     setErrors(next);
     if (Object.keys(next).length) return;
@@ -112,6 +126,17 @@ export default function CheckoutPage() {
     <form onSubmit={handlePlaceOrder} noValidate className="grid gap-8 lg:grid-cols-[1fr_20rem] lg:items-start">
       <div className="flex flex-col gap-6">
         <h1 className="font-display text-3xl font-bold md:text-4xl">Checkout</h1>
+        <SuspendedAlert blocked="place orders" />
+        {/* Their own products are in the cart (e.g. added before they became a seller) */}
+        {ownItems.length > 0 && (
+          <Alert variant="destructive">
+            <Store />
+            <AlertTitle>You can&apos;t order from your own shop</AlertTitle>
+            <AlertDescription>
+              <p>Remove {ownItems.map((l) => l.product.name).join(", ")} from your <Link href="/cart" className="underline underline-offset-2">cart</Link> to place this order.</p>
+            </AlertDescription>
+          </Alert>
+        )}
         {/* Reminder for visitors who aren't logged in */}
         {ready && !user && (
           <p className="rounded-xl bg-accent/20 p-4 text-sm">
@@ -142,9 +167,9 @@ export default function CheckoutPage() {
           {/* When to meet */}
           <Field data-invalid={!!errors.schedule || undefined}>
             <FieldLabel htmlFor="schedule">Preferred schedule</FieldLabel>
-            <Input id="schedule" type="datetime-local" className="h-11" min={nowForInput()} value={schedule}
+            <Input id="schedule" type="datetime-local" className="h-11" min={toInput(earliest())} max={toInput(latest())} value={schedule}
               aria-invalid={!!errors.schedule || undefined} onChange={(e) => { setSchedule(e.target.value); setErrors({ ...errors, schedule: "" }); }} />
-            {errors.schedule && <FieldError>{errors.schedule}</FieldError>}
+            {errors.schedule ? <FieldError>{errors.schedule}</FieldError> : <FieldDescription>At least 1 hour from now, so the seller has time to prepare.</FieldDescription>}
           </Field>
 
           {/* How to pay */}
@@ -210,7 +235,7 @@ export default function CheckoutPage() {
             <span className="font-display text-2xl font-bold tabular-nums">₱{total.toLocaleString()}</span>
           </div>
           {/* Submits the form (disabled while placing, so it can't be clicked twice) */}
-          <Button type="submit" size="lg" disabled={placing}>{placing ? "Placing order..." : "Place order"}</Button>
+          <Button type="submit" size="lg" disabled={placing || !!user?.suspended || ownItems.length > 0}>{placing ? "Placing order..." : "Place order"}</Button>
         </CardContent>
       </Card>
     </form>

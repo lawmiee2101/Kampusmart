@@ -152,6 +152,27 @@ export default function HomePage() {
         )}
       </section>
 
+      {/* Announcements from the admin */}
+      {announcements.length > 0 && (
+        <section className="reveal flex flex-col gap-3 rounded-2xl bg-accent/15 p-6 md:p-8">
+          <h2 className="flex items-center gap-2 font-display text-2xl font-bold">
+            <Megaphone className="text-primary" /> Announcements
+          </h2>
+          {/* One row per announcement: date on the left, title and text on the right */}
+          {announcements.map((a) => (
+            <article key={a.id} className="grid gap-1 border-t border-accent/40 pt-3 first-of-type:border-0 first-of-type:pt-0 sm:grid-cols-[7rem_1fr] sm:gap-4">
+              <time dateTime={a.createdAt} className="text-sm font-medium text-primary tabular-nums">
+                {new Date(a.createdAt).toLocaleDateString("en-PH", { month: "short", day: "numeric" })}
+              </time>
+              <div>
+                <p className="font-semibold">{a.title}</p>
+                <p className="text-sm text-muted-foreground">{a.body}</p>
+              </div>
+            </article>
+          ))}
+        </section>
+      )}
+
       {/* How it works: three steps on one line. Each step gets the same marker,
           and the line between markers shows the order (on phones it runs top to bottom). */}
       <section className="reveal flex flex-col gap-8">
@@ -198,27 +219,6 @@ export default function HomePage() {
         </div>
       </section>
       </div>
-
-      {/* Announcements from the admin */}
-      {announcements.length > 0 && (
-        <section className="reveal flex flex-col gap-3 rounded-2xl bg-accent/15 p-6 md:p-8">
-          <h2 className="flex items-center gap-2 font-display text-2xl font-bold">
-            <Megaphone className="text-primary" /> Announcements
-          </h2>
-          {/* One row per announcement: date on the left, title and text on the right */}
-          {announcements.map((a) => (
-            <article key={a.id} className="grid gap-1 border-t border-accent/40 pt-3 first-of-type:border-0 first-of-type:pt-0 sm:grid-cols-[7rem_1fr] sm:gap-4">
-              <time dateTime={a.createdAt} className="text-sm font-medium text-primary tabular-nums">
-                {new Date(a.createdAt).toLocaleDateString("en-PH", { month: "short", day: "numeric" })}
-              </time>
-              <div>
-                <p className="font-semibold">{a.title}</p>
-                <p className="text-sm text-muted-foreground">{a.body}</p>
-              </div>
-            </article>
-          ))}
-        </section>
-      )}
 
       {/* Category shortcuts: one row you can scroll sideways on phones */}
       <section className="reveal flex flex-col gap-4">
