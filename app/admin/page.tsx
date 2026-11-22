@@ -139,7 +139,7 @@ export default function AdminOverviewPage() {
           {orders.length === 0 ? <p className="text-muted-foreground">No orders yet.</p> : orders.slice(0, 5).map((o) => (
             <div key={o.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm first:pt-0">
               <span><span className="font-medium">#{o.id}</span> · {shops.find((s) => s.id === o.shopId)?.name} · {users.find((u) => u.id === o.buyerId)?.name}</span>
-              <span className="flex items-center gap-3"><span className="tabular-nums">₱{o.total.toLocaleString()}</span><OrderStatusBadge status={o.status} /></span>
+              <span className="flex w-full items-center justify-between gap-3 sm:w-auto"><span className="tabular-nums sm:min-w-20 sm:text-right">₱{o.total.toLocaleString()}</span><OrderStatusBadge status={o.status} /></span>
             </div>
           ))}
         </CardContent>
