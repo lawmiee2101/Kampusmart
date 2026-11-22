@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { getAllProducts, getReports, getShops, getUsers, resolveReport, setProductStatus } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { ConfirmButton } from "@/components/confirm-button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import type { Product, Report, Shop, User } from "@/lib/types";
 
@@ -77,7 +78,16 @@ export default function AdminReportsPage() {
               {/* Action buttons, only for reports that are still open */}
               {r.status === "open" && (
                 <div className="flex gap-2">
-                  {r.target.type === "product" && <Button size="sm" variant="outline" onClick={() => resolve(r, true)}>Remove product</Button>}
+                  {r.target.type === "product" && (
+                    <ConfirmButton
+                      title={`Remove ${targetName(r) ?? "this product"}?`}
+                      description="It's taken off the shop and the catalog, and this report is marked resolved. The seller can't put it back."
+                      confirmLabel="Remove product"
+                      onConfirm={() => resolve(r, true)}
+                    >
+                      <Button size="sm" variant="outline">Remove product</Button>
+                    </ConfirmButton>
+                  )}
                   <Button size="sm" onClick={() => resolve(r)}>Mark resolved</Button>
                 </div>
               )}
