@@ -15,6 +15,7 @@ export type User = {
   role: Role;
   sellerStatus?: "none" | "pending" | "approved" | "rejected";
   studentIdPhoto?: string;   // uploaded student ID, checked by the admin
+  suspended?: boolean;       // set by an admin: can browse, but can't list products, order or apply to sell
 };
 
 // The six product categories shown in the catalog.
@@ -85,5 +86,6 @@ export type Report = {
   target: { type: "shop" | "product"; id: string };
   reason: string;
   status: "open" | "resolved";
+  resolvedAt?: string;  // when an admin resolved it; hidden from the dashboard 30 days later
 };
 

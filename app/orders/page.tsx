@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CalendarClock, MapPin, Package } from "lucide-react";
+import { CalendarClock, MapPin, Package, Wallet } from "lucide-react";
 import { getOrdersForBuyer, getShops, updateOrderStatus } from "@/lib/api";
 import { markBuyerOrdersSeen } from "@/lib/notifications";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { useAuth } from "@/lib/auth-context";
 import { OrderStatusBadge } from "@/components/order-status-badge";
 import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription, EmptyContent } from "@/components/ui/empty";
 import { cn } from "@/lib/utils";
@@ -19,6 +20,9 @@ import type { Order, OrderStatus, Shop } from "@/lib/types";
 
 // The stages shown in the progress tracker (Cancelled isn't a step)
 const steps: OrderStatus[] = ["Pending", "Confirmed", "Ready for Pickup", "Completed"];
+
+// How each payment method is written
+const paymentLabel = { cash: "cash", gcash: "GCash", maya: "Maya" } as const;
 
 // The buyer's "My orders" page (/orders)
 export default function OrdersPage() {
@@ -93,14 +97,34 @@ export default function OrdersPage() {
                     ))}
                   </ul>
                   {/* Pickup point, schedule and total */}
-                  <div className="flex flex-wrap justify-between gap-2 text-sm text-muted-foreground">
+                  <div className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-3">
                     <span className="flex items-center gap-1.5"><MapPin className="size-4" /> {o.pickupPoint}</span>
                     <span className="flex items-center gap-1.5"><CalendarClock className="size-4" /> {formatSchedule(o.schedule)}</span>
-                    <span className="font-semibold text-foreground">Total ₱{o.total.toLocaleString()}</span>
+                    <span className="font-semibold text-foreground tabular-nums justify-self-end">Total ₱{o.total.toLocaleString()}</span>
                   </div>
+                  {/* Cancelled after paying by GCash or Maya: KampusMart doesn't hold the money, so the seller refunds it */}
+                  {o.status === "Cancelled" && o.paymentMethod !== "cash" && (() => {
+                    const shop = shops.find((s) => s.id === o.shopId);
+                    return (
+                      <Alert>
+                        <Wallet />
+                        <AlertTitle>Already paid? Ask the seller for a refund</AlertTitle>
+                        <AlertDescription>
+                          <p>
+                            This order was cancelled. If you sent ₱{o.total.toLocaleString()} by {paymentLabel[o.paymentMethod]}, contact{" "}
+                            {shop ? <Link href={`/shops/${shop.id}`} className="underline underline-offset-2">{shop.name}</Link> : "the seller"}
+                            {shop?.contactNumber ? <> at <a href={`tel:${shop.contactNumber}`} className="tabular-nums underline underline-offset-2">{shop.contactNumber}</a></> : null}
+                            {" "}to get your money back. KampusMart doesn&apos;t hold payments, so refunds come from the seller.
+                          </p>
+                        </AlertDescription>
+                      </Alert>
+                    );
+                  })()}
                   {/* Buyers can cancel until the seller confirms */}
                   {o.status === "Pending" && (
-                    <ConfirmButton title={`Cancel order #${o.id}?`} description="The seller hasn't confirmed it yet, so you can still cancel. This can't be undone." confirmLabel="Cancel order" onConfirm={() => cancel(o)}>
+                    <ConfirmButton title={`Cancel order #${o.id}?`} description={o.paymentMethod === "cash"
+                      ? "The seller hasn't confirmed it yet, so you can still cancel. This can't be undone."
+                      : `The seller hasn't confirmed it yet, so you can still cancel. If you already paid by ${paymentLabel[o.paymentMethod]}, contact the seller for a refund. This can't be undone.`} confirmLabel="Cancel order" onConfirm={() => cancel(o)}>
                       <Button variant="outline" size="sm" className="self-start">Cancel order</Button>
                     </ConfirmButton>
                   )}

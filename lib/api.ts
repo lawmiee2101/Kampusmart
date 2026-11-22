@@ -58,6 +58,7 @@ function mapUser(row: any): User {
     studentNumber: row.student_number ?? undefined,
     course: row.course ?? undefined,
     studentIdPhoto: row.student_id_photo ?? undefined,
+    suspended: row.suspended ?? false,
   };
 }
 
@@ -121,6 +122,7 @@ function mapReport(row: any): Report {
     reason: row.reason,
     details: row.details ?? "",
     status: row.status,
+    resolvedAt: row.resolved_at ?? undefined,
   } as Report;
 }
 
@@ -248,11 +250,13 @@ export async function placeOrders(buyerId: string, cart: CartItem[], details: Pi
     const products = loadProducts();
     const orders = load<Order[]>("orders", []);
     const byShop = new Map<string, Order["items"]>(); // shopId -> items
+    const myShopIds = loadShops().filter((s) => s.ownerId === buyerId).map((s) => s.id);
 
     // Check stock and group items by shop
     for (const item of cart) {
       const p = products.find((x) => x.id === item.productId);
       if (!p || p.stock < item.quantity) throw new Error(`Not enough stock for ${p?.name ?? "an item"}`);
+      if (myShopIds.includes(p.shopId)) throw new Error("You can't order from your own shop.");
       p.stock -= item.quantity;
       const items = byShop.get(p.shopId) ?? [];
       items.push({ productId: p.id, name: p.name, price: p.price, quantity: item.quantity, variant: item.variant });
@@ -375,6 +379,18 @@ export async function getUsers() {
   return (data ?? []).map(mapUser);
 }
 
+// The admin suspends an account (or lifts the suspension).
+// Suspended people can still log in and browse, but can't add or edit listings,
+// place orders, or apply to sell. The database enforces this too (see supabase/suspend-accounts.sql).
+export async function setUserSuspended(userId: string, suspended: boolean) {
+  if (isLocalMode) {
+    save("users", loadUsers().map((u) => (u.id === userId ? { ...u, suspended } : u)));
+    return;
+  }
+  const { error } = await supabase.from("users").update({ suspended }).eq("id", userId);
+  if (error) throw new Error(error.message);
+}
+
 // ---------- Announcements ----------
 
 // Home page announcements
@@ -464,6 +480,35 @@ export async function setSellerStatus(userId: string, status: "approved" | "reje
     });
     if (shopErr) throw new Error(shopErr.message);
   }
+}
+
+// Removes a whole shop: its finished orders, its products and the shop itself.
+// Used by admins (any shop) and by sellers closing their own shop.
+// The owner goes back to being a buyer. Refused while the shop has unfinished orders.
+export async function removeShop(shopId: string) {
+  const unfinished: OrderStatus[] = ["Pending", "Confirmed", "Ready for Pickup"];
+  if (isLocalMode) {
+    const shops = load<Shop[]>("shops", seedShops);
+    const shop = shops.find((s) => s.id === shopId);
+    if (!shop) throw new Error("Shop not found");
+    const orders = load<Order[]>("orders", []);
+    if (orders.some((o) => o.shopId === shopId && unfinished.includes(o.status))) {
+      throw new Error("This shop still has unfinished orders. Complete or cancel them first.");
+    }
+    save("orders", orders.filter((o) => o.shopId !== shopId));
+    save("products", loadProducts().filter((p) => p.shopId !== shopId));
+    save("shops", shops.filter((s) => s.id !== shopId));
+    const users = load<User[]>("users", seedUsers);
+    save("users", users.map((u) => (u.id === shop.ownerId && u.role === "seller" ? { ...u, role: "buyer" as const, sellerStatus: "none" as const } : u)));
+    // If the seller closed their own shop, update their login too
+    const session = load<User | null>("session", null);
+    if (session?.id === shop.ownerId && session.role === "seller") save("session", { ...session, role: "buyer", sellerStatus: "none" });
+    return;
+  }
+
+  // Done by a database function so every step happens together (see supabase/remove-shop.sql)
+  const { error } = await supabase.rpc("km_remove_shop", { p_shop_id: shopId });
+  if (error) throw new Error(error.message);
 }
 
 // The admin approves or removes a product listing.
@@ -634,10 +679,11 @@ export async function getReports() {
 // Admin marks a report as handled
 export async function resolveReport(reportId: string) {
   if (isLocalMode) {
-    save("reports", load<Report[]>("reports", []).map((r) => (r.id === reportId ? { ...r, status: "resolved" as const } : r)));
+    const resolvedAt = new Date().toISOString();
+    save("reports", load<Report[]>("reports", []).map((r) => (r.id === reportId ? { ...r, status: "resolved" as const, resolvedAt } : r)));
     return;
   }
-  const { error } = await supabase.from("reports").update({ status: "resolved" }).eq("id", reportId);
+  const { error } = await supabase.from("reports").update({ status: "resolved", resolved_at: new Date().toISOString() }).eq("id", reportId);
   if (error) throw new Error(error.message);
 }
 

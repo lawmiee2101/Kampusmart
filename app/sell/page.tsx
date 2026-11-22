@@ -7,6 +7,7 @@ import Link from "next/link";
 import { BadgeCheck, Clock, IdCard } from "lucide-react";
 import { toast } from "sonner";
 import { applyAsSeller } from "@/lib/api";
+import { SuspendedAlert } from "@/components/suspended-alert";
 import { useAuth } from "@/lib/auth-context";
 import { fileToDataUrl } from "@/lib/image";
 import { Button } from "@/components/ui/button";
@@ -53,6 +54,18 @@ export default function SellPage() {
   // Admins can't sell
   if (user.role === "admin") {
     return <AuthShell title="Admins can't open shops" description="Log in with a student account to apply." >{null}</AuthShell>;
+  }
+
+  // Suspended accounts can't apply to sell
+  if (user.suspended) {
+    return (
+      <AuthShell title="Can't apply right now">
+        <div className="flex flex-col items-center gap-4 text-center">
+          <div className="w-full text-left"><SuspendedAlert blocked="apply to sell" /></div>
+          <Button asChild variant="outline"><Link href="/">Back to shopping</Link></Button>
+        </div>
+      </AuthShell>
+    );
   }
 
   // Already applied: waiting for the admin
