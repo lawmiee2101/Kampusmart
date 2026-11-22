@@ -122,6 +122,7 @@ function mapReport(row: any): Report {
     reason: row.reason,
     details: row.details ?? "",
     status: row.status,
+    resolvedAt: row.resolved_at ?? undefined,
   } as Report;
 }
 
@@ -676,10 +677,11 @@ export async function getReports() {
 // Admin marks a report as handled
 export async function resolveReport(reportId: string) {
   if (isLocalMode) {
-    save("reports", load<Report[]>("reports", []).map((r) => (r.id === reportId ? { ...r, status: "resolved" as const } : r)));
+    const resolvedAt = new Date().toISOString();
+    save("reports", load<Report[]>("reports", []).map((r) => (r.id === reportId ? { ...r, status: "resolved" as const, resolvedAt } : r)));
     return;
   }
-  const { error } = await supabase.from("reports").update({ status: "resolved" }).eq("id", reportId);
+  const { error } = await supabase.from("reports").update({ status: "resolved", resolved_at: new Date().toISOString() }).eq("id", reportId);
   if (error) throw new Error(error.message);
 }
 
