@@ -148,11 +148,9 @@ export default function CheckoutPage() {
           {/* Where to meet the seller */}
           <Field data-invalid={!!errors.pickup || undefined}>
             <FieldLabel htmlFor="pickup">Pickup or meet-up point</FieldLabel>
-            <Input id="pickup" list="pickup-points" className="h-11" placeholder="Any school, campus or place you agree on"
+            <Input id="pickup" className="h-11" autoComplete="off" placeholder="Any school, campus or place you agree on"
               value={pickupPoint} aria-invalid={!!errors.pickup || undefined} onChange={(e) => { setPickupPoint(e.target.value); setErrors({ ...errors, pickup: "" }); }} />
-            {/* Suggestions shown while typing */}
-            <datalist id="pickup-points">{pickupSuggestions.map((p) => <option key={p} value={p} />)}</datalist>
-            <FieldDescription>Type any meet-up spot, or tap one the seller suggests.</FieldDescription>
+            <FieldDescription>{pickupSuggestions.length > 0 ? "Type any meet-up spot, or tap one of the seller's spots below." : "Type any meet-up spot you and the seller agree on."}</FieldDescription>
             {/* The seller's pickup points as quick buttons */}
             {pickupSuggestions.length > 0 && (
               <div className="flex flex-wrap gap-2">
