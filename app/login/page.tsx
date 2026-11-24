@@ -15,6 +15,7 @@ import { Field, FieldGroup, FieldLabel, FieldError, FieldSeparator } from "@/com
 import { AuthShell } from "@/components/auth-shell";
 import { GoogleButton } from "@/components/google-button";
 import { PasswordInput } from "@/components/password-input";
+import { ConsentField, useTermsConsent } from "@/components/consent-field";
 
 const demoAccounts = [
   { label: "Student", email: "buyer@kampusmart.test", icon: GraduationCap },
@@ -31,6 +32,9 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // "I agree" to the Terms and Privacy policy. Logging in with Google for the first time also creates
+  // the account, so the box is needed here too, not only on Sign up (Data Privacy Act).
+  const [agreed, setAgreed] = useTermsConsent();
 
   async function logInAs(address: string) {
     setBusy(true);
@@ -69,7 +73,9 @@ export default function LoginPage() {
     <AuthShell title="Sign in to your account" description="Shop, sell or manage the market.">
       <FieldGroup>
         {/* Real Google OAuth in Supabase mode; demo fallback in local mode */}
-        <GoogleButton onPick={logInAs} onClick={handleGoogleClick} disabled={busy} />
+        {/* Agree first: every way in below stays greyed out until this is ticked */}
+        <ConsentField checked={agreed} onChange={setAgreed} />
+        <GoogleButton onPick={logInAs} onClick={handleGoogleClick} disabled={busy || !agreed} />
 
         <FieldSeparator>or</FieldSeparator>
 
@@ -109,7 +115,7 @@ export default function LoginPage() {
             />
           </Field>
 
-          <Button type="submit" size="lg" className="h-11 text-base" disabled={busy}>
+          <Button type="submit" size="lg" className="h-11 text-base" disabled={busy || !agreed}>
             {busy ? "Signing in..." : "Sign in"}
           </Button>
         </form>
@@ -130,7 +136,7 @@ export default function LoginPage() {
               type="button"
               variant="outline"
               className="hover-wiggle h-auto flex-col gap-1 py-3"
-              disabled={busy}
+              disabled={busy || !agreed}
               onClick={() => logInAs(demo)}
             >
               <Icon />
