@@ -11,7 +11,7 @@ export default function AuthCallbackPage() {
   useEffect(() => {
     // Signed in with Google: go home, or finish signing up if they don't have a KampusMart profile yet
     supabase.auth.getSession()
-      .then(async ({ data }) => (data.session && !(await getCurrentProfile()) ? "/signup" : "/"))
+      .then(async ({ data }) => (data.session && !(await getCurrentProfile()) ? "/signup?new=1" : "/"))
       .catch(() => "/")
       .then((to) => {
         router.replace(to);

@@ -15,7 +15,6 @@ import { Field, FieldGroup, FieldLabel, FieldError, FieldSeparator } from "@/com
 import { AuthShell } from "@/components/auth-shell";
 import { GoogleButton } from "@/components/google-button";
 import { PasswordInput } from "@/components/password-input";
-import { ConsentField, useTermsConsent } from "@/components/consent-field";
 
 const demoAccounts = [
   { label: "Student", email: "buyer@kampusmart.test", icon: GraduationCap },
@@ -32,9 +31,6 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  // "I agree" to the Terms and Privacy policy. Logging in with Google for the first time also creates
-  // the account, so the box is needed here too, not only on Sign up (Data Privacy Act).
-  const [agreed, setAgreed] = useTermsConsent();
 
   async function logInAs(address: string) {
     setBusy(true);
@@ -52,11 +48,15 @@ export default function LoginPage() {
     router.push(safe ? next : homeFor(user));
   }
 
+  // A Google account with no KampusMart account yet: send them to Sign up (Terms box + details)
+  // instead of logging them in
+  function firstTimeGoogle() {
+    router.push("/signup?new=1");
+  }
+
+  // Online mode: real Google sign-in. /auth/callback logs in existing accounts
+  // and sends first-timers to Sign up.
   async function handleGoogleClick() {
-    if (isLocalMode) {
-      await logInAs("buyer@kampusmart.test");
-      return;
-    }
     try {
       setBusy(true);
       setError("");
@@ -72,10 +72,14 @@ export default function LoginPage() {
   return (
     <AuthShell title="Sign in to your account" description="Shop, sell or manage the market.">
       <FieldGroup>
-        {/* Real Google OAuth in Supabase mode; demo fallback in local mode */}
-        {/* Agree first: every way in below stays greyed out until this is ticked */}
-        <ConsentField checked={agreed} onChange={setAgreed} />
-        <GoogleButton onPick={logInAs} onClick={handleGoogleClick} disabled={busy || !agreed} />
+        {/* Online: real Google sign-in. Offline demo: the pretend account chooser
+            (existing account = log in, "Use another account" = go to Sign up) */}
+        <GoogleButton
+          onPick={logInAs}
+          onClick={isLocalMode ? undefined : handleGoogleClick}
+          onAnother={firstTimeGoogle}
+          disabled={busy}
+        />
 
         <FieldSeparator>or</FieldSeparator>
 
@@ -115,7 +119,7 @@ export default function LoginPage() {
             />
           </Field>
 
-          <Button type="submit" size="lg" className="h-11 text-base" disabled={busy || !agreed}>
+          <Button type="submit" size="lg" className="h-11 text-base" disabled={busy}>
             {busy ? "Signing in..." : "Sign in"}
           </Button>
         </form>
@@ -136,7 +140,7 @@ export default function LoginPage() {
               type="button"
               variant="outline"
               className="hover-wiggle h-auto flex-col gap-1 py-3"
-              disabled={busy || !agreed}
+              disabled={busy}
               onClick={() => logInAs(demo)}
             >
               <Icon />

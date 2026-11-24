@@ -32,17 +32,17 @@ export function ConsentField({ checked, onChange, error, extra }: {
   );
 }
 
-// Remembers on this browser whether the person ticked "I agree", so Login and Sign up share it
-// and returning users don't have to tick it every time. Unticking it is remembered too.
-const KEY = "km:terms-agreed";
+// Remembers the "I agree" tick for this visit only (sessionStorage), so it survives the trip to Google
+// and back during sign up, but a new sign up on this browser has to tick it again.
+const KEY = "km:signup-consent";
 export function useTermsConsent() {
   const [agreed, setAgreedState] = useState(false);
   useEffect(() => {
-    try { if (localStorage.getItem(KEY) === "1") setAgreedState(true); } catch {}
+    try { if (sessionStorage.getItem(KEY) === "1") setAgreedState(true); } catch {}
   }, []);
   function setAgreed(v: boolean) {
     setAgreedState(v);
-    try { localStorage.setItem(KEY, v ? "1" : "0"); } catch {}
+    try { sessionStorage.setItem(KEY, v ? "1" : "0"); } catch {}
   }
   return [agreed, setAgreed] as const;
 }
