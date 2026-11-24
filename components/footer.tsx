@@ -74,7 +74,7 @@ export function Footer() {
           <span>Not an official PUP website.</span>
         </div>
         {/* Photo credits (required by the photos' licenses) */}
-        <div className="mx-auto max-w-6xl px-4 pb-5 text-xs text-brand-foreground/60">
+        <div className="mx-auto max-w-6xl px-4 pb-24 text-xs text-brand-foreground/60 sm:pb-5">
           Photos: ube pandesal by{" "}
           <a className="underline hover:text-brand-foreground" href="https://commons.wikimedia.org/wiki/File:Ube_Pandesal_(Filipino_purple_yam_Bread_roll).jpg" target="_blank" rel="noreferrer">Ptrcparian</a>,{" "}
           <a className="underline hover:text-brand-foreground" href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>, cropped;

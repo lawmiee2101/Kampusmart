@@ -92,7 +92,7 @@ export function Navbar() {
       <nav aria-label="Main" className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 transition-[padding] duration-300 sm:gap-6 [[data-scrolled]_&]:py-2">
         {/* Logo: icon + name, goes back to the home page */}
         {/* On desktop the logo and the right side take equal space, so the links sit in the true center */}
-        <div className="flex shrink-0 lg:flex-1 lg:basis-0">
+        <div className="flex shrink-0 lg:min-w-max lg:flex-1 lg:basis-0">
         <Link href="/" className="group flex shrink-0 items-center gap-2 font-display text-xl font-bold text-brand dark:text-primary sm:text-2xl">
           <Image src="/images/kampusmart_logo.png" alt="" width={40} height={37} priority className="h-auto w-9 transition duration-500 group-hover:-rotate-12 group-hover:scale-110 dark:hidden sm:w-10" />
           <Image src="/images/kampusmart_logo_marigold.png" alt="" width={40} height={37} priority className="hidden h-auto w-9 transition duration-500 group-hover:-rotate-12 group-hover:scale-110 dark:block sm:w-10" />
@@ -105,12 +105,13 @@ export function Navbar() {
 
         {/* Right side */}
         <div className="ml-auto flex items-center justify-end gap-1 sm:gap-2 lg:ml-0 lg:flex-1 lg:basis-0">
-          {/* Full search box on very wide screens, just a search icon on smaller ones */}
-          <NavSearch className="hidden w-52 2xl:block" />
-          <Button asChild variant="ghost" size="icon-lg" className="hidden lg:inline-flex 2xl:hidden" aria-label="Search products">
+          {/* Search icon (opens the Shop). The full search box lives in the phone menu and on the Shop page,
+              because the navbar never gets wider than max-w-6xl and a box here squeezed the logo on wide screens. */}
+          <Button asChild variant="ghost" size="icon-lg" className="hidden lg:inline-flex" aria-label="Search products">
             <Link href="/products"><Search /></Link>
           </Button>
-          <ThemeToggle />
+          {/* On very small phones (under 380px) there's no room, so the dark mode button moves into the menu */}
+          <ThemeToggle className="max-[379px]:hidden" />
           {/* Logged-out visitors are asked to log in before the cart opens. Admins don't buy, so no cart for them. */}
           {user?.role !== "admin" && <Button variant="ghost" asChild aria-label={`Cart, ${count} item${count === 1 ? "" : "s"}`}>
             <Link href="/cart" onClick={(e) => { if (!requireLogin("view your cart", "/cart")) e.preventDefault(); }}>
@@ -125,7 +126,7 @@ export function Navbar() {
             <>
               {/* Who is logged in; goes to their account page */}
               <Button asChild variant="ghost" className="hidden lg:inline-flex" aria-label="My account">
-                <Link href="/account"><UserRound data-icon="inline-start" /><span className="hidden xl:inline">{user.name.split(" ")[0]}</span></Link>
+                <Link href="/account"><UserRound data-icon="inline-start" /><span className="hidden max-w-28 truncate xl:inline">{user.name.split(" ")[0]}</span></Link>
               </Button>
               <Button variant="outline" onClick={logout} className="hidden sm:inline-flex">Log out</Button>
             </>
@@ -150,6 +151,10 @@ export function Navbar() {
               <div className="flex flex-col gap-4 p-4 text-lg font-medium">
                 <NavLinks />
                 {user && <Link href="/account" className="w-fit hover:text-primary">My account</Link>}
+              </div>
+              {/* Dark mode switch, only on very small phones (the navbar has no room for it there) */}
+              <div className="flex items-center gap-2 px-4 text-lg font-medium min-[380px]:hidden">
+                <ThemeToggle /> Dark mode
               </div>
               <div className="mt-auto border-t p-4">
                 {user
