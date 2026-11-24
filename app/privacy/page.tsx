@@ -54,8 +54,11 @@ export default function PrivacyPage() {
       <section>
         <h2>Your rights</h2>
         <p>
-          You can ask to see, correct or delete your information, and you can withdraw your consent at any time.
-          Email us at hello@kampusmart.test.
+          You can change your name, mobile number, student number and course yourself on the My account page.
+          To get a copy of your information, have it corrected or deleted, or withdraw your consent, email the
+          KampusMart team at{" "}
+          <a href="mailto:kampusmartstamesa@gmail.com" className="font-medium text-primary underline underline-offset-4">kampusmartstamesa@gmail.com</a>.
+          Deleting your account also deletes your shop and listings, but orders you were part of may be kept as a record for the other person.
         </p>
       </section>
     </InfoPage>

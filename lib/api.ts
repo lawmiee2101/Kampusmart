@@ -552,7 +552,9 @@ export async function getShops() {
 }
 
 // Sign up: create a new buyer account. Returns null if the email is already used.
-export async function createUser(details: Pick<User, "name" | "email" | "contactNumber" | "studentNumber" | "course">) {
+// In Supabase mode, authId is the signed-in Google account's id: the new profile is tied to that login,
+// and the database checks that the email matches the Google account (supabase/security-hardening.sql).
+export async function createUser(details: Pick<User, "name" | "email" | "contactNumber" | "studentNumber" | "course">, authId?: string) {
   if (isLocalMode) {
     const users = load<User[]>("users", seedUsers);
     if (users.some((u) => u.email === details.email)) return null;
@@ -566,6 +568,7 @@ export async function createUser(details: Pick<User, "name" | "email" | "contact
 
   const newRow = {
     id: id(),
+    auth_id: authId ?? null,
     name: details.name,
     email: details.email,
     contact_number: details.contactNumber,

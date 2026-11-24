@@ -68,7 +68,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [syncSession]);
 
+  // Local demo: log in by email (no real passwords).
+  // Supabase: the typed email is ignored. Only a real Google session counts, so nobody can
+  // "log in" as someone else (or as an admin) just by typing their email.
   async function login(email: string) {
+    if (!isLocalMode) return syncSession();
     const normalized = email.trim().toLowerCase();
     const found = (await getUsers()).find((u) => u.email.toLowerCase() === normalized);
     if (!found) return null;

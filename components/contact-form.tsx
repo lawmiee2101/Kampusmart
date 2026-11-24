@@ -17,7 +17,7 @@ export function ContactForm() {
     e.preventDefault();
     const subject = encodeURIComponent(`KampusMart message from ${name}`);
     const body = encodeURIComponent(message);
-    window.location.href = `mailto:hello@kampusmart.test?subject=${subject}&body=${body}`;
+    window.location.href = `mailto:kampusmartstamesa@gmail.com?subject=${subject}&body=${body}`;
   }
 
   return (
