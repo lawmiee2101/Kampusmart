@@ -30,7 +30,17 @@ export default function SignupPage() {
   // Shared with the Login page and remembered on this browser (see useTermsConsent).
   const [agreed, setAgreed] = useTermsConsent();
   // The consent box, shown above the sign-up buttons
-  const consent = <ConsentField checked={agreed} onChange={setAgreed} />;
+  // Sent here from Login because their Google account has no KampusMart account yet (?new=1)
+  const [firstTime, setFirstTime] = useState(false);
+  useEffect(() => setFirstTime(new URLSearchParams(window.location.search).has("new")), []);
+  const consent = <>
+    {firstTime && (
+      <p className="rounded-lg border bg-muted/50 p-3 text-center text-sm">
+        This is your first time here. Agree to the terms and finish signing up to create your account.
+      </p>
+    )}
+    <ConsentField checked={agreed} onChange={setAgreed} />
+  </>;
   // buyer or seller, the form values, and an error message for each box
   const [role, setRole] = useState<"buyer" | "seller">("buyer");
   const [form, setForm] = useState({ name: "", email: "", contactNumber: "", studentNumber: "", course: "", password: "", confirm: "" });

@@ -16,6 +16,8 @@ const accounts = [
 type GoogleButtonProps = {
   onPick: (email: string) => void;
   onClick?: () => void | Promise<void>;
+  // "Use another account" in the pretend chooser (a Google account with no KampusMart account yet)
+  onAnother?: () => void;
   disabled?: boolean;
   label?: string;
 };
@@ -23,6 +25,7 @@ type GoogleButtonProps = {
 export function GoogleButton({
   onPick,
   onClick,
+  onAnother,
   disabled = false,
   label = "Continue with Google",
 }: GoogleButtonProps) {
@@ -92,7 +95,7 @@ export function GoogleButton({
             <li>
               <button
                 type="button"
-                onClick={() => setOpen(false)}
+                onClick={() => { setOpen(false); onAnother?.(); }}
                 className="flex w-full items-center gap-3 p-3 text-left text-sm transition hover:bg-muted"
               >
                 <span className="grid size-9 place-items-center rounded-full bg-muted">
