@@ -36,7 +36,7 @@ export async function getCurrentProfile(): Promise<User | null> {
 
   const { data, error } = await supabase
     .from("users")
-    .select("*")
+    .select(USER_COLUMNS)
     .or(`auth_id.eq.${authUser.id},email.eq.${authUser.email}`)
     .limit(1)
     .single();
@@ -46,6 +46,10 @@ export async function getCurrentProfile(): Promise<User | null> {
 }
 
 // ---------- Row Mappers (DB snake_case <-> App camelCase) ----------
+
+// The users columns everyone may read. The student ID photo is left out on purpose:
+// only admins can see it, through km_seller_applications() (see supabase/protect-id-photos.sql).
+const USER_COLUMNS = "id,name,email,contact_number,role,seller_status,student_number,course,suspended";
 
 function mapUser(row: any): User {
   return {
@@ -374,7 +378,16 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus) {
 // All accounts
 export async function getUsers() {
   if (isLocalMode) return loadUsers();
-  const { data, error } = await supabase.from("users").select("*");
+  const { data, error } = await supabase.from("users").select(USER_COLUMNS);
+  if (error) throw new Error(error.message);
+  return (data ?? []).map(mapUser);
+}
+
+// Seller applications waiting for a decision, with their student ID photos (admins only).
+// In Supabase mode the photo can only be read through this database function.
+export async function getSellerApplications() {
+  if (isLocalMode) return loadUsers().filter((u) => u.sellerStatus === "pending");
+  const { data, error } = await supabase.rpc("km_seller_applications");
   if (error) throw new Error(error.message);
   return (data ?? []).map(mapUser);
 }
@@ -463,7 +476,7 @@ export async function setSellerStatus(userId: string, status: "approved" | "reje
       ...(status === "approved" ? { role: "seller" } : {}),
     })
     .eq("id", userId)
-    .select("*")
+    .select(USER_COLUMNS)
     .single();
   if (userErr) throw new Error(userErr.message);
 
@@ -561,7 +574,7 @@ export async function createUser(details: Pick<User, "name" | "email" | "contact
     role: "buyer",
     seller_status: "none",
   };
-  const { data, error } = await supabase.from("users").insert(newRow).select("*").single();
+  const { data, error } = await supabase.from("users").insert(newRow).select(USER_COLUMNS).single();
   if (error) throw new Error(error.message);
   return mapUser(data);
 }
@@ -709,7 +722,7 @@ export async function updateUser(userId: string, patch: Pick<User, "name" | "ema
       course: patch.course ?? null,
     })
     .eq("id", userId)
-    .select("*")
+    .select(USER_COLUMNS)
     .single();
   if (error) throw new Error(error.message);
   return data ? mapUser(data) : null;
