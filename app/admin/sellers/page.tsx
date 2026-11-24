@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { getUsers, setSellerStatus } from "@/lib/api";
+import { getSellerApplications, setSellerStatus } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/ui/card";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
@@ -16,7 +16,7 @@ export default function AdminSellersPage() {
 
   // Load everyone whose seller application is waiting for a decision.
   function refresh() {
-    getUsers().then((all) => setPending(all.filter((u) => u.sellerStatus === "pending")));
+    getSellerApplications().then(setPending);
   }
   useEffect(refresh, []);
 

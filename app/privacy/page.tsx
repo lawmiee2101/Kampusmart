@@ -45,8 +45,10 @@ export default function PrivacyPage() {
       <section>
         <h2>Where it is stored</h2>
         <p>
-          This version of KampusMart is a prototype. Your data is saved only in your own browser
-          (localStorage) and is not sent to a server. Clearing your browser data removes it.
+          Your account, shop, product, order and report details are stored in KampusMart&apos;s online database,
+          hosted by Supabase. Photos you upload (product photos, shop logos, payment QR codes, proof of payment and
+          student ID photos) are stored there too. Student ID photos can only be seen by administrators.
+          Your cart and wishlist are saved only in your own browser, so clearing your browser data removes them.
         </p>
       </section>
       <section>
