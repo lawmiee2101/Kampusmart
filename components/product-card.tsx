@@ -35,7 +35,7 @@ export function ProductCard({ product, shopName }: { product: Product; shopName?
     >
       <Link href={`/products/${product.id}`} className="flex h-full flex-col gap-2 rounded-xl p-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
         {/* Square photo area; next/image resizes and lazy-loads the photo */}
-        <div className="relative aspect-square overflow-hidden rounded-lg bg-muted">
+        <div className="@container relative aspect-square overflow-hidden rounded-lg bg-muted">
           <Image
             src={product.photos[0]}
             alt={product.name}
@@ -47,9 +47,10 @@ export function ProductCard({ product, shopName }: { product: Product; shopName?
           <Badge variant="secondary" className="absolute bottom-2 left-2 bg-background/85 backdrop-blur">{product.category}</Badge>
           {/* Show "Sold out" or "Few left" automatically from the stock */}
           {product.stock === 0 ? (
-            <Badge variant="destructive" className="absolute left-2 top-2">Sold out</Badge>
+            <Badge variant="destructive" className="absolute left-2 top-2 max-w-[calc(100%-3.5rem)]">Sold out</Badge>
           ) : product.stock <= 5 ? (
-            <Badge className="absolute left-2 top-2 bg-background/90 text-foreground">Only {product.stock} left</Badge>
+            // On very narrow cards (tiny phones) "Only" is dropped so the tag never runs under the heart button
+            <Badge className="absolute left-2 top-2 max-w-[calc(100%-3.5rem)] bg-background/90 text-foreground"><span className="hidden @[9rem]:inline">Only&nbsp;</span>{product.stock} left</Badge>
           ) : null}
         </div>
 
