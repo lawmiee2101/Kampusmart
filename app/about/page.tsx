@@ -66,7 +66,7 @@ export default function AboutPage() {
         <p>Questions, partnership ideas or a problem with an order? Send us a message and we&apos;ll get back to you within two school days.</p>
         {/* Contact form (opens the visitor's email app) */}
         <ContactForm />
-        <p className="text-sm">Email <a href="mailto:hello@kampusmart.test" className="font-medium text-primary underline">hello@kampusmart.test</a> · PUP Sta. Mesa, Manila</p>
+        <p className="text-sm">Email <a href="mailto:kampusmartstamesa@gmail.com" className="font-medium text-primary underline">kampusmartstamesa@gmail.com</a> · PUP Sta. Mesa, Manila</p>
       </section>
 
       {/* Buttons at the bottom of the page */}
