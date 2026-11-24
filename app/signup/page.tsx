@@ -26,7 +26,18 @@ export default function SignupPage() {
   // Supabase mode: the Google account they signed in with (null = not signed in yet)
   const [google, setGoogle] = useState<{ id: string; email: string; name: string } | null>(null);
   const [checking, setChecking] = useState(!isLocalMode);
-  const [agreed, setAgreed] = useState(false); // Terms and Privacy consent (Data Privacy Act)
+  // Terms and Privacy consent (Data Privacy Act). Must be ticked before any sign-up button works.
+  // Remembered for this tab, so it stays ticked when Google sends them back to finish signing up.
+  const [agreed, setAgreedState] = useState(false);
+  useEffect(() => {
+    try { if (sessionStorage.getItem("km:signup-consent") === "1") setAgreedState(true); } catch {}
+  }, []);
+  function setAgreed(v: boolean) {
+    setAgreedState(v);
+    try { sessionStorage.setItem("km:signup-consent", v ? "1" : "0"); } catch {}
+  }
+  // The consent box, shown above the sign-up buttons
+  const consent = <ConsentField checked={agreed} onChange={setAgreed} />;
   // buyer or seller, the form values, and an error message for each box
   const [role, setRole] = useState<"buyer" | "seller">("buyer");
   const [form, setForm] = useState({ name: "", email: "", contactNumber: "", studentNumber: "", course: "", password: "", confirm: "" });
@@ -80,7 +91,7 @@ export default function SignupPage() {
       if (form.password.length < 8) next.password = "Use at least 8 characters.";
       if (form.confirm !== form.password) next.confirm = "Passwords don't match.";
     }
-    if (!agreed) next.consent = "Please agree to the Terms and Privacy policy to create an account.";
+    if (!agreed) return; // the button is greyed out until they agree
     if (Object.keys(next).length) return setErrors(next);
 
     // Save the new account (returns null if the email is already used)
@@ -122,7 +133,8 @@ export default function SignupPage() {
     return (
       <AuthShell title="Create your account" description="Sign up with your Google account, then add your details.">
         <FieldGroup>
-          <GoogleButton label="Sign up with Google" onPick={() => {}} onClick={googleSignUp} />
+          {consent}
+          <GoogleButton label="Sign up with Google" onPick={() => {}} onClick={googleSignUp} disabled={!agreed} />
           <p className="text-center text-sm text-muted-foreground">
             Already have an account? <Link href="/login" className="font-medium text-primary underline underline-offset-4">Sign in</Link>
           </p>
@@ -134,9 +146,11 @@ export default function SignupPage() {
   return (
     <AuthShell title="Create your account" description={isLocalMode ? "Join the student marketplace in a minute." : "Almost done. Add your details to finish your account."}>
       <FieldGroup>
+        {/* Agree first: every sign-up button below stays greyed out until this is ticked */}
+        {consent}
         {/* Local demo: "Sign up with Google" opens the pretend account chooser */}
         {isLocalMode && <>
-          <GoogleButton label="Sign up with Google" onPick={async (email) => { await login(email); router.push("/"); }} />
+          <GoogleButton label="Sign up with Google" onPick={async (email) => { await login(email); router.push("/"); }} disabled={!agreed} />
           <FieldSeparator>or</FieldSeparator>
         </>}
         <form className="flex flex-col gap-5" onSubmit={submit}>
@@ -169,8 +183,7 @@ export default function SignupPage() {
             {field("password", "Password", <PasswordInput id="password" required autoComplete="new-password" value={form.password} onChange={set("password")} />, "At least 8 characters.")}
             {field("confirm", "Confirm password", <PasswordInput id="confirm" required autoComplete="new-password" value={form.confirm} onChange={set("confirm")} />)}
           </>}
-          <ConsentField checked={agreed} onChange={(v) => { setAgreed(v); setErrors({ ...errors, consent: "" }); }} error={errors.consent} />
-          <Button type="submit" size="lg" className="h-11 text-base">Create account</Button>
+          <Button type="submit" size="lg" className="h-11 text-base" disabled={!agreed}>Create account</Button>
         </form>
         <p className="text-center text-sm text-muted-foreground">
           Already have an account? <Link href="/login" className="font-medium text-primary underline underline-offset-4">Sign in</Link>
