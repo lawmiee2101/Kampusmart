@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { createUser, signInWithGoogle } from "@/lib/api";
 import { isLocalMode, supabase } from "@/lib/supabase";
-import { ConsentField } from "@/components/consent-field";
+import { ConsentField, useTermsConsent } from "@/components/consent-field";
 import { useAuth } from "@/lib/auth-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,15 +27,8 @@ export default function SignupPage() {
   const [google, setGoogle] = useState<{ id: string; email: string; name: string } | null>(null);
   const [checking, setChecking] = useState(!isLocalMode);
   // Terms and Privacy consent (Data Privacy Act). Must be ticked before any sign-up button works.
-  // Remembered for this tab, so it stays ticked when Google sends them back to finish signing up.
-  const [agreed, setAgreedState] = useState(false);
-  useEffect(() => {
-    try { if (sessionStorage.getItem("km:signup-consent") === "1") setAgreedState(true); } catch {}
-  }, []);
-  function setAgreed(v: boolean) {
-    setAgreedState(v);
-    try { sessionStorage.setItem("km:signup-consent", v ? "1" : "0"); } catch {}
-  }
+  // Shared with the Login page and remembered on this browser (see useTermsConsent).
+  const [agreed, setAgreed] = useTermsConsent();
   // The consent box, shown above the sign-up buttons
   const consent = <ConsentField checked={agreed} onChange={setAgreed} />;
   // buyer or seller, the form values, and an error message for each box
