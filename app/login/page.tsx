@@ -43,7 +43,9 @@ export default function LoginPage() {
     }
     toast.success(`Welcome back, ${user.name.split(" ")[0]}!`);
     const next = new URLSearchParams(window.location.search).get("next");
-    router.push(next && next.startsWith("/") && !next.startsWith("//") ? next : homeFor(user));
+    // Only go back to a page on this site ("//x" or "/\\x" would leave it)
+    const safe = next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\");
+    router.push(safe ? next : homeFor(user));
   }
 
   async function handleGoogleClick() {
@@ -69,6 +71,8 @@ export default function LoginPage() {
         {/* Real Google OAuth in Supabase mode; demo fallback in local mode */}
         <GoogleButton onPick={logInAs} onClick={handleGoogleClick} disabled={busy} />
 
+        {/* Email form: local demo only. In Supabase mode Google is the only way in (it checks the password). */}
+        {isLocalMode && <>
         <FieldSeparator>or</FieldSeparator>
 
         <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); logInAs(email); }}>
@@ -111,6 +115,7 @@ export default function LoginPage() {
             {busy ? "Signing in..." : "Sign in"}
           </Button>
         </form>
+        </>}
 
         <p className="text-center text-sm text-muted-foreground">
           Don&apos;t have an account?{" "}
@@ -119,6 +124,8 @@ export default function LoginPage() {
           </Link>
         </p>
 
+        {/* Demo accounts: local demo only */}
+        {isLocalMode && <>
         <FieldSeparator>or try a demo account</FieldSeparator>
 
         <div className="grid grid-cols-3 gap-2">
@@ -136,11 +143,8 @@ export default function LoginPage() {
             </Button>
           ))}
         </div>
-        <p className="text-center text-xs text-muted-foreground">
-          {isLocalMode
-            ? "Offline demo mode: any password works for seed accounts."
-            : "Use Google sign-in for real accounts, or switch NEXT_PUBLIC_DATA_MODE=local for offline demos."}
-        </p>
+        <p className="text-center text-xs text-muted-foreground">Offline demo mode: any password works for seed accounts.</p>
+        </>}
       </FieldGroup>
     </AuthShell>
   );

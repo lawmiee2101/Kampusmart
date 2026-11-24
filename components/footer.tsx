@@ -51,7 +51,7 @@ export function Footer() {
           </p>
           <div className="flex flex-col gap-1.5 text-sm text-brand-foreground/75">
             <span className="flex items-center gap-2"><MapPin className="size-4" /> PUP Sta. Mesa, Manila</span>
-            <span className="flex items-center gap-2"><Mail className="size-4" /> hello@kampusmart.test</span>
+            <span className="flex items-center gap-2"><Mail className="size-4" /> kampusmartstamesa@gmail.com</span>
           </div>
         </div>
 

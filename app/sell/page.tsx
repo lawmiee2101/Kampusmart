@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { AuthShell } from "@/components/auth-shell";
+import { ConsentField } from "@/components/consent-field";
 
 // The seller application page (/sell)
 export default function SellPage() {
@@ -24,6 +25,7 @@ export default function SellPage() {
   const [photo, setPhoto] = useState<string>();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(false);
+  const [agreed, setAgreed] = useState(false); // consent to collect the student ID (Data Privacy Act)
 
   if (!ready) return null;
 
@@ -88,6 +90,7 @@ export default function SellPage() {
     if (!/^\d{4}-\d{5}-[A-Z]{2}-\d$/.test(studentNumber.trim().toUpperCase())) next.studentNumber = "Use the format 2023-00001-MN-0.";
     if (!course.trim()) next.course = "Enter your course and year, e.g. BSIT 3-1.";
     if (!photo) next.photo = "Upload a clear photo of your student ID.";
+    if (!agreed) next.consent = "Please agree before sending your student ID.";
     setErrors(next);
     if (Object.keys(next).length) return;
     setSending(true);
@@ -129,6 +132,8 @@ export default function SellPage() {
             <FieldDescription>Only admins see this photo.</FieldDescription>
             {errors.photo && <FieldError>{errors.photo}</FieldError>}
           </Field>
+          <ConsentField checked={agreed} onChange={(v) => { setAgreed(v); setErrors({ ...errors, consent: "" }); }} error={errors.consent}
+            extra="I allow KampusMart admins to view my student ID photo to verify that I'm a student." />
           <Button type="submit" size="lg" className="h-11" disabled={sending}>{sending ? "Sending..." : "Send application"}</Button>
         </FieldGroup>
       </form>

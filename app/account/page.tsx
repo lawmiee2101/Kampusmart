@@ -6,11 +6,12 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { updateUser } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { isLocalMode } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import type { User } from "@/lib/types";
 
@@ -89,7 +90,14 @@ function AccountForm({ user }: { user: User }) {
           <form onSubmit={save} noValidate>
             <FieldGroup>
               {field("name", "Full name", { autoComplete: "name" })}
-              {field("email", "Email", { type: "email", autoComplete: "email" })}
+              {/* Supabase mode: the email is your Google account's, so it can't be changed here */}
+              {isLocalMode
+                ? field("email", "Email", { type: "email", autoComplete: "email" })
+                : <Field>
+                    <FieldLabel htmlFor="acc-email">Email</FieldLabel>
+                    <Input id="acc-email" className="h-11" value={form.email} disabled />
+                    <FieldDescription>From your Google account. It can&apos;t be changed here.</FieldDescription>
+                  </Field>}
               {field("contactNumber", "Mobile number", { inputMode: "numeric", autoComplete: "tel" })}
               <div className="grid gap-4 sm:grid-cols-2">
                 {field("studentNumber", "Student number", { placeholder: "2023-00001-MN-0" })}
