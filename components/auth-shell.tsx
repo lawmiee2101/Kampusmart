@@ -2,6 +2,7 @@
 import Image from "next/image";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
+// title/description go in the card header; children is the form (login, sign up, ...)
 export function AuthShell({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
   return (
     <div className="relative flex min-h-[70vh] items-center justify-center overflow-x-clip py-6">

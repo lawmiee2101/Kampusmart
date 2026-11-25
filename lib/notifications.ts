@@ -22,11 +22,14 @@ export function useOrderAlerts(user: User | null) {
   const [buyerUpdates, setBuyerUpdates] = useState(0);
   const [sellerNew, setSellerNew] = useState(0);
 
+  // Runs whenever the logged-in user changes; does nothing when nobody is logged in
   useEffect(() => {
     if (!user) return;
+    // Set to true when the page closes, so a late answer doesn't update a badge that's gone
     let cancelled = false;
     // Recount the badges
     const refresh = () => {
+      // Buyers: load their orders and compare each status with the one they last saw
       getOrdersForBuyer(user.id).then((orders) => {
         const seen = load<Seen>(`seen-status:${user.id}`, {});
         // A brand-new order you just placed isn't news; a status change is.
@@ -47,6 +50,7 @@ export function useOrderAlerts(user: User | null) {
     refresh();
     window.addEventListener("km:data", refresh);
     window.addEventListener("storage", refresh); // changes made in another tab
+    // Clean up: stop listening when the navbar closes or the user changes
     return () => { cancelled = true; window.removeEventListener("km:data", refresh); window.removeEventListener("storage", refresh); };
   }, [user]);
 

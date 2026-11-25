@@ -17,11 +17,14 @@ const LEAVE_MS = 760; // bar finishes (220ms), then the slide (480ms), plus a li
 // Waits for the images you'll see first (visible and on the first screen) to be ready to draw.
 // Each one gets at most 2.5s, so one slow photo can't hold the whole site back.
 function imagesReady() {
+  // Every image on the page, except the splash's own logo and hidden ones
   const imgs = [...document.images].filter((img) => {
     if (img.closest(".splash") || img.getClientRects().length === 0) return false; // skip hidden copies
+    // ...that's at least partly on the first screen
     const r = img.getBoundingClientRect();
     return r.top < innerHeight && r.bottom > 0;
   });
+  // Wait for the image to be decoded, or 2.5s, whichever comes first
   const capped = (img: HTMLImageElement) =>
     Promise.race([img.complete ? Promise.resolve() : img.decode().catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
   return Promise.all(imgs.map(capped));
@@ -31,23 +34,28 @@ function imagesReady() {
 export function Splash() {
   // show -> leave (sliding up) -> gone (removed)
   const [phase, setPhase] = useState<"show" | "leave" | "gone">("show");
+  // The marigold loading bar (we read its current width when finishing it)
   const bar = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
+    // Every timer we start, so they can all be cancelled if the splash closes early
     const timers: ReturnType<typeof setTimeout>[] = [];
     // Already seen this session (or reduced motion): remove right away
     if (document.documentElement.hasAttribute("data-nosplash")) { 
       timers.push(setTimeout(() => setPhase("gone"), 0));
       return () => timers.forEach(clearTimeout);
     }
+    // Remember this session has seen the splash, so other pages skip it
     try { sessionStorage.setItem("km:splash-seen", "1"); } catch { /* storage blocked: still fine */ }
 
+    // done stops leave() from running twice (once when ready, once from the 4s safety timer)
     let done = false;
     const start = performance.now();
     // Start hiding the splash (only once, and not before MIN_MS)
     const leave = () => {
       if (done) return;
       done = true;
+      // How much longer to wait so the splash shows for at least MIN_MS
       const wait = Math.max(0, MIN_MS - (performance.now() - start));
       timers.push(setTimeout(() => {
         // Finish the bar from wherever it is right now (no jump)
@@ -55,6 +63,7 @@ export function Splash() {
         if (el) el.style.setProperty("--bar-from", String(new DOMMatrix(getComputedStyle(el).transform).a));
         setPhase("leave");
       }, wait));
+      // Remove it once the slide-up animation is over
       timers.push(setTimeout(() => setPhase("gone"), wait + LEAVE_MS));
     };
 
@@ -68,6 +77,7 @@ export function Splash() {
       .then(() => new Promise((r) => setTimeout(r, 150)))
       .then(imagesReady)
       .then(leave);
+    // Safety net: leave after MAX_MS even if something is still loading
     timers.push(setTimeout(leave, MAX_MS));
     return () => timers.forEach(clearTimeout);
   }, []);
@@ -76,6 +86,7 @@ export function Splash() {
   if (phase === "gone") return null;
 
   return (
+    // data-phase switches the CSS animations (in globals.css) from "show" to "leave"
     <div className="splash" data-phase={phase} role="status" aria-label="Loading KampusMart">
       {/* Background glows */}
       <div aria-hidden className="splash-glow splash-glow-a" />

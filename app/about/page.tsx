@@ -38,6 +38,7 @@ export default function AboutPage() {
         {/* Title on the left, explanation on the right */}
         <dl className="border-t">
           {values.map(({ title, body }) => (
+            // "reveal" fades each row in as you scroll to it (see globals.css)
             <div key={title} className="reveal grid gap-1 border-b py-5 sm:grid-cols-[14rem_1fr] sm:gap-8">
               <dt className="font-display text-lg font-semibold text-primary">{title}</dt>
               <dd className="text-muted-foreground">{body}</dd>
@@ -52,6 +53,7 @@ export default function AboutPage() {
           {/* One card per member, with their initials in a colored circle */}
           {team.map((name, i) => (
             <div key={name} className="reveal flex items-center gap-3 rounded-2xl border bg-card p-4">
+              {/* Colors cycle maroon, marigold, lagoon; the initials are surname + first name, e.g. "BL" */}
               <span className={["bg-primary text-primary-foreground", "bg-accent text-accent-foreground", "bg-lagoon text-lagoon-foreground"][i % 3] + " grid size-11 shrink-0 place-items-center rounded-full font-display font-bold"}>
                 {name.split(" ").at(-1)![0]}{name[0]}
               </span>

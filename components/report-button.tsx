@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 // Reasons the buyer can pick from
 const reasons = ["Wrong or misleading info", "Item not received", "Unsafe or prohibited item", "Rude or suspicious seller", "Something else"];
 
+// type = reporting a shop or a product, id/name = which one
 export function ReportButton({ type, id, name, className }: { type: "shop" | "product"; id: string; name: string; className?: string }) {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
@@ -26,7 +27,9 @@ export function ReportButton({ type, id, name, className }: { type: "shop" | "pr
   // Check the form, send the report to the admins, then reset it
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    // "Something else" needs details, otherwise the admin won't know what happened
     if (reason === "Something else" && !details.trim()) return setError("Tell us what happened.");
+    // Save the report; the details are added after the reason, e.g. "Item not received: paid on Monday"
     await addReport({ reporterId: user!.id, target: { type, id }, reason: details.trim() ? `${reason}: ${details.trim()}` : reason });
     toast.success("Thanks. An admin will look into it.");
     setOpen(false); setDetails(""); setError("");
@@ -54,6 +57,7 @@ export function ReportButton({ type, id, name, className }: { type: "shop" | "pr
                 <FieldLabel>What&apos;s wrong?</FieldLabel>
                 <div className="flex flex-col gap-2" role="radiogroup">
                   {reasons.map((r) => (
+                    // Each reason is a whole clickable card; has-checked highlights the one that's picked
                     <label key={r} className="flex cursor-pointer items-center gap-3 rounded-lg border p-3 text-sm transition has-checked:border-primary has-checked:bg-primary/5">
                       <input type="radio" name="reason" value={r} checked={reason === r} onChange={() => setReason(r)} className="accent-primary" />
                       {r}

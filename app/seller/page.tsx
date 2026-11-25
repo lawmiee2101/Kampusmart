@@ -27,6 +27,7 @@ export default function SellerOverviewPage() {
   // Load this seller's shop, orders and products
   useEffect(() => {
     if (!user) return;
+    // Find the seller's shop first, then load its orders and approved products
     getShopByOwner(user.id).then(async (s) => {
       if (!s) return;
       setShop(s);
@@ -35,12 +36,13 @@ export default function SellerOverviewPage() {
       setProducts(await getProducts({ shopId: s.id }));
 
       // New-order alert: pending orders the seller hasn't opened the Orders page for yet
+      // The Orders page saves which order ids the seller has opened (seen-order-ids:<shop id>)
       const seen = load<string[]>(`seen-order-ids:${s.id}`, []);
       setNewOrders(list.filter((o) => o.status === "Pending" && !seen.includes(o.id)).length);
     });
   }, [user]);
 
-  // ---------- Sales summary ----------
+  // Sales summary: totals worked out from the shop's orders
 
   // Only completed orders count as sales
   const completed = orders.filter((o) => o.status === "Completed");
@@ -50,11 +52,13 @@ export default function SellerOverviewPage() {
 
   // Sales per day for the chart
   const byDay = Object.entries(
+    // Add up each completed order's total under its date, e.g. { "2026-11-16": 450, "2026-11-17": 120 }
     completed.reduce<Record<string, number>>((acc, o) => {
       const day = o.createdAt.slice(0, 10);   // "2026-11-16"
       acc[day] = (acc[day] ?? 0) + o.total;
       return acc;
     }, {})
+  // ...then turn that into a list the chart can read: [{ day, sales }, ...]
   ).map(([day, sales]) => ({ day, sales }));
 
   // Products with 5 or fewer left
@@ -83,6 +87,7 @@ export default function SellerOverviewPage() {
       {/* Summary numbers */}
       <div className="grid gap-4 md:grid-cols-3">
         <Card>
+          {/* Three cards: total sales, pending orders, completed orders */}
           <CardHeader><CardDescription>Total sales</CardDescription><CardTitle>₱{totalSales.toLocaleString()}</CardTitle></CardHeader>
         </Card>
         <Card>
@@ -105,10 +110,13 @@ export default function SellerOverviewPage() {
           ) : (
             // Bar chart: one bar per day
             <ChartContainer config={chartConfig} className="h-64 w-full">
+              {/* margin top leaves room for the peso labels above the bars */}
               <BarChart data={byDay} margin={{ top: 24 }}>
+                {/* Horizontal grid lines only, the dates along the bottom, and a tooltip when you hover a bar */}
                 <CartesianGrid vertical={false} />
                 <XAxis dataKey="day" tickLine={false} axisLine={false} />
                 <ChartTooltip content={<ChartTooltipContent />} />
+                {/* The bars use the chart color from chartConfig, with rounded corners and a max width */}
                 <Bar dataKey="sales" fill="var(--color-sales)" radius={4} maxBarSize={56}>
                   {/* Peso amount above each bar */}
                   <LabelList dataKey="sales" position="top" className="fill-foreground" fontSize={12} formatter={(v) => `₱${Number(v).toLocaleString()}`} />

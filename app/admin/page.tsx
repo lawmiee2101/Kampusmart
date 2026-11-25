@@ -21,6 +21,7 @@ const statusConfig = { count: { label: "Orders", color: "var(--chart-3)" } } sat
 
 // The admin overview page (/admin)
 export default function AdminOverviewPage() {
+  // Everything the overview needs; undefined until it's loaded
   const [data, setData] = useState<{ orders: Order[]; products: Product[]; users: User[]; shops: Shop[]; reports: Report[] }>();
 
   // Load everything at once
@@ -39,6 +40,7 @@ export default function AdminOverviewPage() {
   // Add up the sales for each day, oldest first, e.g. { day: "11-16", sales: 450 }
   const salesByDay = Object.entries(completed.reduce<Record<string, number>>((acc, o) => {
     const day = o.createdAt.slice(0, 10); acc[day] = (acc[day] ?? 0) + o.total; return acc;
+  // Sort by date, then keep just "MM-DD" for the chart labels
   }, {})).sort(([a], [b]) => a.localeCompare(b)).map(([day, sales]) => ({ day: day.slice(5), sales }));
   // How many orders are in each status
   const byStatus = statuses.map((s) => ({ status: s, count: orders.filter((o) => o.status === s).length }));
@@ -74,6 +76,7 @@ export default function AdminOverviewPage() {
         {todo.map((t) => (
           <Link key={t.href} href={t.href}
             className="flex items-center gap-2 rounded-full border bg-card px-4 py-2 text-sm transition hover:border-primary hover:text-primary">
+            {/* The number is bold maroon when something is waiting, grey when it's 0 */}
             <span className={t.count > 0 ? "font-bold text-primary tabular-nums" : "tabular-nums text-muted-foreground"}>{t.count}</span> {t.label}
           </Link>
         ))}
@@ -97,6 +100,7 @@ export default function AdminOverviewPage() {
             {salesByDay.length === 0 ? <p className="text-muted-foreground">No completed sales yet.</p> : (
               // Bar chart: sales per day
               <ChartContainer config={salesConfig} className="h-56 w-full">
+                {/* margin top leaves room for the peso labels above the bars */}
                 <BarChart data={salesByDay} margin={{ top: 24 }}>
                   <CartesianGrid vertical={false} />
                   <XAxis dataKey="day" tickLine={false} axisLine={false} />
@@ -115,7 +119,9 @@ export default function AdminOverviewPage() {
           <CardContent>
             {/* Sideways bar chart: orders per status */}
             <ChartContainer config={statusConfig} className="h-56 w-full">
+              {/* layout="vertical" makes the bars go sideways, with the status names on the left */}
               <BarChart data={byStatus} layout="vertical" margin={{ left: 20, right: 32 }}>
+                {/* The number axis is hidden (the labels at the bar ends show the counts) */}
                 <XAxis type="number" allowDecimals={false} hide />
                 <YAxis type="category" dataKey="status" tickLine={false} axisLine={false} width={110} />
                 <ChartTooltip content={<ChartTooltipContent />} />
@@ -136,6 +142,7 @@ export default function AdminOverviewPage() {
           <Button asChild variant="outline" size="sm"><Link href="/admin/orders">All orders</Link></Button>
         </CardHeader>
         <CardContent className="flex flex-col divide-y">
+          {/* The 5 newest orders: number, shop, buyer, total and status */}
           {orders.length === 0 ? <p className="text-muted-foreground">No orders yet.</p> : orders.slice(0, 5).map((o) => (
             <div key={o.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm first:pt-0">
               <span><span className="font-medium">#{o.id}</span> · {shops.find((s) => s.id === o.shopId)?.name} · {users.find((u) => u.id === o.buyerId)?.name}</span>

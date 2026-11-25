@@ -26,6 +26,7 @@ const paymentLabel = { cash: "cash", gcash: "GCash", maya: "Maya" } as const;
 
 // The buyer's "My orders" page (/orders)
 export default function OrdersPage() {
+  // ready = done checking the login; orders = this buyer's orders; shops = for showing shop names
   const { user, ready } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
   const [shops, setShops] = useState<Shop[]>([]);
@@ -39,6 +40,7 @@ export default function OrdersPage() {
     });
     getShops().then(setShops);
   }
+  // Run refresh when the page opens and whenever the logged-in user changes
   useEffect(refresh, [user]);
 
   // Buyer cancels a Pending order (the stock goes back to the seller)
@@ -82,6 +84,7 @@ export default function OrdersPage() {
                 <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-2">
                   <div>
                     <CardTitle className="font-display">{shops.find((s) => s.id === o.shopId)?.name ?? "Shop"}</CardTitle>
+                    {/* Order number and the date it was placed, e.g. "Nov 24, 2026" */}
                     <CardDescription>Order #{o.id} · {new Date(o.createdAt).toLocaleDateString("en-PH", { month: "short", day: "numeric", year: "numeric" })}</CardDescription>
                   </div>
                   <OrderStatusBadge status={o.status} />
@@ -91,6 +94,7 @@ export default function OrdersPage() {
                   <ul className="text-sm">
                     {o.items.map((i) => (
                       <li key={i.productId + (i.variant ?? "")} className="flex justify-between gap-4">
+                        {/* e.g. "2 × Ube Pandesal (Large)" and its line total */}
                         <span>{i.quantity} × {i.name}{i.variant && ` (${i.variant})`}</span>
                         <span className="tabular-nums">₱{(i.price * i.quantity).toLocaleString()}</span>
                       </li>
@@ -103,6 +107,7 @@ export default function OrdersPage() {
                     <span className="font-semibold text-foreground tabular-nums justify-self-end">Total ₱{o.total.toLocaleString()}</span>
                   </div>
                   {/* Cancelled after paying by GCash or Maya: KampusMart doesn't hold the money, so the seller refunds it */}
+                  {/* (() => { ... })() runs a small function right here so we can look up the shop first */}
                   {o.status === "Cancelled" && o.paymentMethod !== "cash" && (() => {
                     const shop = shops.find((s) => s.id === o.shopId);
                     return (
@@ -113,6 +118,7 @@ export default function OrdersPage() {
                           <p>
                             This order was cancelled. If you sent ₱{o.total.toLocaleString()} by {paymentLabel[o.paymentMethod]}, contact{" "}
                             {shop ? <Link href={`/shops/${shop.id}`} className="underline underline-offset-2">{shop.name}</Link> : "the seller"}
+                            {/* tel: link: tapping the number on a phone starts a call */}
                             {shop?.contactNumber ? <> at <a href={`tel:${shop.contactNumber}`} className="tabular-nums underline underline-offset-2">{shop.contactNumber}</a></> : null}
                             {" "}to get your money back. KampusMart doesn&apos;t hold payments, so refunds come from the seller.
                           </p>
@@ -122,6 +128,7 @@ export default function OrdersPage() {
                   })()}
                   {/* Buyers can cancel until the seller confirms */}
                   {o.status === "Pending" && (
+                    // The warning text is different for cash and for GCash/Maya (paid already -> ask the seller for a refund)
                     <ConfirmButton title={`Cancel order #${o.id}?`} description={o.paymentMethod === "cash"
                       ? "The seller hasn't confirmed it yet, so you can still cancel. This can't be undone."
                       : `The seller hasn't confirmed it yet, so you can still cancel. If you already paid by ${paymentLabel[o.paymentMethod]}, contact the seller for a refund. This can't be undone.`} confirmLabel="Cancel order" onConfirm={() => cancel(o)}>
@@ -133,6 +140,7 @@ export default function OrdersPage() {
                     <ol className="grid grid-cols-4 gap-1">
                       {steps.map((s, i) => (
                         <li key={s} className="flex flex-col gap-1.5">
+                          {/* Each step's bar turns lagoon blue once the order reaches it (i <= at) */}
                           <span className={cn("h-1.5 rounded-full transition-colors duration-700", i <= at ? "bg-lagoon" : "bg-muted")} />
                           <span className={cn("text-[11px] leading-tight", i <= at ? "font-medium" : "text-muted-foreground")}>{s}</span>
                         </li>

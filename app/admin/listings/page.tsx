@@ -24,6 +24,7 @@ const tabs: { value: Status; label: string }[] = [
 export default function AdminListingsPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [shops, setShops] = useState<Shop[]>([]);
+  // Which tab is open (starts on "Waiting for review")
   const [tab, setTab] = useState<Status>("pending");
 
   // Load every product (newest first) and the shop names
@@ -31,11 +32,13 @@ export default function AdminListingsPage() {
     getAllProducts().then((list) => setProducts([...list].sort((a, b) => b.createdAt.localeCompare(a.createdAt))));
     getShops().then(setShops);
   }
+  // Load the lists when the page opens
   useEffect(refresh, []);
 
   // Approve, remove or restore one product, then reload the list
   async function setStatus(p: Product, status: Status) {
     await setProductStatus(p.id, status);
+    // e.g. "Ube Pandesal is now live."
     toast.success(`${p.name} ${status === "approved" ? "is now live" : status === "removed" ? "was removed" : "updated"}.`);
     refresh();
   }
@@ -49,6 +52,7 @@ export default function AdminListingsPage() {
       {/* Tabs with a count, e.g. "Live (45)" */}
       <Tabs value={tab} onValueChange={(v) => setTab(v as Status)}>
         <TabsList className="flex-wrap">
+          {/* Each tab shows how many products have that status */}
           {tabs.map((t) => <TabsTrigger key={t.value} value={t.value}>{t.label} ({products.filter((p) => p.status === t.value).length})</TabsTrigger>)}
         </TabsList>
       </Tabs>
@@ -70,11 +74,14 @@ export default function AdminListingsPage() {
                 <span className="text-sm text-muted-foreground">
                   <Link href={`/shops/${p.shopId}`} className="hover:text-primary">{shops.find((s) => s.id === p.shopId)?.name}</Link> · ₱{p.price.toLocaleString()} · {p.category} · {p.stock} in stock
                 </span>
+                {/* Description cut to one line */}
                 {p.description && <span className="line-clamp-1 text-sm text-muted-foreground">{p.description}</span>}
               </div>
               {/* Buttons depend on the status: Approve/Restore and Remove */}
               <div className="ml-20 flex gap-2 sm:ml-0">
+                {/* Approve (pending) or Restore (removed); live products don't need it */}
                 {p.status !== "approved" && <Button size="sm" onClick={() => setStatus(p, "approved")}>{p.status === "removed" ? "Restore" : "Approve"}</Button>}
+                {/* Reject (pending) or Remove (live), asking first; removed products don't need it */}
                 {p.status !== "removed" && (
                   <ConfirmButton
                     title={`${p.status === "pending" ? "Reject" : "Remove"} ${p.name}?`}

@@ -26,10 +26,12 @@ const sellerFaq = [
 function List({ items }: { items: string[][] }) {
   return (
     <div className="flex flex-col gap-2">
+      {/* One <details> box per question: the question is the <summary> you click, the answer shows when it opens */}
       {items.map(([q, a]) => (
         <details key={q} className="group rounded-xl border bg-card p-4 transition open:shadow-sm [&_summary::-webkit-details-marker]:hidden">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">
             {q}
+            {/* The + turns 45° into an x while the answer is open (group-open) */}
             <span className="grid size-6 shrink-0 place-items-center rounded-full bg-muted text-lg leading-none transition group-open:rotate-45">+</span>
           </summary>
           <p className="pt-3 text-sm">{a}</p>

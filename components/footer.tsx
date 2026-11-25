@@ -39,6 +39,7 @@ export function Footer() {
     <footer className="mt-20 bg-brand text-brand-foreground">
       {/* Thin marigold-and-lagoon stripe on top */}
       <div aria-hidden className="h-1.5 bg-gradient-to-r from-accent via-lagoon to-accent" />
+      {/* 4 columns on medium screens and up (the first one wider), stacked on phones */}
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
         {/* Left column: logo, short description, location and email */}
         <div className="flex flex-col gap-4">
@@ -50,6 +51,7 @@ export function Footer() {
             The marketplace for student-owned businesses, from PUP to any campus. Made by Iskolars, for every student.
           </p>
           <div className="flex flex-col gap-1.5 text-sm text-brand-foreground/75">
+            {/* Location and team email */}
             <span className="flex items-center gap-2"><MapPin className="size-4" /> PUP Sta. Mesa, Manila</span>
             <span className="flex items-center gap-2"><Mail className="size-4" /> kampusmartstamesa@gmail.com</span>
           </div>
@@ -59,6 +61,7 @@ export function Footer() {
         {columns.map((col) => (
           <nav key={col.title} aria-label={col.title} className="flex flex-col gap-3">
             <h2 className="font-display font-semibold text-accent">{col.title}</h2>
+            {/* Each link nudges right a little on hover */}
             {col.links.map((l) => (
               <Link key={l.href} href={l.href} className="w-fit text-sm text-brand-foreground/80 transition hover:translate-x-0.5 hover:text-brand-foreground">
                 {l.label}

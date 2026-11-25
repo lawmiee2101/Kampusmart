@@ -13,6 +13,7 @@ export function formatSchedule(value: string) {
 export function normalizeFacebookUrl(input: string) {
   let url = input.trim();
   if (!url) return "";
+  // Sellers often paste "facebook.com/myshop" without https://, so we add it
   if (!/^https?:\/\//i.test(url)) url = "https://" + url;
   try {
     // Get just the website part, e.g. "facebook.com"

@@ -26,12 +26,14 @@ import type { Product, Shop } from "@/lib/types";
 export default function ProductPage() {
   // The product id from the address, e.g. "p1"
   const { id } = useParams<{ id: string }>();
+  // Tools: page navigation, the cart, the wishlist, the "log in first" check, and who is logged in
   const router = useRouter();
   const { add } = useCart();
   const { has, toggle } = useWishlist();
   const requireLogin = useRequireLogin();
   const { user } = useAuth();
 
+  // null = no such product
   const [product, setProduct] = useState<Product | null | undefined>(undefined); // undefined = still loading
   // shop = who sells it, more = other items from that shop, photo = which photo is showing, variant/qty = what the buyer picked
   const [shop, setShop] = useState<Shop>();
@@ -43,8 +45,10 @@ export default function ProductPage() {
   // Load the product, then its shop and up to 4 more items from the same shop
   useEffect(() => {
     getProduct(id).then(async (p) => {
+      // Not found: save null so the page shows "Product not found"
       setProduct(p ?? null);
       if (!p) return;
+      // Pre-select the first option (e.g. "Small") if the product has options
       setVariant(p.variants?.[0]);
       setShop(await getShop(p.shopId));
       setMore((await getProducts({ shopId: p.shopId })).filter((x) => x.id !== p.id).slice(0, 4));
@@ -63,7 +67,7 @@ export default function ProductPage() {
     );
   }
 
-  {/* No such product (or not approved yet): show a message */}
+  // No such product (or not approved yet): show a message
   if (product === null || product.status !== "approved") {
     return (
       <Empty>
@@ -85,8 +89,10 @@ export default function ProductPage() {
   // Add to cart (asks to log in first), then show a toast with a "View cart" shortcut
   function addToCart() {
     if (!requireLogin("add items to your cart")) return;
+    // Add this product, with the chosen quantity and option, to the cart
     add({ productId: product!.id, quantity: qty, variant });
     toast.success(`Added ${qty} × ${product!.name} to your cart`, {
+      // The toast gets a button that opens the cart
       action: { label: "View cart", onClick: () => router.push("/cart") },
     });
   }
@@ -111,6 +117,7 @@ export default function ProductPage() {
             {product.photos.length > 1 && (
               <div className="flex gap-2">
                 {product.photos.map((src, i) => (
+                  // The picked thumbnail gets a maroon border; the others are faded until hovered
                   <button key={src} onClick={() => setPhoto(i)} aria-label={`Photo ${i + 1}`}
                     className={cn("relative size-16 overflow-hidden rounded-lg border-2 transition", i === photo ? "border-primary" : "border-transparent opacity-70 hover:opacity-100")}>
                     <Image src={src} alt="" fill sizes="64px" className="object-cover" />
@@ -140,6 +147,7 @@ export default function ProductPage() {
                 <span className="text-sm font-medium">Option</span>
                 <div className="flex flex-wrap gap-2">
                   {product.variants.map((v) => (
+                    // The picked option is a filled button, the others are outlined
                     <Button key={v} size="sm" variant={v === variant ? "default" : "outline"} onClick={() => setVariant(v)}>{v}</Button>
                   ))}
                 </div>
@@ -170,6 +178,7 @@ export default function ProductPage() {
               {/* Wishlist heart */}
               <Button size="icon-lg" variant="outline" className="size-10" aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
                 onClick={() => requireLogin("save items to your wishlist") && toast(toggle(product.id) ? "Saved to your wishlist" : "Removed from wishlist")}>
+                {/* key replays the pop animation each time the heart is toggled */}
                 <Heart key={String(saved)} className={cn("pop", saved && "fill-primary text-primary")} />
               </Button>
             </div>
@@ -178,6 +187,7 @@ export default function ProductPage() {
             {/* The shop */}
             {shop && (
               <Link href={`/shops/${shop.id}`} className="group flex items-center gap-3 rounded-2xl border bg-card p-4 transition hover:border-primary/40 hover:shadow-md">
+                {/* Shop logo (or its first 2 letters), name, and where it does pickups */}
                 <Avatar className="size-12 ring-2 ring-accent">
                   <AvatarImage src={shop.logo} alt="" />
                   <AvatarFallback>{shop.name.slice(0, 2)}</AvatarFallback>

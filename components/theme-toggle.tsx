@@ -15,6 +15,7 @@ const useMounted = () => useSyncExternalStore(() => () => {}, () => true, () => 
 
 // The light/dark button in the navbar
 export function ThemeToggle({ className }: { className?: string }) {
+  // resolvedTheme = the theme actually showing ("light" or "dark"), setTheme = change and save it
   const { resolvedTheme, setTheme } = useTheme();
   const mounted = useMounted();
   const dark = mounted && resolvedTheme === "dark";
@@ -35,18 +36,23 @@ export function ThemeToggle({ className }: { className?: string }) {
     if (!document.startViewTransition || reduce) { apply(); return; }
 
     // Circle grows from the middle of the button until it covers the whole screen
+    // Find the middle of the button
     const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
     const x = left + width / 2, y = top + height / 2;
+    // Measure the distance to the farthest corner of the screen: that's how big the circle must grow
     const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
 
     html.classList.add("theme-vt"); // the whole page (navbar included) animates together
+    // The browser takes a picture of the page, switches the theme, then animates between the old and new picture
     const t = document.startViewTransition(apply);
     t.ready.then(() => {
+      // Grow a circle from the button to that size, revealing the new theme (0.55s)
       html.animate(
         { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
         { duration: 550, easing: "cubic-bezier(.2,.8,.2,1)", pseudoElement: "::view-transition-new(root)" }
       );
     }).catch(() => { /* animation skipped (e.g. tab hidden): the theme still changes */ });
+    // When it's over, remove the helper class
     t.finished.catch(() => {}).finally(() => html.classList.remove("theme-vt"));
     // Safety net: if the browser can't draw the animation (e.g. window minimized), switch instantly
     setTimeout(() => { if (html.classList.contains("dark") !== (next === "dark")) t.skipTransition(); }, 400);

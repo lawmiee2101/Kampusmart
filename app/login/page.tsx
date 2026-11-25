@@ -1,3 +1,5 @@
+// Login page (/login): Google sign-in, email + password, and one-tap demo accounts.
+// No "I agree" box here: people logging in already agreed when they signed up.
 "use client";
 
 import { useState } from "react";
@@ -16,15 +18,18 @@ import { AuthShell } from "@/components/auth-shell";
 import { GoogleButton } from "@/components/google-button";
 import { PasswordInput } from "@/components/password-input";
 
+// The three one-tap demo buttons at the bottom (they also work offline, for the presentation)
 const demoAccounts = [
   { label: "Student", email: "buyer@kampusmart.test", icon: GraduationCap },
   { label: "Seller", email: "seller@kampusmart.test", icon: Store },
   { label: "Admin", email: "admin@kampusmart.test", icon: ShieldCheck },
 ];
 
+// Where each kind of account lands after logging in: admins -> admin dashboard, sellers -> seller dashboard, buyers -> home
 const homeFor = (u: User) => (u.role === "admin" ? "/admin" : u.role === "seller" ? "/seller" : "/");
 
 export default function LoginPage() {
+  // email/password = what's typed, error = message under the email box, busy = disables the buttons while logging in
   const { login } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -32,6 +37,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  // Logs in with an email (used by the form, the demo buttons and the pretend Google chooser)
   async function logInAs(address: string) {
     setBusy(true);
     setError("");
@@ -41,7 +47,9 @@ export default function LoginPage() {
       setError("No account uses that email. Check the spelling or sign up.");
       return;
     }
+    // Greet them by first name
     toast.success(`Welcome back, ${user.name.split(" ")[0]}!`);
+    // ?next=/cart means they were sent here from the cart, so go back there after logging in
     const next = new URLSearchParams(window.location.search).get("next");
     // Only go back to a page on this site ("//x" or "/\\x" would leave it)
     const safe = next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\");
@@ -83,6 +91,7 @@ export default function LoginPage() {
 
         <FieldSeparator>or</FieldSeparator>
 
+        {/* Email + password form. Enter or the Sign in button runs logInAs with the typed email */}
         <form className="flex flex-col gap-5" onSubmit={(e) => { e.preventDefault(); logInAs(email); }}>
           <Field data-invalid={!!error || undefined}>
             <FieldLabel htmlFor="email">Email</FieldLabel>
@@ -103,6 +112,7 @@ export default function LoginPage() {
             {error && <FieldError>{error}</FieldError>}
           </Field>
 
+          {/* Password box with the "Forgot your password?" link beside its label */}
           <Field>
             <div className="flex items-center justify-between">
               <FieldLabel htmlFor="password">Password</FieldLabel>
@@ -119,6 +129,7 @@ export default function LoginPage() {
             />
           </Field>
 
+          {/* Shows "Signing in..." while it works */}
           <Button type="submit" size="lg" className="h-11 text-base" disabled={busy}>
             {busy ? "Signing in..." : "Sign in"}
           </Button>
@@ -133,6 +144,7 @@ export default function LoginPage() {
 
         <FieldSeparator>or try a demo account</FieldSeparator>
 
+        {/* Demo account buttons: Student, Seller, Admin */}
         <div className="grid grid-cols-3 gap-2">
           {demoAccounts.map(({ label, email: demo, icon: Icon }) => (
             <Button
@@ -148,6 +160,7 @@ export default function LoginPage() {
             </Button>
           ))}
         </div>
+        {/* Small note that changes with the mode */}
         <p className="text-center text-xs text-muted-foreground">
           {isLocalMode
             ? "Offline demo mode: any password works for seed accounts."

@@ -17,12 +17,14 @@ import type { Product, Shop } from "@/lib/types";
 
 // The category chips (same six categories as everywhere else)
 const categories = ["Food", "Clothing", "Crafts", "Accessories", "School Supplies", "Services"];
+// The three sort choices in the Sort dropdown
 type Sort = "newest" | "price-asc" | "price-desc";
 
 // Reads ?q= and ?category= from the address. When they change (e.g. a search from the navbar),
 // the key changes too, so the catalog starts fresh with the new values.
 export default function CatalogPage() {
   return (
+    // useSearchParams (reading the address) must sit inside Suspense in Next.js; fallback={null} shows nothing for that split second
     <Suspense fallback={null}>
       <CatalogFromUrl />
     </Suspense>
@@ -34,6 +36,7 @@ function CatalogFromUrl() {
   const params = useSearchParams();
   const q = params.get("q") ?? "";
   const cat = params.get("category") ?? "";
+  // Only accept a category from the address if it's one of our six (so ?category=junk is ignored)
   return <Catalog key={params.toString()} initialQ={q} initialCategory={categories.includes(cat) ? cat : ""} />;
 }
 
@@ -46,6 +49,7 @@ function Catalog({ initialQ, initialCategory }: { initialQ: string; initialCateg
   // Price range picked with the two-handle slider. ceiling = most expensive item.
   const [ceiling, setCeiling] = useState(1000);
   const [range, setRange] = useState<[number, number]>([0, 1000]);
+  // Left handle at ₱0 or right handle at the top = no limit on that side, so we don't filter by it
   const min = range[0] > 0 ? range[0] : undefined;
   const max = range[1] < ceiling ? range[1] : undefined;
   const [sort, setSort] = useState<Sort>("newest");
@@ -59,6 +63,7 @@ function Catalog({ initialQ, initialCategory }: { initialQ: string; initialCateg
     getShops().then(setShops);
     // Slider goes from ₱0 to the most expensive product, rounded up to the next ₱50
     getProducts().then((all) => {
+      // e.g. most expensive ₱235 -> slider goes up to ₱250
       const top = Math.ceil(Math.max(50, ...all.map((p) => p.price)) / 50) * 50;
       setCeiling(top);
       setRange([0, top]);
@@ -67,6 +72,7 @@ function Catalog({ initialQ, initialCategory }: { initialQ: string; initialCateg
 
   // Reload the results every time the search, category or max price changes.
   useEffect(() => {
+    // "all" sellers means no seller filter; the database (or local list) returns only the matches
     getProducts({ q, category: category || undefined, min, max, shopId: shopId === "all" ? undefined : shopId }).then((list) => {
       setProducts(list);
       setLoading(false);
@@ -75,6 +81,7 @@ function Catalog({ initialQ, initialCategory }: { initialQ: string; initialCateg
 
   // Sort a copy of the results in the chosen order
   const sorted = [...products].sort((a, b) =>
+    // Low to high, high to low, or newest first (default)
     sort === "price-asc" ? a.price - b.price : sort === "price-desc" ? b.price - a.price : b.createdAt.localeCompare(a.createdAt)
   );
   // Shop name from its id, and whether any filter is on (shows "Clear filters")
@@ -123,6 +130,7 @@ function Catalog({ initialQ, initialCategory }: { initialQ: string; initialCateg
           onValueChange={(v) => setRange([v[0], v[1]])} className="flex-1" />
         {/* Boxes for typing exact amounts */}
         <div className="flex shrink-0 items-center gap-2 text-sm">
+          {/* Typing a minimum above the maximum (or the other way) is clamped so the range never flips */}
           <PriceBox label="Minimum price" value={range[0]} onChange={(v) => setRange([Math.min(v, range[1]), range[1]])} />
           <span className="text-muted-foreground">to</span>
           <PriceBox label="Maximum price" value={range[1]} onChange={(v) => setRange([range[0], Math.max(v, range[0])])} />
@@ -136,6 +144,7 @@ function Catalog({ initialQ, initialCategory }: { initialQ: string; initialCateg
         </ToggleGroup>
         {/* "Clear filters" only shows when something is filtered */}
         {filtering && (
+          // Reset every filter back to the start
           <Button variant="ghost" size="sm" onClick={() => { setQ(""); setCategory(""); setShopId("all"); setRange([0, ceiling]); }}>
             <X data-icon="inline-start" /> Clear filters
           </Button>
@@ -170,8 +179,10 @@ function Catalog({ initialQ, initialCategory }: { initialQ: string; initialCateg
 // A small "₱ [ 120 ]" box that stays in sync with the slider.
 function PriceBox({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
   return (
+    // focus-within: the whole box gets a ring while you're typing in it
     <label className="flex h-9 items-center gap-1 rounded-lg border bg-background px-2 focus-within:ring-2 focus-within:ring-ring/40">
       <span className="text-muted-foreground">₱</span>
+      {/* value || "" shows an empty box instead of 0, so it's easy to type over */}
       <input aria-label={label} type="number" min={0} value={value || ""} placeholder="0" className="w-14 bg-transparent tabular-nums outline-none"
         onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))} />
     </label>

@@ -31,8 +31,10 @@ export function SellerGuard({ children }: { children: React.ReactNode }) {
   // Load the seller's shop for the header (and again when they save their profile)
   useEffect(() => {
     if (user?.role !== "seller") return;
+    // getShopByOwner finds the shop whose ownerId is this seller
     const load = () => { getShopByOwner(user.id).then(setShop); };
     load();
+    // "km:data" fires whenever something is saved, e.g. after they edit their shop profile
     window.addEventListener("km:data", load);
     return () => window.removeEventListener("km:data", load);
   }, [user]);
@@ -49,6 +51,7 @@ export function SellerGuard({ children }: { children: React.ReactNode }) {
           <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
             <Avatar className="size-12 shrink-0 ring-2 ring-accent sm:size-14">
               <AvatarImage src={shop.logo} alt="" />
+              {/* No logo: show the first 2 letters of the shop name instead */}
               <AvatarFallback className="font-bold">{shop.name.slice(0, 2)}</AvatarFallback>
             </Avatar>
             <div className="flex min-w-0 flex-col">

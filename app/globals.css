@@ -1,8 +1,5 @@
-/* ============================================================
-   app/globals.css
-   Global styles for KampusMart: loads Tailwind and shadcn,
-   defines our colors and fonts, and sets page-wide defaults.
-   ============================================================ */
+/* Global styles for KampusMart: loads Tailwind and shadcn,
+   defines our colors and fonts, and sets page-wide defaults. */
 
 /* Load Tailwind, shadcn's animations, and shadcn's base styles */
 @import "tailwindcss";
@@ -12,24 +9,22 @@
 /* Lets "dark:" classes work inside anything with the .dark class */
 @custom-variant dark (&:is(.dark *));
 
-/* ============================================================
-   @theme inline
+/* @theme inline
    Connects our color and font variables to Tailwind class names.
    Example: --color-primary lets us write "bg-primary" or
-   "text-primary". The actual colors are in :root below.
-   ============================================================ */
+   "text-primary". The actual colors are in :root below. */
 @theme inline {
-  /* ----- Page ----- */
+  /* Page */
   --color-background: var(--background);   /* bg-background: page background */
   --color-foreground: var(--foreground);   /* text-foreground: main text */
 
-  /* ----- Fonts (loaded in app/layout.tsx) ----- */
+  /* Fonts (loaded in app/layout.tsx) */
   --font-sans: var(--font-jakarta);         /* font-sans: body text (default everywhere) */
   --font-mono: ui-monospace, monospace;     /* font-mono: code-style text (rarely used) */
   --font-heading: var(--font-bricolage);    /* font-heading: shadcn's titles */
   --font-display: var(--font-bricolage);    /* font-display: our own headings and shop names */
 
-  /* ----- Sidebar (dashboard side menus) ----- */
+  /* Sidebar (dashboard side menus) */
   --color-sidebar-ring: var(--sidebar-ring);                                 /* focus outline inside the sidebar */
   --color-sidebar-border: var(--sidebar-border);                             /* sidebar dividers */
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);       /* text on a hovered sidebar item */
@@ -39,19 +34,19 @@
   --color-sidebar-foreground: var(--sidebar-foreground);                     /* normal sidebar text */
   --color-sidebar: var(--sidebar);                                           /* sidebar background */
 
-  /* ----- Charts (seller sales summary, admin overview) ----- */
+  /* Charts (seller sales summary, admin overview) */
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
 
-  /* ----- Forms and borders ----- */
+  /* Forms and borders */
   --color-ring: var(--ring);           /* outline when you Tab to a button or input */
   --color-input: var(--input);         /* border of input boxes */
   --color-border: var(--border);       /* all other borders and dividers */
 
-  /* ----- Status and emphasis ----- */
+  /* Status and emphasis */
   --color-destructive: var(--destructive);                   /* red: delete, cancel, errors */
   --color-accent-foreground: var(--accent-foreground);       /* text on marigold highlights */
   --color-accent: var(--accent);                             /* marigold highlight background */
@@ -66,13 +61,13 @@
   --color-brand: var(--brand);                               /* maroon panels (hero, footer) in both themes */
   --color-brand-foreground: var(--brand-foreground);         /* text on brand panels */
 
-  /* ----- Pop-ups and cards ----- */
+  /* Pop-ups and cards */
   --color-popover-foreground: var(--popover-foreground);   /* text in dropdowns */
   --color-popover: var(--popover);                         /* dropdown background */
   --color-card-foreground: var(--card-foreground);         /* text inside cards */
   --color-card: var(--card);                               /* card background */
 
-  /* ----- Corner roundness, all based on --radius ----- */
+  /* Corner roundness, all based on --radius */
   --radius-sm: calc(var(--radius) * 0.6);    /* small (badges) */
   --radius-md: calc(var(--radius) * 0.8);    /* medium (inputs, buttons) */
   --radius-lg: var(--radius);                /* standard (cards, photos) */
@@ -82,25 +77,23 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* ============================================================
-   :root
+/* :root
    The actual KampusMart colors (light mode).
    Palette: Maroon #7B1E2B, Marigold #F2B33D, Lagoon #2E7D74,
-            Ink #1E1D24, Paper #FBFAF7, Line #E4E1DA
-   ============================================================ */
-   
+   Ink #1E1D24, Paper #FBFAF7, Line #E4E1DA */
+
 :root {
-  /* ----- Page ----- */
+  /* Page */
   --background: #FBFAF7;            /* Paper: off-white page background */
   --foreground: #1E1D24;            /* Ink: main text color */
 
-  /* ----- Cards and pop-ups ----- */
+  /* Cards and pop-ups */
   --card: #FFFFFF;                  /* white cards stand out from the page */
   --card-foreground: #1E1D24;
   --popover: #FFFFFF;               /* white dropdowns and menus */
   --popover-foreground: #1E1D24;
 
-  /* ----- Buttons and highlights ----- */
+  /* Buttons and highlights */
   --primary: #7B1E2B;               /* Maroon: main buttons, links, logo */
   --primary-foreground: #FFFFFF;    /* white text on maroon */
   --secondary: #F1EEE8;             /* light beige: less important buttons */
@@ -115,22 +108,22 @@
   --brand-foreground: #FFFFFF;
   --destructive: #C42B1C;           /* red: cancel, delete, errors (white text on it passes 4.5:1) */
 
-  /* ----- Borders and focus ----- */
+  /* Borders and focus */
   --border: #E4E1DA;                /* Line: borders and dividers */
   --input: #E4E1DA;                 /* input box borders */
   --ring: #7B1E2B;                  /* maroon focus outline for keyboard users */
 
-  /* ----- Chart colors ----- */
+  /* Chart colors */
   --chart-1: #7B1E2B;               /* Maroon */
   --chart-2: #F2B33D;               /* Marigold */
   --chart-3: #2E7D74;               /* Lagoon */
   --chart-4: #B5838D;               /* soft rose */
   --chart-5: #6B6873;               /* gray */
 
-  /* ----- Corner roundness ----- */
+  /* Corner roundness */
   --radius: 0.75rem;                /* base roundness for everything */
 
-  /* ----- Sidebar ----- */
+  /* Sidebar */
   --sidebar: #FFFFFF;
   --sidebar-foreground: #1E1D24;
   --sidebar-primary: #7B1E2B;
@@ -141,21 +134,23 @@
   --sidebar-ring: #7B1E2B;
 }
 
-/* ============================================================
-   .dark
+/* .dark
    Dark mode (toggle in the navbar). Same brand, tuned for a dark
    background: maroon text and buttons switch to marigold so they stay readable
-   (at least 4.5:1 contrast), and the big maroon panels stay maroon.
-   ============================================================ */
+   (at least 4.5:1 contrast), and the big maroon panels stay maroon. */
 .dark {
+  /* Page */
   --background: #141217;            /* near-black with a hint of plum */
   --foreground: #F3F0EA;            /* warm paper white */
+  /* Cards and pop-ups: one step lighter than the page */
   --card: #1D1A21;
   --card-foreground: #F3F0EA;
   --popover: #1D1A21;
   --popover-foreground: #F3F0EA;
+  /* Buttons and highlights */
   --primary: #D8B36A;               /* soft gold: marigold toned down so it doesn't glow on dark */
   --primary-foreground: #1E1D24;
+  /* Grey surfaces and quieter text */
   --secondary: #26222B;
   --secondary-foreground: #F3F0EA;
   --muted: #26222B;
@@ -164,17 +159,22 @@
   --accent-foreground: #1E1D24;
   --lagoon: #6FA79E;                /* muted teal */
   --lagoon-foreground: #0F1A19;
+  /* The maroon used for the big panels (hero, footer, splash) */
   --brand: #6E1A27;
   --brand-foreground: #FFFFFF;
+  /* Red for errors and delete buttons */
   --destructive: oklch(0.704 0.191 22.216);
+  /* Borders, input outlines and focus ring */
   --border: #322D38;
   --input: #3A3540;
   --ring: #D8B36A;
+  /* Chart colors */
   --chart-1: #D8B36A;
   --chart-2: #6FA79E;
   --chart-3: #ABA5B3;
   --chart-4: #8A8392;
   --chart-5: #5E5866;
+  /* Sidebar (dashboard side menus) */
   --sidebar: #1D1A21;
   --sidebar-foreground: #F3F0EA;
   --sidebar-primary: #D8B36A;
@@ -183,13 +183,12 @@
   --sidebar-accent-foreground: #F3F0EA;
   --sidebar-border: #322D38;
   --sidebar-ring: #D8B36A;
+  /* Tells the browser to draw its own parts (scrollbars, date pickers) in dark colors */
   color-scheme: dark;
 }
 
-/* ============================================================
-   @layer base
-   Page-wide defaults applied to every element.
-   ============================================================ */
+/* @layer base
+   Page-wide defaults applied to every element. */
 @layer base {
   /* Every element uses our border color and focus outline color by default */
   * {
@@ -211,15 +210,16 @@
   }
 }
 
-/* ============================================================
-   Scroll reveal: add className="reveal" to fade + slide a section
+/* Scroll reveal: add className="reveal" to fade + slide a section
    in as it scrolls into view. Pure CSS (scroll-driven animation),
-   so no JavaScript. Browsers without support just show it normally.
-   ============================================================ */
+   so no JavaScript. Browsers without support just show it normally. */
+/* The animation: start 24px lower, slightly smaller and invisible, end in place */
 @keyframes reveal-in {
   from { opacity: 0; transform: translateY(24px) scale(0.98); }
   to   { opacity: 1; transform: none; }
 }
+/* Only in browsers that support scroll-driven animations, and only if motion is allowed.
+   view() ties the animation to the element's position on screen: it plays as the element enters (0% to 60%) */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .reveal {
@@ -229,41 +229,48 @@
     }
   }
 }
-/* ============================================================
-   Motion helpers (all turned off for people who prefer less motion)
+/* Motion helpers (all turned off for people who prefer less motion)
    - .marquee      : a row that scrolls sideways forever (shop names)
    - .float-slow   : gently bobs up and down (hero photos)
-   - .stagger > *  : children fade up one after another
-   ============================================================ */
+   - .stagger > *  : children fade up one after another */
+/* Slide left by half the width: the list is shown twice, so after half it looks exactly like the start */
 @keyframes marquee {
   from { transform: translateX(0); }
   to   { transform: translateX(-50%); }
 }
+/* Bob up 12px and back, keeping each photo's own tilt (--tilt) */
 @keyframes float-y {
   0%, 100% { transform: translateY(0) rotate(var(--tilt, 0deg)); }
   50%      { transform: translateY(-12px) rotate(var(--tilt, 0deg)); }
 }
+/* Fade in while moving up 16px */
 @keyframes fade-up {
   from { opacity: 0; transform: translateY(16px); }
   to   { opacity: 1; transform: none; }
 }
+/* Tilt left and right once (icons on hover) */
 @keyframes wiggle {
   0%, 100% { transform: rotate(0); }
   25% { transform: rotate(-12deg); }
   75% { transform: rotate(12deg); }
 }
+/* Grow to 135% and back (heart and cart badge) */
 @keyframes pop {
   0% { transform: scale(1); }
   40% { transform: scale(1.35); }
   100% { transform: scale(1); }
 }
 
+/* The classes that use the animations above, only when motion is allowed */
 @media (prefers-reduced-motion: no-preference) {
   .marquee { animation: marquee 40s linear infinite; will-change: transform; }
   .float-slow { animation: float-y 6s ease-in-out infinite; will-change: transform; }
+  /* Negative delays start each photo partway through, so they don't bob in sync */
   .float-slow.delay-1 { animation-delay: -2s; }
   .float-slow.delay-2 { animation-delay: -4s; }
   .stagger > * { animation: fade-up 0.5s ease-out both; }
+  /* nth-child: the 1st child starts at 0ms, the 2nd at 60ms, ... so they appear one by one.
+     Items after the 8th all use 480ms so long lists don't take forever */
   .stagger > *:nth-child(1) { animation-delay: 0ms; }
   .stagger > *:nth-child(2) { animation-delay: 60ms; }
   .stagger > *:nth-child(3) { animation-delay: 120ms; }
@@ -278,26 +285,30 @@
 }
 /* Hero "by students": a marigold underline that grows from left to right (no image needed) */
 .hero-underline {
+  /* A gradient line along the bottom of the text, 0.09em thick */
   padding-bottom: 0.08em;
   background: linear-gradient(currentColor, currentColor) left bottom / 100% 0.09em no-repeat;
 }
 @media (prefers-reduced-motion: no-preference) {
   .hero-underline { animation: underline-grow 0.9s cubic-bezier(.2,.8,.2,1) 0.5s both; }
 }
+/* Grows the line from 0% wide to full width (it starts 0.5s after the page loads) */
 @keyframes underline-grow { from { background-size: 0% 0.09em; } }
+/* Unused helper: a bar that slides across (kept for loading states) */
 @keyframes loading-bar { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
 
-/* ============================================================
-   Page transitions (React <ViewTransition> in app/template.tsx)
-   Old page leaves fast, new page rises in. The navbar stays still.
-   ============================================================ */
+/* Page transitions (React <ViewTransition> in app/template.tsx)
+   Old page leaves fast, new page rises in. The navbar stays still. */
+/* The snapshot layer doesn't block clicks while the animation runs */
 ::view-transition { pointer-events: none; }
 /* The two pages overlap slightly (a crossfade), so there is never a blank frame between them */
 ::view-transition-old(.page-out) { animation: 160ms cubic-bezier(.4,0,1,1) both vt-fade-out; }
 ::view-transition-new(.page-in)  { animation: 300ms cubic-bezier(.2,.7,.2,1) 50ms both vt-rise-in; }
+/* Old page: fade out and nudge up 4px. New page: fade in from 10px lower */
 @keyframes vt-fade-out { to { opacity: 0; transform: translateY(-4px); } }
 @keyframes vt-rise-in  { from { opacity: 0; transform: translateY(10px); } }
 
+/* The navbar (named site-header) doesn't animate between pages and stays on top */
 ::view-transition-group(site-header) { animation: none; z-index: 100; }
 ::view-transition-old(site-header) { display: none; }
 ::view-transition-new(site-header) { animation: none; }
@@ -306,6 +317,7 @@
 ::view-transition-old(dash-nav), ::view-transition-old(dash-head) { display: none; }
 ::view-transition-new(dash-nav), ::view-transition-new(dash-head) { animation: none; }
 
+/* Reduce motion: page changes happen instantly */
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-old(*), ::view-transition-new(*), ::view-transition-group(*) {
     animation-duration: 0s !important; animation-delay: 0s !important;
@@ -319,6 +331,8 @@
   background: var(--accent); box-shadow: 0 0 8px color-mix(in oklab, var(--accent) 60%, transparent);
   transform-origin: left; transform: scaleX(0); opacity: 0;
 }
+/* loading: grows to 85% slowly (6s) so it never seems finished too early.
+   done: jumps to 100%, then fades out */
 .nav-progress[data-phase="loading"] { opacity: 1; transform: scaleX(.85); transition: transform 6s cubic-bezier(.1,.6,.2,1), opacity 150ms; }
 .nav-progress[data-phase="done"] { opacity: 0; transform: scaleX(1); transition: transform 200ms ease-out, opacity 300ms 150ms; }
 
@@ -328,6 +342,7 @@
   background: linear-gradient(90deg, var(--accent), var(--lagoon));
   transform-origin: left; transform: scaleX(0);
 }
+/* scroll(root) ties the animation to how far the page is scrolled: 0% at the top, 100% at the bottom */
 @supports (animation-timeline: scroll()) {
   .scroll-progress { animation: grow-x linear both; animation-timeline: scroll(root); }
 }
@@ -335,6 +350,7 @@
 
 /* Spotlight: a soft glow that follows the mouse over a card (see product-card.tsx) */
 .spotlight { position: relative; }
+/* A soft marigold circle centered on the mouse (--mx/--my are set by product-card.tsx), hidden until hover */
 .spotlight::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   background: radial-gradient(220px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklab, var(--accent) 22%, transparent), transparent 70%);
@@ -343,10 +359,12 @@
 .spotlight:hover::after { opacity: 1; }
 
 /* Big outlined words band on the home page */
+/* Only the letters' outline is drawn (maroon stroke), the inside is see-through */
 .text-outline { -webkit-text-stroke: 2px var(--brand); color: transparent; }
 
 /* Notifications: put the X close button inside, on the right */
 [data-sonner-toast][data-styled="true"] { padding-right: 2.75rem !important; }
+/* Sonner's X button moved from the top-left corner to the middle of the right side */
 [data-sonner-toast] [data-close-button] {
   left: auto !important; right: 0.6rem !important; top: 50% !important;
   transform: translateY(-50%) !important;
@@ -362,6 +380,7 @@
 body { -webkit-user-select: none; user-select: none; }
 input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
 img { pointer-events: none; } /* photos can't be dragged out; clicks still reach the link or button around them */
+/* Typing cursor in maroon, a maroon-tinted scrollbar, and underlines a little lower than default */
 input, textarea { caret-color: var(--primary); }
 html { scrollbar-color: color-mix(in oklab, var(--primary) 45%, transparent) transparent; }
 a { text-underline-offset: 0.2em; }
@@ -369,33 +388,40 @@ a { text-underline-offset: 0.2em; }
 /* Light/dark switch (components/theme-toggle.tsx): the new theme is revealed in a growing
    circle. During it, the navbar joins the page snapshot so everything moves as one. */
 html.theme-vt::view-transition-old(root),
+/* Turn off the default fade, so only the circle reveal (in theme-toggle.tsx) plays */
 html.theme-vt::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+/* The navbar normally has its own transition name; remove it so it's part of the circle reveal */
 html.theme-vt header { view-transition-name: none !important; }
 
-/* ============================================================
-   Loading screen (components/splash.tsx), matching the Figma storyboard:
-   0–350ms logo in · 350–1000ms bar fills · then slides up and away
-   ============================================================ */
+/* Loading screen (components/splash.tsx), matching the Figma storyboard:
+   0–350ms logo in · 350–1000ms bar fills · then slides up and away */
 .splash {
   position: fixed; inset: 0; z-index: 100;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   background: var(--brand); color: var(--brand-foreground); overflow: hidden;
   transition: transform 480ms cubic-bezier(.7,0,.3,1);
 }
+/* Already shown this session (data-nosplash set by the script in layout.tsx): hide straight away */
 html[data-nosplash] .splash { display: none; }
 .splash { will-change: transform; }
+/* leave: slide the whole screen up, after the bar finishes (220ms) */
 .splash[data-phase="leave"] { transform: translateY(-100%); transition-delay: 220ms; }
+/* The two big blurred glows in the corners */
 .splash-glow { position: absolute; border-radius: 9999px; filter: blur(90px); pointer-events: none; }
 .splash-glow-a { width: 55vmax; height: 55vmax; right: -18vmax; top: -22vmax; background: color-mix(in oklab, var(--accent) 32%, transparent); }
 .splash-glow-b { width: 50vmax; height: 50vmax; left: -22vmax; bottom: -24vmax; background: rgb(0 0 0 / 0.28); }
+/* Logo, word and bar stacked in the middle, each with its own entrance animation and start time */
 .splash-lockup { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1rem; }
 .splash-logo { animation: splash-in 350ms cubic-bezier(.2,.8,.2,1) both; }
 .splash-word { animation: splash-rise 420ms cubic-bezier(.2,.8,.2,1) 120ms both; }
 .splash-track { width: 12rem; height: 4px; border-radius: 9999px; background: rgb(255 255 255 / 0.18); overflow: hidden; animation: splash-fade 250ms ease 300ms both; }
 .splash-bar { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--accent); transform-origin: left; animation: splash-fill 1600ms cubic-bezier(.1,.7,.2,1) 350ms both; }
+/* When leaving, finish the bar from wherever it is (--bar-from, set in splash.tsx) to 100% */
 .splash[data-phase="leave"] .splash-bar { animation: splash-finish 220ms ease-out both; }
 @keyframes splash-finish { from { transform: scaleX(var(--bar-from, .9)); } to { transform: scaleX(1); } }
+/* Tagline near the bottom of the screen */
 .splash-tag { position: absolute; bottom: 4rem; font-size: 0.95rem; color: rgb(255 255 255 / 0.72); animation: splash-fade 400ms ease 450ms both; }
+/* Entrance animations for the logo, the word, the fades, and the bar filling to 90% */
 @keyframes splash-in { from { opacity: 0; transform: scale(.85); } }
 @keyframes splash-rise { from { opacity: 0; transform: translateY(12px); } }
 @keyframes splash-fade { from { opacity: 0; } }

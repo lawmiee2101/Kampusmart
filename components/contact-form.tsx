@@ -15,8 +15,10 @@ export function ContactForm() {
   // On submit: build an email and open the visitor's email app
   function send(e: React.FormEvent) {
     e.preventDefault();
+    // encodeURIComponent makes spaces and symbols safe to put in a link
     const subject = encodeURIComponent(`KampusMart message from ${name}`);
     const body = encodeURIComponent(message);
+    // mailto: opens the email app addressed to the team Gmail, with the subject and message filled in
     window.location.href = `mailto:kampusmartstamesa@gmail.com?subject=${subject}&body=${body}`;
   }
 

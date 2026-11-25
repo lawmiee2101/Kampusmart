@@ -15,6 +15,7 @@ create or replace function public.km_is_suspended()
 returns boolean
 language sql stable security definer set search_path = public
 as $$
+  -- coalesce(..., false): if the person isn't found, treat them as not suspended
   select coalesce((select suspended from public.users where id = public.km_my_user_id()), false)
 $$;
 
@@ -33,6 +34,7 @@ create policy "Suspended users can't order" on public.orders
 
 -- 4) Checkout also takes stock through km_take_stock, so check there too.
 --    It also stops sellers from ordering from their own shop.
+-- Same as stock-fix.sql's version, plus the suspended and own-shop checks
 create or replace function public.km_take_stock(p_product_id text, p_qty int)
 returns boolean
 language plpgsql security definer set search_path = public
@@ -44,6 +46,7 @@ begin
   if public.km_is_suspended() then
     raise exception 'Your account is suspended, so you can''t place orders right now.';
   end if;
+  -- Is this product from a shop the buyer owns?
   if exists (
     select 1 from public.products p join public.shops s on s.id = p.shop_id
      where p.id = p_product_id and s.owner_id = public.km_my_user_id()
@@ -54,6 +57,7 @@ begin
     raise exception 'Quantity must be at least 1';
   end if;
 
+  -- Take the stock only if there's enough (one statement, so two buyers can't both get the last one)
   update public.products
      set stock = stock - p_qty
    where id = p_product_id
@@ -65,6 +69,7 @@ end;
 $$;
 
 -- 5) Users can't unsuspend themselves, and suspended users can't apply to sell
+-- Replaces the older version from rls-fixes.sql with two extra checks (suspended, and suspended + applying)
 create or replace function public.km_protect_role()
 returns trigger
 language plpgsql security definer set search_path = public

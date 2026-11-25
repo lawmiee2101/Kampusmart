@@ -1,4 +1,3 @@
-// app/seller/layout.tsx
 // Sets the tab title, then lets SellerGuard check the login and show the dashboard tabs.
 import type { Metadata } from "next";
 import { SellerGuard } from "@/components/seller-guard";

@@ -8,15 +8,20 @@ import { ArrowUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function ScrollExtras() {
+  // true once you've scrolled far enough to show the button
   const [show, setShow] = useState(false);
 
   // Watch the scroll position
   useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY;
+      // Show the button after 600px
       setShow(y > 600);
+      // Mark the page as scrolled after 8px; globals.css uses this to shrink the navbar
       document.documentElement.toggleAttribute("data-scrolled", y > 8);
     };
+    // Check once right away (the page may open already scrolled), then on every scroll.
+    // passive: true tells the browser we won't block scrolling, so it stays smooth
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);

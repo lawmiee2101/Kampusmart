@@ -1,4 +1,3 @@
-// app/cart/page.tsx
 // Cart: items grouped by shop, quantity controls, total and checkout button.
 "use client";
 
@@ -22,9 +21,11 @@ export default function CartPage() {
 
   // Load the full details of every product in the cart
   useEffect(() => {
+    // Ask for every product at the same time; drop any that no longer exist
     Promise.all(items.map((i) => getProduct(i.productId))).then((list) =>
       setProducts(list.filter((p): p is Product => !!p))
     );
+    // Shop names for the card headings
     getShops().then(setShops);
   }, [items]);
 
@@ -44,13 +45,16 @@ export default function CartPage() {
 
   // Match each cart line with its product
   const lines = items
+    // Lines whose product couldn't be found (deleted) are skipped
     .map((item) => ({ item, product: products.find((p) => p.id === item.productId) }))
     .filter((l): l is { item: typeof l.item; product: Product } => !!l.product);
 
   // Group lines by shop (each shop becomes its own order)
+  // new Set removes duplicates, so each shop appears once
   const shopIds = [...new Set(lines.map((l) => l.product.shopId))];
 
   // Grand total
+  // price x quantity for every line, added up
   const total = lines.reduce((sum, l) => sum + l.product.price * l.item.quantity, 0);
   // Total number of items
   const count = lines.reduce((n, l) => n + l.item.quantity, 0);
@@ -87,14 +91,17 @@ export default function CartPage() {
                   <div className="flex w-full items-center justify-between gap-3 sm:w-auto">
                     {/* Quantity: never below 1 or above the stock */}
                     <div className="flex items-center rounded-lg border">
+                      {/* Minus button: lowers the quantity by 1 (disabled at 1) */}
                       <Button size="icon" variant="ghost" aria-label="Less" disabled={item.quantity <= 1}
                         onClick={() => updateQuantity(product.id, Math.max(1, item.quantity - 1), item.variant)}><Minus /></Button>
                       <span className="w-8 text-center tabular-nums">{item.quantity}</span>
+                      {/* Plus button: raises it by 1 (disabled at the stock limit) */}
                       <Button size="icon" variant="ghost" aria-label="More" disabled={item.quantity >= product.stock}
                         onClick={() => updateQuantity(product.id, Math.min(product.stock, item.quantity + 1), item.variant)}><Plus /></Button>
                     </div>
                     {/* Line total and remove button */}
                     <span className="w-20 text-right font-semibold tabular-nums">₱{(product.price * item.quantity).toLocaleString()}</span>
+                    {/* Trash button: removes this line (the label says which option, for screen readers) */}
                     <Button size="icon" variant="ghost" aria-label={`Remove ${product.name}${item.variant ? ` (${item.variant})` : ""}`} onClick={() => remove(product.id, item.variant)}>
                       <Trash2 />
                     </Button>
@@ -114,6 +121,7 @@ export default function CartPage() {
       <Card className="lg:sticky lg:top-24">
         <CardHeader><CardTitle className="font-display">Summary</CardTitle></CardHeader>
         <CardContent className="flex flex-col gap-4">
+          {/* e.g. "3 items from 2 shops" */}
           <div className="flex justify-between text-sm"><span className="text-muted-foreground">{count} item{count === 1 ? "" : "s"} from {shopIds.length} shop{shopIds.length === 1 ? "" : "s"}</span></div>
           <div className="flex items-baseline justify-between border-t pt-4">
             <span className="font-medium">Total</span>
@@ -121,6 +129,7 @@ export default function CartPage() {
           </div>
           {/* Reminder that every shop is a separate order */}
           {shopIds.length > 1 && <p className="text-xs text-muted-foreground">Each shop gets its own order and pickup.</p>}
+          {/* Go to checkout */}
           <Button size="lg" asChild><Link href="/checkout">Proceed to checkout</Link></Button>
         </CardContent>
       </Card>

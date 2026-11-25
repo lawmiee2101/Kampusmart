@@ -2,6 +2,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
+// Code checker settings: Next.js's recommended rules for React, performance (Core Web Vitals) and TypeScript
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,

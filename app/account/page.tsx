@@ -18,7 +18,9 @@ import type { User } from "@/lib/types";
 // The "My account" page (/account): checks the login, then shows the form
 export default function AccountPage() {
   const { user, ready } = useAuth();
+  // Still checking the login: show nothing yet
   if (!ready) return null;
+  // Not logged in: show a Log in button instead of the form
   if (!user) {
     return (
       <Empty>
@@ -33,6 +35,7 @@ export default function AccountPage() {
 
 // The form itself, filled in with the user's current details
 function AccountForm({ user }: { user: User }) {
+  // Starting values = the user's current details (empty boxes for optional ones)
   const { login } = useAuth();
   const [form, setForm] = useState({
     name: user.name, email: user.email, contactNumber: user.contactNumber,
@@ -49,9 +52,11 @@ function AccountForm({ user }: { user: User }) {
     e.preventDefault();
     const next: Record<string, string> = {};
     if (!form.name.trim()) next.name = "Enter your name.";
+    // Email: something@something.something
     if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) next.email = "Enter a valid email.";
     if (!/^09\d{9}$/.test(form.contactNumber)) next.contactNumber = "Use an 11-digit mobile number starting with 09.";
     const sn = form.studentNumber.trim().toUpperCase();
+    // Student number is optional here, but if filled in it must match 2023-00001-MN-0
     if (sn && !/^\d{4}-\d{5}-[A-Z]{2}-\d$/.test(sn)) next.studentNumber = "Use the format 2023-00001-MN-0.";
     setErrors(next);
     if (Object.keys(next).length) return;
@@ -80,7 +85,7 @@ function AccountForm({ user }: { user: User }) {
         <h1 className="font-display text-4xl font-bold">My account</h1>
         {/* Role badge, plus a note if their seller application is in review */}
         <p className="flex flex-wrap items-center gap-2 text-muted-foreground">
-          Signed in as <Badge variant="outline" className="capitalize">{user.role}</Badge>
+          Signed in as <Badge variant="outline" className="capitalize">{user.role}</Badge>{/* capitalize: "buyer" shows as "Buyer" */}
           {user.sellerStatus === "pending" && <Badge className="bg-accent text-accent-foreground">Seller application in review</Badge>}
         </p>
       </div>
@@ -98,6 +103,7 @@ function AccountForm({ user }: { user: User }) {
                     <Input id="acc-email" className="h-11" value={form.email} disabled />
                     <FieldDescription>From your Google account. It can&apos;t be changed here.</FieldDescription>
                   </Field>}
+              {/* Mobile number, then student number and course side by side (stacked on phones) */}
               {field("contactNumber", "Mobile number", { inputMode: "numeric", autoComplete: "tel" })}
               <div className="grid gap-4 sm:grid-cols-2">
                 {field("studentNumber", "Student number", { placeholder: "2023-00001-MN-0" })}

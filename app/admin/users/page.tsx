@@ -21,6 +21,7 @@ export default function AdminUsersPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [shops, setShops] = useState<Shop[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  // q = the search text; me = the admin who is logged in (so they can't suspend themselves)
   const [q, setQ] = useState("");
   const { user: me } = useAuth();
 
@@ -36,6 +37,7 @@ export default function AdminUsersPage() {
     try {
       await removeShop(shop.id);
       toast.success(`${shop.name} was removed.`);
+      // Reload all three lists together
       const [u, s2, p] = await Promise.all([getUsers(), getShops(), getAllProducts()]);
       setUsers(u); setShops(s2); setProducts(p);
     } catch (e) {
@@ -47,6 +49,7 @@ export default function AdminUsersPage() {
   async function toggleSuspend(u: User) {
     try {
       await setUserSuspended(u.id, !u.suspended);
+      // Update just that user on screen instead of reloading everything
       setUsers((list) => list.map((x) => (x.id === u.id ? { ...x, suspended: !u.suspended } : x)));
       toast.success(u.suspended ? `${u.name} can list, order and apply to sell again.` : `${u.name} is suspended.`);
     } catch (e) {
@@ -56,6 +59,7 @@ export default function AdminUsersPage() {
 
   // Suspend / Unsuspend button for one account (admins can't be suspended, and you can't suspend yourself)
   const suspendButton = (u: User) =>
+    // Admin or yourself: no button. Suspended: Unsuspend (no pop-up). Otherwise: Suspend, asking first
     u.role === "admin" || u.id === me?.id ? null : u.suspended ? (
       <Button size="sm" variant="outline" className="w-28" onClick={() => toggleSuspend(u)}>
         <ShieldCheck data-icon="inline-start" /> Unsuspend
@@ -74,6 +78,7 @@ export default function AdminUsersPage() {
   // Role badge, plus "Applied to sell" and "Suspended" when they apply
   const badges = (u: User) => (
     <>
+      {/* Admins filled, sellers grey, buyers outlined */}
       <Badge variant={u.role === "admin" ? "default" : u.role === "seller" ? "secondary" : "outline"} className="capitalize">{u.role}</Badge>
       {u.sellerStatus === "pending" && <Badge className="bg-accent text-accent-foreground">Applied to sell</Badge>}
       {u.suspended && <Badge variant="destructive">Suspended</Badge>}
@@ -82,6 +87,7 @@ export default function AdminUsersPage() {
 
   // true if any of the given fields contains the search text
   const match = (...fields: (string | undefined)[]) => fields.some((f) => f?.toLowerCase().includes(q.toLowerCase()));
+  // Users are matched by name, email, student number or course; shops by name, category or owner's name
   const shownUsers = users.filter((u) => match(u.name, u.email, u.studentNumber, u.course));
   const shownShops = shops.filter((s) => match(s.name, s.category, users.find((u) => u.id === s.ownerId)?.name));
 
@@ -104,6 +110,7 @@ export default function AdminUsersPage() {
           {/* Phones: one card per account */}
           <ul className="flex flex-col divide-y rounded-2xl border bg-card md:hidden">
             {shownUsers.map((u) => (
+              // Name and badges, then email and number, student number and course, and the Suspend button
               <li key={u.id} className="flex flex-col gap-1 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-medium">{u.name}</span>
@@ -123,6 +130,7 @@ export default function AdminUsersPage() {
               <TableBody>
                 {shownUsers.map((u) => (
                   <TableRow key={u.id}>
+                    {/* Name, email, student number + course, contact, badges, Suspend button */}
                     <TableCell className="font-medium">{u.name}</TableCell>
                     <TableCell>{u.email}</TableCell>
                     <TableCell>{u.studentNumber ?? "—"}{u.course && <div className="text-xs text-muted-foreground">{u.course}</div>}</TableCell>
@@ -142,6 +150,7 @@ export default function AdminUsersPage() {
               <li key={s.id} className="flex items-center gap-2 rounded-2xl border bg-card p-4 transition hover:border-primary/40">
                 {/* Click the shop to open its page */}
                 <Link href={`/shops/${s.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+                  {/* Logo (or initials), name, a Suspended tag if the owner is suspended, owner's name and live product count */}
                   <Avatar className="size-11"><AvatarImage src={s.logo} alt="" /><AvatarFallback>{s.name.slice(0, 2)}</AvatarFallback></Avatar>
                   <span className="flex min-w-0 flex-col">
                     <span className="flex min-w-0 items-center gap-2">

@@ -18,6 +18,8 @@ import type { Category, Product } from "@/lib/types";
 // Choices for the Category dropdown
 const categories: Category[] = ["Food", "Clothing", "Crafts", "Accessories", "School Supplies", "Services"];
 
+// shopId = which shop the product belongs to, product = the product to edit (none = adding a new one),
+// open/onOpenChange = show or hide the pop-up, onSaved = tells the page to reload its list
 export function ProductForm({ shopId, product, open, onOpenChange, onSaved }: {
   shopId: string; product?: Product; open: boolean; onOpenChange: (v: boolean) => void; onSaved: () => void;
 }) {
@@ -28,12 +30,14 @@ export function ProductForm({ shopId, product, open, onOpenChange, onSaved }: {
     category: product?.category ?? ("Food" as Category), variants: product?.variants?.join(", ") ?? "",
     photos: product?.photos ?? [],
   }));
+  // One error message per box, e.g. { price: "Enter a price above ₱0." }
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   // Turn the picked photo files into data URLs (max 4 photos)
   async function addPhotos(files: FileList | null) {
     if (!files) return;
     try {
+      // Only take as many files as there's room for (4 minus the photos already added), shrink each one
       const urls = await Promise.all([...files].slice(0, 4 - form.photos.length).map((f) => fileToDataUrl(f)));
       setForm((f) => ({ ...f, photos: [...f.photos, ...urls] }));
     } catch (e) { toast.error((e as Error).message); }
@@ -42,18 +46,21 @@ export function ProductForm({ shopId, product, open, onOpenChange, onSaved }: {
   // Check the inputs, then save the product
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    // The boxes hold text, so turn price and stock into numbers before checking them
     const price = Number(form.price), stock = Number(form.stock);
     const next: Record<string, string> = {};
     if (!form.name.trim()) next.name = "Give your product a name.";
     if (!(price > 0)) next.price = "Enter a price above ₱0.";
     if (!Number.isInteger(stock) || stock < 0) next.stock = "Enter a whole number, 0 or more.";
     if (form.photos.length === 0) next.photos = "Add at least one photo.";
+    // Show the errors; stop here if there are any
     setErrors(next);
     if (Object.keys(next).length) return;
 
     // "Small, Large" becomes ["Small", "Large"]
     const variants = form.variants.split(",").map((v) => v.trim()).filter(Boolean);
     try {
+      // Save it (new products start as pending), or show the error if saving failed (e.g. storage full)
       await saveProduct({
         id: product?.id, shopId, name: form.name.trim(), description: form.description.trim(), price, stock,
         category: form.category, photos: form.photos, variants: variants.length ? variants : undefined,
@@ -62,6 +69,7 @@ export function ProductForm({ shopId, product, open, onOpenChange, onSaved }: {
       toast.error((err as Error).message);
       return;
     }
+    // Close the pop-up and let the page reload its products
     toast.success(product ? "Product updated." : "Product added. An admin will review it before it appears in the shop.");
     onOpenChange(false);
     onSaved();
@@ -77,12 +85,14 @@ export function ProductForm({ shopId, product, open, onOpenChange, onSaved }: {
           <DialogTitle className="font-display text-2xl">{product ? "Edit product" : "Add a product"}</DialogTitle>
           <DialogDescription>{product ? "Changes show up right away." : "New products are checked by an admin first."}</DialogDescription>
         </DialogHeader>
+        {/* noValidate turns off the browser's own pop-up warnings, so our error messages show instead */}
         <form onSubmit={submit} noValidate>
           <FieldGroup>
             {/* Photos: thumbnails with remove buttons, plus an "add" tile */}
             <Field data-invalid={!!errors.photos || undefined}>
               <FieldLabel>Photos (up to 4)</FieldLabel>
               <div className="flex flex-wrap gap-2">
+                {/* One thumbnail per photo, each with an X button that removes it */}
                 {form.photos.map((src, i) => (
                   <div key={i} className="relative size-20 overflow-hidden rounded-lg bg-muted">
                     <Image src={src} alt="" fill sizes="80px" className="object-cover" unoptimized={src.startsWith("data:")} />
@@ -90,6 +100,7 @@ export function ProductForm({ shopId, product, open, onOpenChange, onSaved }: {
                       className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-background/90"><X className="size-3.5" /></button>
                   </div>
                 ))}
+                {/* The dashed "+" tile is a label wrapped around a hidden file input, so clicking it opens the file picker */}
                 {form.photos.length < 4 && (
                   <label className="grid size-20 cursor-pointer place-items-center rounded-lg border-2 border-dashed text-muted-foreground transition hover:border-primary hover:text-primary has-focus-visible:border-ring has-focus-visible:ring-3 has-focus-visible:ring-ring/50">
                     <ImagePlus className="size-6" />

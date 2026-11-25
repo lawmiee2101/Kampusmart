@@ -8,12 +8,14 @@ create or replace function public.km_my_user_id()
 returns text
 language sql stable security definer set search_path = public
 as $$
+  -- auth.uid() = the logged-in Supabase (Google) account; match it to our users row by auth_id or email
   select id from public.users
   where auth_id::text = auth.uid()::text
      or email = auth.jwt() ->> 'email'
   limit 1
 $$;
 
+-- true if the logged-in person is an admin (used by the admin rules below)
 create or replace function public.km_is_admin()
 returns boolean
 language sql stable security definer set search_path = public
@@ -27,6 +29,7 @@ $$;
 -- 2) SHOPS: admins can create and manage shops (fixes "Approve seller")
 drop policy if exists "Admins manage shops" on public.shops;
 create policy "Admins manage shops" on public.shops
+  -- using = which rows they can see/change, with check = what the row must look like after the change
   for all using (public.km_is_admin()) with check (public.km_is_admin());
 
 -- 3) PRODUCTS: admins can approve and remove listings
@@ -69,15 +72,19 @@ returns trigger
 language plpgsql security definer set search_path = public
 as $$
 begin
+  -- The database's own admin accounts (e.g. running SQL in the dashboard) are always allowed
   if current_user in ('postgres', 'supabase_admin', 'service_role') then
     return new;
   end if;
   if public.km_is_admin() then
     return new;
   end if;
+  -- Only admins may change a role
   if new.role is distinct from old.role then
     raise exception 'Only admins can change roles';
   end if;
+  -- Users may only move their own seller_status to 'pending' (applying); approving/rejecting is for admins.
+  -- Note: supabase/security-hardening.sql replaces this with stronger guard triggers
   if new.seller_status is distinct from old.seller_status and new.seller_status <> 'pending' then
     raise exception 'Only admins can approve or reject sellers';
   end if;
@@ -85,6 +92,7 @@ begin
 end;
 $$;
 
+-- Run the check above before every update to a users row
 drop trigger if exists km_protect_role on public.users;
 create trigger km_protect_role
   before update on public.users

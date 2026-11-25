@@ -29,14 +29,17 @@ const MAX_DAYS_AHEAD = 30;
 
 // A date in the "2026-11-16T14:05" format the date-and-time picker uses, in local time
 function toInput(d: Date) {
+  // toISOString is always in UTC, so shift by the timezone first (Philippines = +8h), then keep "YYYY-MM-DDTHH:MM"
   const local = new Date(d.getTime() - d.getTimezoneOffset() * 60_000);
   return local.toISOString().slice(0, 16);
 }
+// The earliest and latest allowed meet-up times, worked out fresh each time they're used
 const earliest = () => new Date(Date.now() + MIN_HOURS_AHEAD * 60 * 60_000);
 const latest = () => new Date(Date.now() + MAX_DAYS_AHEAD * 24 * 60 * 60_000);
 
 // The checkout page (/checkout)
 export default function CheckoutPage() {
+  // ready = done checking the login; items/clear = the cart; router = for going to My orders afterwards
   const { user, ready } = useAuth();
   const { items, clear } = useCart();
   const router = useRouter();
@@ -51,11 +54,13 @@ export default function CheckoutPage() {
   const [schedule, setSchedule] = useState("");
   const [notes, setNotes] = useState("");
   const [proof, setProof] = useState<string>(); // payment screenshot as text (data URL)
+  // errors = one message per field, placing = true while the order is being saved
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [placing, setPlacing] = useState(false);
 
   // Load those details whenever the cart changes
   useEffect(() => {
+    // Fetch every product in the cart at the same time; drop any that were deleted
     Promise.all(items.map((i) => getProduct(i.productId))).then((list) => setProducts(list.filter((p): p is Product => !!p)));
     getShops().then(setShops);
   }, [items]);
@@ -74,7 +79,9 @@ export default function CheckoutPage() {
   // Turn the uploaded screenshot into text so it can be previewed and saved with the order.
   function handleProof(file?: File) {
     if (!file) return;
+    // Big files would fill up the browser's storage, so limit screenshots to 3 MB
     if (file.size > 3_000_000) return setErrors({ ...errors, proof: "Use an image under 3 MB." });
+    // Read the file as a data URL, then show it as a preview and clear any old error
     const reader = new FileReader();
     reader.onload = () => { setProof(reader.result as string); setErrors({ ...errors, proof: "" }); };
     reader.readAsDataURL(file);
@@ -83,18 +90,22 @@ export default function CheckoutPage() {
   // "Place order" button: check everything, create the orders, then go to My orders.
   async function handlePlaceOrder(e: React.FormEvent) {
     e.preventDefault();
+    // Not logged in: send them to Login first
     if (!user) {
       toast("Log in first to place your order.");
       return router.push("/login");
     }
+    // Blocked cases: suspended account, or buying from your own shop
     if (user.suspended) return toast.error("Your account is suspended, so you can't place orders right now.");
     if (ownItems.length) return toast.error("You can't order from your own shop. Remove your own products from the cart first.");
     // Check every field and collect the error messages
     const next: Record<string, string> = {};
     if (!pickupPoint.trim()) next.pickup = "Choose where you'll meet the seller.";
     if (!schedule) next.schedule = "Choose a date and time.";
+    // The schedule must be within the allowed window
     else if (new Date(schedule) < earliest()) next.schedule = `Pick a time at least ${MIN_HOURS_AHEAD} hour from now, so the seller has time to prepare.`;
     else if (new Date(schedule) > latest()) next.schedule = `Pick a time within the next ${MAX_DAYS_AHEAD} days.`;
+    // GCash and Maya need a screenshot; cash doesn't
     if (payment !== "cash" && !proof) next.proof = "Upload your payment screenshot.";
     setErrors(next);
     if (Object.keys(next).length) return;
@@ -103,6 +114,7 @@ export default function CheckoutPage() {
     setPlacing(true);
     try {
       await placeOrders(user.id, items, { pickupPoint: pickupPoint.trim(), schedule, paymentMethod: payment, proofOfPayment: proof, notes });
+      // Order placed: empty the cart, say so, and open My orders
       clear();
       toast.success("Order placed. The seller will confirm it soon.");
       router.push("/orders");
@@ -123,9 +135,11 @@ export default function CheckoutPage() {
   }
 
   return (
+    // noValidate: our own error messages show instead of the browser's pop-ups
     <form onSubmit={handlePlaceOrder} noValidate className="grid gap-8 lg:grid-cols-[1fr_20rem] lg:items-start">
       <div className="flex flex-col gap-6">
         <h1 className="font-display text-3xl font-bold md:text-4xl">Checkout</h1>
+        {/* Red banner if the account is suspended (shows nothing otherwise) */}
         <SuspendedAlert blocked="place orders" />
         {/* Their own products are in the cart (e.g. added before they became a seller) */}
         {ownItems.length > 0 && (
@@ -155,6 +169,7 @@ export default function CheckoutPage() {
             {pickupSuggestions.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 {pickupSuggestions.map((p) => (
+                  // The picked spot turns maroon; tapping one also clears the error
                   <Button key={p} type="button" size="sm" variant={p === pickupPoint ? "default" : "outline"} onClick={() => { setPickupPoint(p); setErrors({ ...errors, pickup: "" }); }}>{p}</Button>
                 ))}
               </div>
@@ -165,6 +180,7 @@ export default function CheckoutPage() {
           {/* When to meet */}
           <Field data-invalid={!!errors.schedule || undefined}>
             <FieldLabel htmlFor="schedule">Preferred schedule</FieldLabel>
+            {/* min/max stop the date picker from offering times outside the allowed window */}
             <Input id="schedule" type="datetime-local" className="h-11" min={toInput(earliest())} max={toInput(latest())} value={schedule}
               aria-invalid={!!errors.schedule || undefined} onChange={(e) => { setSchedule(e.target.value); setErrors({ ...errors, schedule: "" }); }} />
             {errors.schedule ? <FieldError>{errors.schedule}</FieldError> : <FieldDescription>At least 1 hour from now, so the seller has time to prepare.</FieldDescription>}
@@ -174,6 +190,7 @@ export default function CheckoutPage() {
           <Field>
             <FieldLabel>Payment method</FieldLabel>
             {/* Cash / GCash / Maya (only one can be picked) */}
+            {/* v && ... ignores clicking the picked option again, so one method is always chosen */}
             <ToggleGroup type="single" variant="outline" value={payment} onValueChange={(v) => v && setPayment(v as typeof payment)} className="flex-wrap">
               <ToggleGroupItem value="cash" className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">Cash on meet-up</ToggleGroupItem>
               <ToggleGroupItem value="gcash" className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground">GCash</ToggleGroupItem>
@@ -189,10 +206,12 @@ export default function CheckoutPage() {
               <div className="grid gap-3 sm:grid-cols-2">
                 {/* One QR card per shop, with how much to pay that shop */}
                 {cartShops.map((s) => {
+                  // How much this shop gets: its items' prices x quantities, added up
                   const due = lines.filter((l) => l.product.shopId === s.id).reduce((n, l) => n + l.product.price * l.item.quantity, 0);
                   return (
                     <div key={s.id} className="flex flex-col items-center gap-2 rounded-xl border bg-card p-4 text-center">
                       <span className="font-display font-semibold">{s.name}</span>
+                      {/* The shop's QR (tap to enlarge), or their number if they haven't added one */}
                       {s.paymentQr
                         ? <QrZoom src={s.paymentQr} shopName={s.name} amount={due} className="size-40" />
                         : <span className="text-sm text-muted-foreground">No QR yet. Message {s.contactNumber}.</span>}
@@ -203,6 +222,7 @@ export default function CheckoutPage() {
               </div>
               {/* Upload the payment screenshot */}
               <Input id="proof" type="file" accept="image/*" onChange={(e) => handleProof(e.target.files?.[0])} />
+              {/* Preview of the uploaded screenshot */}
               {/* eslint-disable-next-line @next/next/no-img-element -- a local preview of the uploaded file, which next/image can't optimize */}
               {proof && <img src={proof} alt="Your payment screenshot" className="max-h-48 self-start rounded-md border" />}
               {errors.proof && <FieldError>{errors.proof}</FieldError>}
