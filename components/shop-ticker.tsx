@@ -20,10 +20,12 @@ export function ShopTicker({ shops }: { shops: Shop[] }) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    // Respect the device's "reduce motion" setting: no drifting, but swiping still works
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let frame = 0;
     let pos = el.scrollLeft; // keep fractional position (scrollLeft rounds on some screens)
 
+    // Runs about 60 times a second: move a little, then schedule the next frame
     const tick = () => {
       const half = el.scrollWidth / 2; // width of one copy of the list
       if (!paused.current && !drag.current.active && !reduce) pos += SPEED;
@@ -36,6 +38,7 @@ export function ShopTicker({ shops }: { shops: Shop[] }) {
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
+    // Stop the loop when the ticker leaves the page
     return () => cancelAnimationFrame(frame);
   }, [shops.length]);
 
@@ -44,6 +47,7 @@ export function ShopTicker({ shops }: { shops: Shop[] }) {
     if (e.pointerType !== "mouse") return;
     drag.current = { active: true, startX: e.clientX, startScroll: ref.current!.scrollLeft, moved: false };
   }
+  // Move the row by how far the mouse moved since the press (4px+ counts as a drag, not a click)
   function onPointerMove(e: React.PointerEvent) {
     const d = drag.current;
     if (!d.active) return;
@@ -51,6 +55,7 @@ export function ShopTicker({ shops }: { shops: Shop[] }) {
     if (Math.abs(dx) > 4) d.moved = true;
     ref.current!.scrollLeft = d.startScroll - dx;
   }
+  // Letting go of the mouse ends the drag
   function endDrag() { drag.current.active = false; }
 
   return (
@@ -76,10 +81,12 @@ export function ShopTicker({ shops }: { shops: Shop[] }) {
           <Link
             key={s.id + i}
             href={`/shops/${s.id}`}
+            // The second copy can't be reached with Tab, so keyboard users only go through each shop once
             tabIndex={i >= shops.length ? -1 : undefined}
             aria-hidden={i >= shops.length || undefined}
             className="flex shrink-0 items-center gap-2 rounded-full border bg-card px-4 py-2 text-sm font-medium whitespace-nowrap transition hover:border-primary hover:text-primary"
           >
+            {/* Small dot before each name, cycling maroon, marigold, lagoon */}
             <span className={cn("size-2 rounded-full", ["bg-primary", "bg-accent", "bg-lagoon"][i % 3])} />
             {s.name}
           </Link>

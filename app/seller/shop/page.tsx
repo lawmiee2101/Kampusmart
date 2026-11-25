@@ -24,6 +24,7 @@ const categories: Category[] = ["Food", "Clothing", "Crafts", "Accessories", "Sc
 
 // The seller's shop profile page (/seller/shop)
 export default function ShopProfilePage() {
+  // refreshUser reloads their account after closing the shop (they become a buyer again)
   const { user, refreshUser } = useAuth();
   const router = useRouter();
   const [shop, setShop] = useState<Shop>();
@@ -33,15 +34,18 @@ export default function ShopProfilePage() {
 
   // Load this seller's shop
   useEffect(() => { if (user) getShopByOwner(user.id).then(setShop); }, [user]);
+  // Still loading
   if (!shop) return <p className="text-muted-foreground">Loading your shop...</p>;
 
   // Change some fields of the shop (only on screen until they press Save)
   const update = (patch: Partial<Shop>) => setShop({ ...shop, ...patch });
+  // true = selling as themselves, so labels say "photo" and "name" instead of "logo" and "shop name"
   const personal = shop.kind === "personal";
 
   // Logo or QR upload: shrink the photo and put it in the form
   async function upload(file: File | undefined, key: "logo" | "paymentQr") {
     if (!file) return;
+    // Logos are shrunk to 400px, QR codes to 700px (bigger, so phones can still scan them)
     try { update({ [key]: await fileToDataUrl(file, key === "logo" ? 400 : 700) }); }
     catch (e) { toast.error((e as Error).message); }
   }
@@ -60,10 +64,12 @@ export default function ShopProfilePage() {
     if (!shop!.name.trim()) next.name = personal ? "Enter the name buyers will see." : "Your shop needs a name.";
     if (shop!.pickupPoints.length === 0) next.pickup = "Add at least one pickup point.";
     if (!/^09\d{9}$/.test(shop!.contactNumber)) next.contact = "Use an 11-digit mobile number starting with 09.";
+    // Adds https:// if missing; null means it isn't a Facebook link
     const fb = normalizeFacebookUrl(shop!.facebookUrl ?? "");
     if (fb === null) next.facebook = "Paste a facebook.com link, e.g. facebook.com/yourpage.";
     setErrors(next);
     if (Object.keys(next).length) return;
+    // Save with the name trimmed and the cleaned-up Facebook link (empty = no link)
     const saved = { ...shop!, name: shop!.name.trim(), facebookUrl: fb || undefined };
     await saveShop(saved);
     setShop(saved);
@@ -75,6 +81,7 @@ export default function ShopProfilePage() {
     if (!shop) return;
     try {
       await removeShop(shop.id);
+      // Reload their account: they're a buyer again, so the seller links disappear
       await refreshUser();
       toast.success("Your shop is closed. You can apply to sell again anytime.");
       router.push("/");
@@ -97,6 +104,7 @@ export default function ShopProfilePage() {
           <FieldLabel>I sell as</FieldLabel>
           <div role="radiogroup" className="grid grid-cols-2 gap-2">
             {([["personal", "Just me", "Your name and photo"], ["shop", "A shop", "A shop name and logo"]] as const).map(([value, label, hint]) => (
+              // Picking "Just me" also sets the name to the seller's own name
               <button key={value} type="button" role="radio" aria-checked={(shop.kind ?? "shop") === value}
                 onClick={() => update({ kind: value, ...(value === "personal" && user ? { name: user.name } : {}) })}
                 className="flex flex-col items-start rounded-lg border px-3 py-3 text-left transition aria-checked:border-primary aria-checked:bg-primary/10 hover:border-primary">
@@ -111,12 +119,15 @@ export default function ShopProfilePage() {
           <FieldLabel>{personal ? "Profile photo" : "Logo"}</FieldLabel>
           <div className="flex items-center gap-4">
             <div className="relative grid size-20 place-items-center overflow-hidden rounded-full bg-muted font-display text-xl font-bold ring-2 ring-accent">
+              {/* The photo/logo, or the first 2 letters of the name if there isn't one */}
               {shop.logo ? <Image src={shop.logo} alt="" fill sizes="80px" className="object-cover" /> : shop.name.slice(0, 2)}
             </div>
+            {/* The label is the visible "Upload" button; the real file input inside it is hidden */}
             <label className="group cursor-pointer">
               <span className="inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-sm font-medium transition hover:bg-muted group-has-focus-visible:border-ring group-has-focus-visible:ring-3 group-has-focus-visible:ring-ring/50"><ImagePlus className="size-4" /> {personal ? "Upload photo" : "Upload logo"}</span>
               <input type="file" accept="image/*" className="sr-only" onChange={(e) => upload(e.target.files?.[0], "logo")} />
             </label>
+            {/* Remove only shows when there's a logo */}
             {shop.logo && <Button type="button" variant="ghost" size="sm" onClick={() => update({ logo: undefined })}>Remove</Button>}
           </div>
         </Field>
@@ -161,6 +172,7 @@ export default function ShopProfilePage() {
             {shop.pickupPoints.map((p) => (
               <span key={p} className="flex items-center gap-1 rounded-full border bg-card py-1 pl-3 pr-1 text-sm">
                 {p}
+                {/* The x button removes this pickup point from the list */}
                 <button type="button" aria-label={`Remove ${p}`} className="grid size-6 place-items-center rounded-full hover:bg-muted"
                   onClick={() => update({ pickupPoints: shop.pickupPoints.filter((x) => x !== p) })}><X className="size-3.5" /></button>
               </span>
@@ -168,6 +180,7 @@ export default function ShopProfilePage() {
           </div>
           <div className="flex gap-2">
             <Input id="s-point" placeholder="e.g. Library entrance" value={newPoint} onChange={(e) => setNewPoint(e.target.value)}
+              // Pressing Enter adds the point instead of submitting the whole form
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addPoint(); } }} />
             <Button type="button" variant="outline" onClick={addPoint}>Add</Button>
           </div>
@@ -179,8 +192,10 @@ export default function ShopProfilePage() {
           <FieldLabel>GCash / Maya QR code</FieldLabel>
           <div className="flex items-center gap-4">
             <div className="relative grid size-28 place-items-center overflow-hidden rounded-lg border bg-muted text-center text-xs text-muted-foreground">
+              {/* Current QR, or "No QR yet" */}
               {shop.paymentQr ? <Image src={shop.paymentQr} alt="Your payment QR code" fill sizes="112px" className="object-contain" /> : "No QR yet"}
             </div>
+            {/* Hidden file input inside a styled label, same as the logo upload */}
             <label className="group cursor-pointer">
               <span className="inline-flex h-9 items-center gap-2 rounded-lg border px-3 text-sm font-medium transition hover:bg-muted group-has-focus-visible:border-ring group-has-focus-visible:ring-3 group-has-focus-visible:ring-ring/50"><ImagePlus className="size-4" /> Upload QR</span>
               <input type="file" accept="image/*" className="sr-only" onChange={(e) => upload(e.target.files?.[0], "paymentQr")} />

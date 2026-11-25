@@ -33,14 +33,17 @@ export default function SellerProductsPage() {
     if (!user) return;
     getShopByOwner(user.id).then(async (s) => {
       setShop(s);
+      // Removed products are hidden here; newest first
       if (s) setProducts((await getProductsForShop(s.id)).filter((p) => p.status !== "removed").sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
     });
   }
+  // Load when the page opens (and again if the user changes)
   useEffect(refresh, [user]);
 
   // The + / - stock buttons (stock never goes below 0)
   async function changeStock(p: Product, by: number) {
     const stock = Math.max(0, p.stock + by);
+    // Save the new stock, then update just that row on screen (no full reload needed)
     await saveProduct({ ...p, stock });
     setProducts((list) => list.map((x) => (x.id === p.id ? { ...x, stock } : x)));
   }
@@ -77,6 +80,7 @@ export default function SellerProductsPage() {
         <ul className="flex flex-col divide-y rounded-2xl border bg-card">
           {products.map((p) => (
             <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
+              {/* Small photo (uploaded photos are data URLs, which next/image can't optimize, so unoptimized) */}
               <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted">
                 <Image src={p.photos[0]} alt="" fill sizes="64px" className="object-cover" unoptimized={p.photos[0]?.startsWith("data:")} />
               </div>
@@ -86,10 +90,13 @@ export default function SellerProductsPage() {
                 <span className="truncate font-medium">{p.name}</span>
                 <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                   <span className="tabular-nums">₱{p.price.toLocaleString()}</span> · {p.category}
+                  {/* Live / Waiting for review */}
                   <Badge variant={p.status === "approved" ? "secondary" : "outline"}>{statusLabel[p.status]}</Badge>
+                  {/* Red "Sold out" at 0, marigold "Low stock" at 1 to 5 */}
                   {p.stock <= 5 && <Badge className={p.stock === 0 ? "bg-destructive text-white" : "bg-accent text-accent-foreground"}>{p.stock === 0 ? "Sold out" : "Low stock"}</Badge>}
                 </span>
               </div>
+              {/* Buttons on the right (on phones they sit under the name, lined up with it) */}
               <div className="ml-20 flex items-center gap-2 sm:ml-0">
                 {/* Stock stepper */}
                 <div className="flex items-center rounded-lg border" aria-label={`Stock for ${p.name}`}>
@@ -99,6 +106,7 @@ export default function SellerProductsPage() {
                 </div>
                 {/* Edit and remove buttons */}
                 <Button size="icon" variant="ghost" aria-label={`Edit ${p.name}`} onClick={() => setEditing(p)} disabled={suspended}><Pencil /></Button>
+                {/* Asks "Remove ...?" before removing */}
                 <ConfirmButton title={`Remove "${p.name}"?`} description="Buyers won't see it anymore. Past orders keep their details." confirmLabel="Remove" onConfirm={() => remove(p)}>
                   <Button size="icon" variant="ghost" aria-label={`Remove ${p.name}`} disabled={suspended}><Trash2 /></Button>
                 </ConfirmButton>
@@ -110,6 +118,7 @@ export default function SellerProductsPage() {
 
       {/* The add/edit pop-up (key makes it start fresh for each product) */}
       {editing && (
+        // Closing the pop-up sets editing back to null; saving reloads the list
         <ProductForm key={editing === "new" ? "new" : editing.id} shopId={shop.id} product={editing === "new" ? undefined : editing}
           open onOpenChange={(v) => !v && setEditing(null)} onSaved={refresh} />
       )}

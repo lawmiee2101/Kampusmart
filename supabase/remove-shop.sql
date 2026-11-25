@@ -13,8 +13,10 @@ returns void
 language plpgsql security definer set search_path = public
 as $$
 declare
+  -- The shop owner's user id
   v_owner text;
 begin
+  -- Find the shop's owner (and stop if the shop doesn't exist)
   select owner_id into v_owner from public.shops where id = p_shop_id;
   if not found then
     raise exception 'Shop not found';
@@ -25,6 +27,7 @@ begin
     raise exception 'You can only close your own shop';
   end if;
 
+  -- Step 1: refuse while any order still needs the seller
   if exists (
     select 1 from public.orders
     where shop_id = p_shop_id and status in ('Pending', 'Confirmed', 'Ready for Pickup')
@@ -32,6 +35,7 @@ begin
     raise exception 'This shop still has unfinished orders. Complete or cancel them first.';
   end if;
 
+  -- Steps 2 to 4: orders first, then products, then the shop
   delete from public.orders where shop_id = p_shop_id;
   delete from public.products where shop_id = p_shop_id;
   delete from public.shops where id = p_shop_id;
@@ -43,4 +47,5 @@ begin
 end;
 $$;
 
+-- Let logged-in users call it (the check inside decides who's allowed)
 grant execute on function public.km_remove_shop(text) to authenticated;

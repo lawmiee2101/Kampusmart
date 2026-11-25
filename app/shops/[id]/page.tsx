@@ -18,8 +18,10 @@ import type { Product, Shop } from "@/lib/types";
 
 // One shop's page (/shops/<id>)
 export default function ShopPage() {
+  // The shop id from the address, e.g. /shops/s1 -> "s1"
   const { id } = useParams<{ id: string }>();
   const [shop, setShop] = useState<Shop | null | undefined>(undefined); // undefined = still loading
+  // The shop's approved products
   const [products, setProducts] = useState<Product[]>([]);
 
   // Load the shop and its approved products
@@ -42,6 +44,7 @@ export default function ShopPage() {
     <div className="flex flex-col gap-10">
       {/* Banner */}
       <section className="relative overflow-hidden rounded-3xl bg-lagoon p-6 text-lagoon-foreground md:p-10">
+        {/* Two blurred color circles for decoration */}
         <div aria-hidden className="absolute -right-10 -top-10 size-56 rounded-full bg-accent/40 blur-3xl" />
         <div aria-hidden className="absolute -bottom-16 left-10 size-56 rounded-full bg-primary/40 blur-3xl" />
         {/* Still loading: gray placeholders. Loaded: the shop's details */}
@@ -71,6 +74,7 @@ export default function ShopPage() {
               </div>
               {/* Seller's Facebook page or profile, if they added one */}
               {shop.facebookUrl && (
+                // Opens in a new tab; noopener stops the other site from controlling this tab
                 <a href={shop.facebookUrl} target="_blank" rel="noopener noreferrer"
                   className="mt-1 inline-flex w-fit items-center gap-2 rounded-full bg-lagoon-foreground/15 px-4 py-1.5 text-sm font-medium text-lagoon-foreground transition hover:bg-lagoon-foreground/25">
                   <ExternalLink className="size-4" /> {shop.kind === "personal" ? "Facebook profile" : "Facebook page"}
@@ -94,6 +98,7 @@ export default function ShopPage() {
             <h2 className="font-display text-xl font-bold">Pay with GCash or Maya</h2>
             <p className="max-w-prose text-sm text-muted-foreground">
               Tap the code to see it full size. Scan it when you check out, then upload your payment screenshot. You can also pay in cash when you meet.
+              {/* Add the seller's number only if they have one */}
               {shop.contactNumber && <> Questions? Text {shop.contactNumber}.</>}
             </p>
             {/* Report this shop to the admin */}

@@ -11,6 +11,7 @@ import { AuthShell } from "@/components/auth-shell";
 
 // The forgot-password page (/forgot-password)
 export default function ForgotPasswordPage() {
+  // email = what they typed, sent = show the "Check your email" screen instead of the form
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [wait, setWait] = useState(0); // seconds until "Resend" works again
@@ -31,7 +32,6 @@ export default function ForgotPasswordPage() {
 
   // After sending: the confirmation screen
   if (sent) {
-    // Before sending: the email form
     return (
       <AuthShell title="Check your email">
         <div className="flex flex-col items-center gap-5 text-center animate-in fade-in zoom-in-95 duration-300">
@@ -50,6 +50,7 @@ export default function ForgotPasswordPage() {
     );
   }
 
+  // Before sending: the email form
   return (
     <AuthShell title="Forgot your password?" description="Enter your email and we'll send you a link to reset it.">
       <form onSubmit={send}>
@@ -60,6 +61,7 @@ export default function ForgotPasswordPage() {
               value={email} onChange={(e) => setEmail(e.target.value)} />
           </Field>
           <Button type="submit" size="lg" className="h-11 text-base">Send reset link</Button>
+          {/* Back to the login page */}
           <Button asChild variant="ghost"><Link href="/login"><ArrowLeft data-icon="inline-start" /> Back to sign in</Link></Button>
         </FieldGroup>
       </form>

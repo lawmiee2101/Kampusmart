@@ -28,6 +28,7 @@ export function save<T>(key: string, value: T): boolean {
 // Delete everything KampusMart saved, so the site goes back to the starter data.
 // Used by the "Reset demo data" button before presentations.
 export function resetDemoData() {
+  // Only remove keys that start with "km:" so other sites' saved data on localhost is left alone
   Object.keys(localStorage)
     .filter((k) => k.startsWith("km:"))
     .forEach((k) => localStorage.removeItem(k));

@@ -44,6 +44,7 @@ const heroPhotos = [
 
 // The home page component
 export default function HomePage() {
+  // Who is logged in (changes the hero buttons)
   const { user } = useAuth();
   // Data the page shows, plus "loading" while it's being fetched
   const [products, setProducts] = useState<Product[]>([]);
@@ -53,6 +54,7 @@ export default function HomePage() {
 
   // Load everything the home page shows
   useEffect(() => {
+    // Fetch products, shops and announcements at the same time, then save them all at once
     Promise.all([getProducts(), getShops(), getAnnouncements()]).then(([p, s, a]) => {
       setProducts(p); setShops(s); setAnnouncements(a); setLoading(false);
     });
@@ -90,6 +92,7 @@ export default function HomePage() {
               <Button asChild size="lg" variant="secondary" className="group">
                 <Link href="/products">Start shopping <ArrowRight data-icon="inline-end" className="transition group-hover:translate-x-1" /></Link>
               </Button>
+              {/* Admins get the admin panel, sellers their dashboard, logged-out visitors a Log in button (logged-in buyers get nothing extra) */}
               {user?.role === "admin" ? (
                 <Button asChild size="lg" variant="outline" className={outlineOnMaroon}><Link href="/admin">Open admin panel</Link></Button>
               ) : user?.role === "seller" ? (
@@ -101,6 +104,7 @@ export default function HomePage() {
 
             {/* Live numbers, told as a sentence */}
             <p className="pt-2 text-sm text-brand-foreground/75">
+              {/* CountUp animates the numbers from 0, e.g. "12 student sellers selling 40 items" */}
               {loading ? "Loading shops..." : <><span className="font-semibold text-accent"><CountUp to={shops.length} /> student sellers</span> selling <span className="font-semibold text-accent"><CountUp to={products.length} /> items</span> right now.</>}
             </p>
           </div>
@@ -109,10 +113,12 @@ export default function HomePage() {
           <div aria-hidden className="relative hidden h-80 sm:block lg:h-96">
             {/* Three tilted product photos that float up and down */}
             {heroPhotos.map((p) => (
+              // Each photo has its own position, size and tilt (--tilt) from heroPhotos, and starts floating at a different time (delay)
               <div key={p.src} className={cn("float-slow absolute aspect-square overflow-hidden rounded-2xl border-4 border-brand-foreground/90 shadow-2xl", p.className, p.delay)}>
                 <Image src={p.src} alt="" fill sizes="200px" className="object-cover" />
               </div>
             ))}
+            {/* "Pick up" sticker floating with the photos */}
             <span className="float-slow delay-1 absolute bottom-10 right-4 flex items-center gap-1.5 rounded-full bg-lagoon px-4 py-2 font-display text-sm font-bold shadow-lg"><MapPin className="size-4" /> Pick up</span>
           </div>
         </div>
@@ -123,6 +129,7 @@ export default function HomePage() {
 
       {/* Newest products: swipe or use the arrows */}
       <section className="reveal flex flex-col gap-5">
+        {/* Section title on the left, "See all" link on the right */}
         <div className="flex items-end justify-between gap-4">
           <div>
             <h2 className="font-display text-3xl font-bold">Fresh drops</h2>
@@ -138,6 +145,7 @@ export default function HomePage() {
             {Array.from({ length: 4 }, (_, i) => <ProductCardSkeleton key={i} />)}
           </div>
         ) : (
+          // dragFree lets a swipe glide past several cards; the arrows only show from tablet size up
           <Carousel opts={{ align: "start", dragFree: true }} className="md:mx-12">
             <CarouselContent className="stagger">
               {newest.map((p) => (
@@ -161,6 +169,7 @@ export default function HomePage() {
           {/* One row per announcement: date on the left, title and text on the right */}
           {announcements.map((a) => (
             <article key={a.id} className="grid gap-1 border-t border-accent/40 pt-3 first-of-type:border-0 first-of-type:pt-0 sm:grid-cols-[7rem_1fr] sm:gap-4">
+              {/* Date like "Nov 24"; dateTime keeps the full date for screen readers and search engines */}
               <time dateTime={a.createdAt} className="text-sm font-medium text-primary tabular-nums">
                 {new Date(a.createdAt).toLocaleDateString("en-PH", { month: "short", day: "numeric" })}
               </time>
@@ -187,9 +196,11 @@ export default function HomePage() {
                 "absolute left-[11px] top-6 h-[calc(100%+0.5rem)] w-0.5 bg-border md:left-6 md:top-[11px] md:h-0.5",
                 i < steps.length - 1 ? "md:w-full" : "hidden md:block md:w-[calc(100%-1.5rem)]"
               )} />
+              {/* The round marigold marker for each step (fills in on hover) */}
               <span className="relative z-10 grid size-6 shrink-0 place-items-center rounded-full border-2 border-accent bg-background transition duration-300 group-hover:scale-110 group-hover:bg-accent">
                 <span className="size-2 rounded-full bg-accent" />
               </span>
+              {/* Step title and text; screen readers also hear "Step 1:" etc. */}
               <div className="flex flex-col gap-2 md:pr-6">
                 <h3 className="font-display text-2xl font-bold">
                   <span className="sr-only">Step {i + 1}: </span>{title}
@@ -210,7 +221,9 @@ export default function HomePage() {
             <div key={copy} className="flex items-center gap-8">
               {["Ube pandesal", "Ukay finds", "Tutoring", "Stickers", "Crochet", "Merch", "Printing", "Turon"].map((w, i) => (
                 <span key={w} className="flex items-center gap-8">
+                  {/* Every other word is outlined instead of filled (.text-outline in globals.css) */}
                   <span className={i % 2 ? "text-outline" : "text-brand"}>{w}</span>
+                  {/* Small lagoon diamond between words */}
                   <span className="size-3 rotate-45 rounded-[3px] bg-lagoon" />
                 </span>
               ))}
@@ -223,6 +236,7 @@ export default function HomePage() {
       {/* Category shortcuts: one row you can scroll sideways on phones */}
       <section className="reveal flex flex-col gap-4">
         <h2 className="font-display text-3xl font-bold">Browse by category</h2>
+        {/* ScrollArea gives the row a thin custom scrollbar; on big screens it's a 6-column grid instead */}
         <ScrollArea className="w-full whitespace-nowrap">
           <div className="flex gap-3 pb-4 lg:grid lg:grid-cols-6">
             {/* One colored tile per category; links to the catalog with that filter */}
@@ -235,6 +249,7 @@ export default function HomePage() {
                 <Icon className="size-7" />
                 <span className="flex flex-col">
                   <span className="font-display font-semibold">{name}</span>
+                  {/* How many products are in this category */}
                   <span className="text-xs opacity-75">{loading ? " " : `${countIn(name)} items`}</span>
                 </span>
               </Link>
@@ -257,9 +272,11 @@ export default function HomePage() {
             : shops.filter((s) => s.kind === "personal").map((s) => (
               <Link key={s.id} href={`/shops/${s.id}`}
                 className="group relative flex aspect-[3/4] flex-col justify-end overflow-hidden rounded-2xl bg-muted">
+                {/* The seller's photo fills the card and zooms a little on hover */}
                 {s.logo && <Image src={s.logo} alt={s.name} fill sizes="(min-width: 768px) 25vw, 50vw" className="object-cover transition duration-500 group-hover:scale-105" />}
                 {/* dark fade at the bottom so the white text stays readable on any photo */}
                 <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+                {/* Name and category on top of the photo */}
                 <span className="relative flex flex-col gap-0.5 p-4 text-white">
                   <span className="font-display text-lg font-semibold leading-tight">{s.name}</span>
                   <span className="text-sm text-white/80">{s.category}</span>
@@ -282,6 +299,7 @@ export default function HomePage() {
                 href={`/shops/${s.id}`}
                 className="group flex min-w-0 items-center gap-3 rounded-2xl border bg-card p-4 transition duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md"
               >
+                {/* Shop logo in a marigold ring (initials if there's no logo), then the name and category */}
                 <Avatar className="size-12 ring-2 ring-accent transition group-hover:ring-primary">
                   <AvatarImage src={s.logo} alt="" />
                   <AvatarFallback>{s.name.slice(0, 2)}</AvatarFallback>

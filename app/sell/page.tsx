@@ -27,9 +27,11 @@ export default function SellPage() {
   const [sending, setSending] = useState(false);
   const [agreed, setAgreed] = useState(false); // consent to collect the student ID (Data Privacy Act)
 
+  // Still checking the login: show nothing yet
   if (!ready) return null;
 
-  // The page shows something different for each kind of visitor:
+  // The page shows something different for each kind of visitor (1 to 5 below):
+  // 1. Not logged in: ask them to sign up or log in first
   if (!user) {
     return (
       <AuthShell title="Sell on KampusMart" description="Open your own shop and reach buyers at your school and beyond.">
@@ -41,7 +43,7 @@ export default function SellPage() {
     );
   }
 
-  // Already a seller: link to the dashboard
+  // 2. Already a seller: link to the dashboard
   if (user.role === "seller") {
     return (
       <AuthShell title="You're already a seller">
@@ -53,12 +55,12 @@ export default function SellPage() {
     );
   }
 
-  // Admins can't sell
+  // 3. Admins can't sell
   if (user.role === "admin") {
     return <AuthShell title="Admins can't open shops" description="Log in with a student account to apply." >{null}</AuthShell>;
   }
 
-  // Suspended accounts can't apply to sell
+  // 4. Suspended accounts can't apply to sell
   if (user.suspended) {
     return (
       <AuthShell title="Can't apply right now">
@@ -70,7 +72,7 @@ export default function SellPage() {
     );
   }
 
-  // Already applied: waiting for the admin
+  // 5. Already applied: waiting for the admin
   if (user.sellerStatus === "pending") {
     return (
       <AuthShell title="Application sent">
@@ -87,12 +89,14 @@ export default function SellPage() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const next: Record<string, string> = {};
+    // Same student number format as Sign up, e.g. 2023-00001-MN-0
     if (!/^\d{4}-\d{5}-[A-Z]{2}-\d$/.test(studentNumber.trim().toUpperCase())) next.studentNumber = "Use the format 2023-00001-MN-0.";
     if (!course.trim()) next.course = "Enter your course and year, e.g. BSIT 3-1.";
     if (!photo) next.photo = "Upload a clear photo of your student ID.";
     if (!agreed) next.consent = "Please agree before sending your student ID.";
     setErrors(next);
     if (Object.keys(next).length) return;
+    // All good: send the application (the photo is saved with it) and show "Application sent"
     setSending(true);
     await applyAsSeller(user!.id, photo!, { studentNumber: studentNumber.trim().toUpperCase(), course: course.trim() });
     await login(user!.email); // refresh the saved login so this page shows "Application sent"
@@ -127,11 +131,14 @@ export default function SellPage() {
               {/* eslint-disable-next-line @next/next/no-img-element -- local preview of the chosen file */}
               {photo ? <img src={photo} alt="Your student ID" className="max-h-40 rounded-md" /> : <><IdCard className="size-8" /> Tap to upload the front of your ID</>}
             </label>
+            {/* The real file input is hidden (sr-only); the dashed label above opens it.
+               The chosen photo is shrunk to max 1000px so the ID text stays readable but the file stays small */}
             <input id="sid" type="file" accept="image/*" className="sr-only"
               onChange={async (e) => { const f = e.target.files?.[0]; if (f) { try { setPhoto(await fileToDataUrl(f, 1000)); } catch (err) { toast.error((err as Error).message); } } }} />
             <FieldDescription>Only admins see this photo.</FieldDescription>
             {errors.photo && <FieldError>{errors.photo}</FieldError>}
           </Field>
+          {/* Consent box with an extra sentence about the ID photo; ticking it clears its error */}
           <ConsentField checked={agreed} onChange={(v) => { setAgreed(v); setErrors({ ...errors, consent: "" }); }} error={errors.consent}
             extra="I allow KampusMart admins to view my student ID photo to verify that I'm a student." />
           <Button type="submit" size="lg" className="h-11" disabled={sending}>{sending ? "Sending..." : "Send application"}</Button>

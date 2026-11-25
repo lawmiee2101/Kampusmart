@@ -16,9 +16,11 @@ revoke select on public.users from anon, authenticated;
 do $$
 declare cols text;
 begin
+  -- Build a list of every column name in users except student_id_photo, e.g. "id", "name", "email", ...
   select string_agg(quote_ident(column_name), ', ' order by ordinal_position) into cols
     from information_schema.columns
    where table_schema = 'public' and table_name = 'users' and column_name <> 'student_id_photo';
+  -- ...and allow reading just those columns
   execute format('grant select (%s) on public.users to anon, authenticated', cols);
 end $$;
 
@@ -28,9 +30,11 @@ returns setof public.users
 language sql stable security definer set search_path = public
 as $$
   select * from public.users
+   -- Returns nothing unless the caller is an admin
    where seller_status = 'pending' and public.km_is_admin()
 $$;
 
+-- Logged-out visitors can't call it at all; logged-in users can, but only admins get rows back
 revoke execute on function public.km_seller_applications() from public, anon;
 grant execute on function public.km_seller_applications() to authenticated;
 

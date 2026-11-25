@@ -27,7 +27,9 @@ export function useWishlist() {
   function toggle(productId: string) {
     if (!key) return false; // logged out (buttons ask to log in first anyway)
     const current = load<string[]>(key, []);
+    // Already saved -> remove it from the list; not saved -> add it to the end
     const next = current.includes(productId) ? current.filter((x) => x !== productId) : [...current, productId];
+    // Save, then tell every heart button on the page to reload the list
     save(key, next);
     window.dispatchEvent(new Event(EVENT));
     return next.includes(productId); // true = now saved

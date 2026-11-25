@@ -27,6 +27,7 @@ export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [shops, setShops] = useState<Shop[]>([]);
   const [users, setUsers] = useState<User[]>([]);
+  // The status filter ("all" = no filter)
   const [status, setStatus] = useState("all");
   const [removedIds, setRemovedIds] = useState<string[]>([]); // products an admin took down
 
@@ -37,6 +38,7 @@ export default function AdminOrdersPage() {
     getUsers().then(setUsers);
     getAllProducts().then((list) => setRemovedIds(list.filter((p) => p.status === "removed").map((p) => p.id)));
   }
+  // Load when the page opens
   useEffect(refresh, []);
 
   // true if an unfinished order has an item whose listing was removed
@@ -57,6 +59,7 @@ export default function AdminOrdersPage() {
   const cancelButton = (o: Order) => isOpen(o) && (
     <ConfirmButton
       title={`Cancel order #${o.id}?`}
+      // Cash orders get a simple warning; GCash/Maya ones explain that the seller has to refund the buyer
       description={o.paymentMethod === "cash"
         ? "The buyer and seller will see it as Cancelled, and the items go back into stock. Use this for scams or items that aren't allowed."
         : `The buyer paid ₱${o.total.toLocaleString()} by ${paymentLabel[o.paymentMethod]}. KampusMart can't refund it, so the seller has to send it back directly. The buyer will see a message telling them to contact the seller.`}
@@ -90,6 +93,7 @@ export default function AdminOrdersPage() {
           </SelectContent>
         </Select>
       </div>
+      {/* No orders for this filter: message. Otherwise: cards on phones and a table on big screens */}
       {shown.length === 0 ? (
         <Empty className="border border-dashed"><EmptyHeader><EmptyTitle>No orders</EmptyTitle></EmptyHeader></Empty>
       ) : (
@@ -100,17 +104,20 @@ export default function AdminOrdersPage() {
             <li key={o.id} className="flex flex-col gap-3 rounded-2xl border bg-card p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
+                  {/* Order number and date, the "Listing removed" tag if needed, buyer and shop names */}
                   <p className="font-medium">#{o.id} <span className="font-normal text-muted-foreground">· {new Date(o.createdAt).toLocaleDateString("en-PH", { month: "short", day: "numeric" })}</span></p>
                   {hasRemovedListing(o) && <div className="pt-1">{removedTag(o)}</div>}
                   <p className="truncate text-sm">{users.find((u) => u.id === o.buyerId)?.name ?? "—"} <span className="text-muted-foreground">from</span> {shops.find((s) => s.id === o.shopId)?.name ?? "—"}</p>
                 </div>
                 <OrderStatusBadge status={o.status} />
               </div>
+              {/* Pickup, payment (with "View proof") and total in three columns */}
               <dl className="grid grid-cols-3 gap-3 text-sm">
                 <div><dt className="text-xs text-muted-foreground">Pickup</dt><dd>{o.pickupPoint}<div className="text-xs text-muted-foreground">{formatSchedule(o.schedule)}</div></dd></div>
                 <div><dt className="text-xs text-muted-foreground">Payment</dt><dd>{paymentLabel[o.paymentMethod]}{o.proofOfPayment && <div><ProofDialog src={o.proofOfPayment} orderId={o.id} /></div>}</dd></div>
                 <div className="text-right"><dt className="text-xs text-muted-foreground">Total</dt><dd className="font-medium tabular-nums">₱{o.total.toLocaleString()}</dd></div>
               </dl>
+              {/* Cancel button, only for unfinished orders */}
               {isOpen(o) && <div>{cancelButton(o)}</div>}
             </li>
           ))}
@@ -130,6 +137,7 @@ export default function AdminOrdersPage() {
               {/* One row per order */}
               {shown.map((o) => (
                 <TableRow key={o.id} className="align-top">
+                  {/* Order number (+ removed tag), date, buyer, shop and pickup */}
                   <TableCell className="font-medium">#{o.id}{hasRemovedListing(o) && <div className="pt-1">{removedTag(o)}</div>}</TableCell>
                   <TableCell>{new Date(o.createdAt).toLocaleDateString("en-PH", { month: "short", day: "numeric" })}</TableCell>
                   <TableCell>{users.find((u) => u.id === o.buyerId)?.name ?? "—"}</TableCell>

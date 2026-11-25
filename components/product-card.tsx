@@ -1,4 +1,3 @@
-// components/product-card.tsx
 // One product tile (photo, shop, name, price) that links to its details page.
 // Reused on the home, catalog, shop and wishlist pages.
 "use client";
@@ -16,6 +15,7 @@ import type { Product } from "@/lib/types";
 
 // product = which product to show, shopName = optional shop label
 export function ProductCard({ product, shopName }: { product: Product; shopName?: string }) {
+  // Wishlist helpers and the "you need to log in" check
   const { has, toggle } = useWishlist();
   const requireLogin = useRequireLogin();
   // Is it already in the wishlist? (fills the heart)
@@ -33,9 +33,11 @@ export function ProductCard({ product, shopName }: { product: Product; shopName?
       }}
       className="spotlight group relative h-full rounded-xl border bg-card transition duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/10"
     >
+      {/* The clickable part: photo + text. focus-visible shows a ring when you Tab to it with the keyboard */}
       <Link href={`/products/${product.id}`} className="flex h-full flex-col gap-2 rounded-xl p-2 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
         {/* Square photo area; next/image resizes and lazy-loads the photo */}
         <div className="@container relative aspect-square overflow-hidden rounded-lg bg-muted">
+          {/* fill = cover the square, sizes = tell the browser how wide the photo will be so it downloads a small enough file */}
           <Image
             src={product.photos[0]}
             alt={product.name}
@@ -56,6 +58,7 @@ export function ProductCard({ product, shopName }: { product: Product; shopName?
 
         {/* Text under the photo */}
         <div className="flex flex-col gap-0.5 px-1 pb-1">
+          {/* Shop name (only on pages that pass one), product name (max 2 lines) and price */}
           {shopName && <p className="truncate font-display text-sm text-primary">{shopName}</p>}
           <p className="line-clamp-2 font-medium">{product.name}</p>
           <p className="font-semibold text-lagoon tabular-nums">₱{product.price.toLocaleString()}</p>
@@ -67,9 +70,11 @@ export function ProductCard({ product, shopName }: { product: Product; shopName?
         type="button"
         aria-label={saved ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
         aria-pressed={saved}
+        // Not logged in -> requireLogin sends them to Login. Logged in -> toggle the heart and show a toast
         onClick={() => requireLogin("save items to your wishlist") && toast(toggle(product.id) ? "Saved to your wishlist" : "Removed from wishlist")}
         className="absolute right-4 top-4 z-10 grid size-8 place-items-center rounded-full bg-background/90 backdrop-blur transition hover:scale-110"
       >
+        {/* key changes when saved flips, so React redraws the heart and the "pop" animation plays again */}
         <Heart key={String(saved)} className={cn("size-4", saved ? "pop fill-primary text-primary" : "text-foreground")} />
       </button>
     </div>

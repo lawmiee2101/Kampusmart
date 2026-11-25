@@ -2,6 +2,7 @@
 // Phone photos can be 5 MB+; this makes them around 50–150 KB.
 export function fileToDataUrl(file: File, maxSize = 700): Promise<string> {
   return new Promise((resolve, reject) => {
+    // Stop early if the file isn't a picture (e.g. a PDF)
     if (!file.type.startsWith("image/")) return reject(new Error("Please choose an image file."));
     // Step 1: read the file
     const reader = new FileReader();
@@ -24,8 +25,10 @@ export function fileToDataUrl(file: File, maxSize = 700): Promise<string> {
         // Step 4: save as a JPEG data URL (78% quality)
         resolve(canvas.toDataURL("image/jpeg", 0.78));
       };
+      // Start step 2 by giving the image the file we just read
       img.src = reader.result as string;
     };
+    // Start step 1
     reader.readAsDataURL(file);
   });
 }

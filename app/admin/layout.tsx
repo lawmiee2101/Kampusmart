@@ -1,4 +1,3 @@
-// app/admin/layout.tsx
 // Sets the tab title, then lets AdminGuard check the login and show the dashboard tabs.
 import type { Metadata } from "next";
 import { AdminGuard } from "@/components/admin-guard";

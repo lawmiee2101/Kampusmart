@@ -25,14 +25,16 @@ export default function SignupPage() {
   const router = useRouter();
   // Supabase mode: the Google account they signed in with (null = not signed in yet)
   const [google, setGoogle] = useState<{ id: string; email: string; name: string } | null>(null);
+  // Online mode starts as "checking" until we know whether they're signed in with Google
   const [checking, setChecking] = useState(!isLocalMode);
   // Terms and Privacy consent (Data Privacy Act). Must be ticked before any sign-up button works.
-  // Shared with the Login page and remembered on this browser (see useTermsConsent).
+  // Remembered for this visit only, so it survives the trip to Google and back (see useTermsConsent).
   const [agreed, setAgreed] = useTermsConsent();
-  // The consent box, shown above the sign-up buttons
   // Sent here from Login because their Google account has no KampusMart account yet (?new=1)
   const [firstTime, setFirstTime] = useState(false);
+  // Read ?new=1 from the address once the page is open (window doesn't exist on the server)
   useEffect(() => setFirstTime(new URLSearchParams(window.location.search).has("new")), []);
+  // The "first time here" note (only for people sent from Login) + the consent box, shown above the sign-up buttons
   const consent = <>
     {firstTime && (
       <p className="rounded-lg border bg-muted/50 p-3 text-center text-sm">
@@ -54,6 +56,7 @@ export default function SignupPage() {
   // Supabase mode: find out if they already signed in with Google
   useEffect(() => {
     if (isLocalMode) return;
+    // Ask Supabase who is signed in; fill in their name from their Google account
     supabase.auth.getUser().then(({ data }) => {
       const g = data.user;
       if (g?.email) {
@@ -83,10 +86,13 @@ export default function SignupPage() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const next: Record<string, string> = {};
+    // Check each box; any problem is saved in `next` under that box's name
     if (!form.name.trim()) next.name = "Enter your full name.";
+    // Mobile number: exactly 11 digits starting with 09
     if (!/^09\d{9}$/.test(form.contactNumber)) next.contactNumber = "Use an 11-digit mobile number starting with 09.";
     const sn = form.studentNumber.trim().toUpperCase();
     if (role === "seller" && !sn) next.studentNumber = "Sellers need a student number.";
+    // Student number format, e.g. 2023-00001-MN-0
     else if (sn && !/^\d{4}-\d{5}-[A-Z]{2}-\d$/.test(sn)) next.studentNumber = "Use the format 2023-00001-MN-0.";
     if (role === "seller" && !form.course.trim()) next.course = "Enter your course and year, e.g. BSIT 3-1.";
     // Local demo only: Google handles the password in Supabase mode
@@ -104,6 +110,7 @@ export default function SignupPage() {
     };
     let created;
     try {
+    // Offline: use the typed email. Online: use the Google account's email and tie the account to that login
       created = isLocalMode
         ? await createUser({ ...details, email: form.email.trim().toLowerCase() })
         : await createUser({ ...details, email: google!.email }, google!.id);
@@ -111,6 +118,7 @@ export default function SignupPage() {
       return toast.error(err instanceof Error ? err.message : "Couldn't create your account.");
     }
     if (!created) return setErrors({ email: "An account already uses this email. Try signing in." });
+    // Log the new account in
     if (isLocalMode) await login(created.email);
     else await refreshUser();
     toast.success(`Welcome to KampusMart, ${created.name.split(" ")[0]}!`);
@@ -162,6 +170,7 @@ export default function SignupPage() {
             <FieldLabel>I want to</FieldLabel>
             <div role="radiogroup" className="grid grid-cols-2 gap-2">
               {([["buyer", "Buy from students"], ["seller", "Sell my products"]] as const).map(([value, label]) => (
+                // Two big buttons that act like radio buttons; the picked one turns maroon
                 <button key={value} type="button" role="radio" aria-checked={role === value} onClick={() => setRole(value)}
                   className="rounded-lg border px-3 py-3 text-sm font-medium transition aria-checked:border-primary aria-checked:bg-primary aria-checked:text-primary-foreground hover:border-primary">
                   {label}
@@ -186,6 +195,7 @@ export default function SignupPage() {
             {field("password", "Password", <PasswordInput id="password" required autoComplete="new-password" value={form.password} onChange={set("password")} />, "At least 8 characters.")}
             {field("confirm", "Confirm password", <PasswordInput id="confirm" required autoComplete="new-password" value={form.confirm} onChange={set("confirm")} />)}
           </>}
+          {/* Greyed out until the consent box is ticked */}
           <Button type="submit" size="lg" className="h-11 text-base" disabled={!agreed}>Create account</Button>
         </form>
         <p className="text-center text-sm text-muted-foreground">

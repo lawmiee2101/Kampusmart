@@ -21,6 +21,7 @@ import { useOrderAlerts } from "@/lib/notifications";
 // Small number bubble next to a link (e.g. "2 order updates")
 function Count({ n, label }: { n: number; label: string }) {
   if (n <= 0) return null;
+  {/* "pop" plays a small bounce when the number appears */}
   return <span aria-label={`${n} ${label}${n === 1 ? "" : "s"}`} className="pop ml-1.5 inline-grid min-w-5 place-items-center rounded-full bg-accent px-1.5 text-xs font-bold text-accent-foreground">{n}</span>;
 }
 
@@ -34,7 +35,9 @@ function NavLinks() {
   const link = (href: string, label: string, badge?: React.ReactNode) => (
     <Link
       href={href}
+      // aria-current="page" marks the current page; the classes then make it maroon with a marigold underline
       aria-current={path === href || path.startsWith(href + "/") ? "page" : undefined}
+      // The underline (after:) starts at width 0 and grows on hover or on the current page
       className="relative flex w-fit items-center whitespace-nowrap transition-colors hover:text-primary aria-[current=page]:text-primary after:absolute after:-bottom-1 after:left-0 after:h-0.5 after:w-full after:origin-left after:scale-x-0 after:rounded-full after:bg-accent after:transition-transform hover:after:scale-x-100 aria-[current=page]:after:scale-x-100"
     >
       {label}{badge}
@@ -61,11 +64,13 @@ function NavSearch({ onDone, className }: { onDone?: () => void; className?: str
   const router = useRouter();
   const [q, setQ] = useState("");
   return (
+    // Pressing Enter goes to /products?q=what+you+typed (empty search = all products), then closes the menu
     <form role="search" className={className} onSubmit={(e) => {
       e.preventDefault();
       router.push(q.trim() ? `/products?q=${encodeURIComponent(q.trim())}` : "/products");
       setQ(""); onDone?.();
     }}>
+      {/* The label wraps the icon and the box; "Search products" is hidden but read out by screen readers */}
       <label className="relative block">
         <span className="sr-only">Search products</span>
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -81,6 +86,7 @@ export function Navbar() {
   const { count } = useCart(); // number of items in the cart, for the badge
   const requireLogin = useRequireLogin();
   const path = usePathname();
+  // Is the phone menu open?
   const [menuOpen, setMenuOpen] = useState(false);
   // Close the phone menu whenever the page changes
   const [lastPath, setLastPath] = useState(path);
@@ -93,7 +99,9 @@ export function Navbar() {
         {/* Logo: icon + name, goes back to the home page */}
         {/* On desktop the logo and the right side take equal space, so the links sit in the true center */}
         <div className="flex shrink-0 lg:min-w-max lg:flex-1 lg:basis-0">
+        {/* The logo leans and grows a little on hover */}
         <Link href="/" className="group flex shrink-0 items-center gap-2 font-display text-xl font-bold text-brand dark:text-primary sm:text-2xl">
+          {/* Two logo files: maroon shows in light mode, marigold in dark mode */}
           <Image src="/images/kampusmart_logo.png" alt="" width={40} height={37} priority className="h-auto w-9 transition duration-500 group-hover:-rotate-12 group-hover:scale-110 dark:hidden sm:w-10" />
           <Image src="/images/kampusmart_logo_marigold.png" alt="" width={40} height={37} priority className="hidden h-auto w-9 transition duration-500 group-hover:-rotate-12 group-hover:scale-110 dark:block sm:w-10" />
           KampusMart
@@ -114,9 +122,11 @@ export function Navbar() {
           <ThemeToggle className="max-[379px]:hidden" />
           {/* Logged-out visitors are asked to log in before the cart opens. Admins don't buy, so no cart for them. */}
           {user?.role !== "admin" && <Button variant="ghost" asChild aria-label={`Cart, ${count} item${count === 1 ? "" : "s"}`}>
+            {/* Clicking Cart while logged out sends them to Login instead */}
             <Link href="/cart" onClick={(e) => { if (!requireLogin("view your cart", "/cart")) e.preventDefault(); }}>
               <ShoppingCart data-icon="inline-start" />
               <span className="hidden sm:inline">Cart</span>
+              {/* Item count; key={count} replays the pop animation each time it changes */}
               {count > 0 && <Badge key={count} className="pop">{count}</Badge>}
             </Link>
           </Button>}
@@ -128,6 +138,7 @@ export function Navbar() {
               <Button asChild variant="ghost" className="hidden lg:inline-flex" aria-label="My account">
                 <Link href="/account"><UserRound data-icon="inline-start" /><span className="hidden max-w-28 truncate xl:inline">{user.name.split(" ")[0]}</span></Link>
               </Button>
+              {/* Log out button (hidden on phones, where it's in the menu instead) */}
               <Button variant="outline" onClick={logout} className="hidden sm:inline-flex">Log out</Button>
             </>
           ) : (
@@ -156,6 +167,7 @@ export function Navbar() {
               <div className="flex items-center gap-2 px-4 text-lg font-medium min-[380px]:hidden">
                 <ThemeToggle /> Dark mode
               </div>
+              {/* Log in / Log out button pinned to the bottom of the menu */}
               <div className="mt-auto border-t p-4">
                 {user
                   ? <Button variant="outline" className="w-full" onClick={() => { logout(); setMenuOpen(false); }}>Log out</Button>

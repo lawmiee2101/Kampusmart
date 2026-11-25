@@ -28,6 +28,7 @@ const paymentLabel = { cash: "Cash on meet-up", gcash: "GCash", maya: "Maya" } a
 // The seller's orders page (/seller/orders)
 export default function SellerOrdersPage() {
   const { user } = useAuth();
+  // orders = this shop's orders, buyers = every account (to show each buyer's name and number)
   const [orders, setOrders] = useState<Order[]>([]);
   const [buyers, setBuyers] = useState<User[]>([]);
   const [removedIds, setRemovedIds] = useState<string[]>([]); // this shop's products an admin took down
@@ -39,6 +40,7 @@ export default function SellerOrdersPage() {
       if (!shop) return;
       const list = (await getOrdersForShop(shop.id)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
       setOrders(list);
+      // Remember which products were removed by an admin, for the "Listing removed" tag
       getProductsForShop(shop.id).then((ps) => setRemovedIds(ps.filter((p) => p.status === "removed").map((p) => p.id)));
       save(`seen-order-ids:${shop.id}`, list.map((o) => o.id)); // clears the "new order" alert on the overview
     });
@@ -47,6 +49,7 @@ export default function SellerOrdersPage() {
   useEffect(refresh, [user]);
 
   // Unfinished order with an item an admin removed: show a tag so the seller knows
+  // Only for orders that aren't finished yet
   const removedTag = (o: Order) =>
     (o.status === "Pending" || o.status === "Confirmed" || o.status === "Ready for Pickup") &&
     o.items.some((i) => removedIds.includes(i.productId)) && <div className="pt-1"><Badge variant="destructive">Listing removed</Badge></div>;
@@ -63,7 +66,9 @@ export default function SellerOrdersPage() {
   // (in the table the buttons stay on one line; on phone cards they can wrap)
   const actions = (o: Order, wrap = true) => (
     <div className={wrap ? "flex flex-wrap gap-2" : "flex gap-2"}>
+      {/* Main button: moves the order one step forward (e.g. Accept -> Confirmed) */}
       {nextStep[o.status] && <Button size="sm" onClick={() => move(o, nextStep[o.status]!.to)}>{nextStep[o.status]!.label}</Button>}
+      {/* Decline: only before the order is ready. The warning mentions a refund if the buyer paid by GCash/Maya */}
       {(o.status === "Pending" || o.status === "Confirmed") && (
         <ConfirmButton title={`Decline order #${o.id}?`} description={o.paymentMethod === "cash" ? "The buyer will see it as cancelled, and the items go back into stock." : `The buyer will see it as cancelled, and the items go back into stock. If they already paid by ${o.paymentMethod === "gcash" ? "GCash" : "Maya"}, send the ₱${o.total.toLocaleString()} back to them.`} confirmLabel="Decline order" onConfirm={() => move(o, "Cancelled")}>
           <Button size="sm" variant="outline">Decline</Button>
@@ -76,6 +81,7 @@ export default function SellerOrdersPage() {
     <div className="flex flex-col gap-4">
       <h1 className="font-display text-3xl font-bold">Orders</h1>
 
+      {/* No orders: message. Otherwise: cards on phones and a table on big screens (same data, two layouts) */}
       {orders.length === 0 ? (
         <Empty className="border border-dashed">
           <EmptyHeader><EmptyTitle>No orders yet</EmptyTitle><EmptyDescription>New orders from buyers will show up here.</EmptyDescription></EmptyHeader>
@@ -85,9 +91,11 @@ export default function SellerOrdersPage() {
         {/* Phones and tablets: one card per order */}
         <ul className="flex flex-col gap-3 lg:hidden">
           {orders.map((o) => {
+            // Find this order's buyer
             const buyer = buyers.find((b) => b.id === o.buyerId);
             return (
               <li key={o.id} className="flex flex-col gap-3 rounded-2xl border bg-card p-4">
+                {/* Order number, total, buyer's name and phone, and the status badge */}
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-medium">#{o.id} <span className="font-normal text-muted-foreground">· ₱{o.total.toLocaleString()}</span></p>
@@ -96,14 +104,17 @@ export default function SellerOrdersPage() {
                   </div>
                   <OrderStatusBadge status={o.status} />
                 </div>
+                {/* What they ordered, plus the buyer's note */}
                 <div className="text-sm">
                   {o.items.map((i) => <div key={i.productId + (i.variant ?? "")}>{i.quantity} × {i.name}{i.variant && ` (${i.variant})`}</div>)}
                   {o.notes && <div className="mt-1 text-xs text-muted-foreground">Note: {o.notes}</div>}
                 </div>
+                {/* Pickup place and time, and the payment method (with "View proof" for GCash/Maya) */}
                 <dl className="grid grid-cols-2 gap-3 text-sm">
                   <div><dt className="text-xs text-muted-foreground">Pickup</dt><dd>{o.pickupPoint}<div className="text-xs text-muted-foreground">{formatSchedule(o.schedule)}</div></dd></div>
                   <div><dt className="text-xs text-muted-foreground">Payment</dt><dd>{paymentLabel[o.paymentMethod]}{o.proofOfPayment && <div><ProofDialog src={o.proofOfPayment} orderId={o.id} /></div>}</dd></div>
                 </dl>
+                {/* Accept / Mark as ready / Complete / Decline */}
                 {actions(o)}
               </li>
             );

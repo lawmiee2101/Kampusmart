@@ -23,6 +23,7 @@ export default function AdminAnnouncementsPage() {
 
   // Reload the list
   function refresh() { getAnnouncements().then(setList); }
+  // Load the list when the page opens
   useEffect(refresh, []);
 
   // Post a new announcement (both boxes required)
@@ -30,6 +31,7 @@ export default function AdminAnnouncementsPage() {
     e.preventDefault();
     if (!title.trim() || !body.trim()) return setError("Add a title and a message.");
     await addAnnouncement(title.trim(), body.trim());
+    // Clear the form after posting
     setTitle(""); setBody(""); setError("");
     toast.success("Announcement posted on the home page.");
     refresh();
@@ -50,6 +52,7 @@ export default function AdminAnnouncementsPage() {
         <CardContent>
           <form onSubmit={post}>
             <FieldGroup>
+              {/* Title box (red with the message box when either is empty) */}
               <Field data-invalid={!!error || undefined}>
                 <FieldLabel htmlFor="a-title">Title</FieldLabel>
                 <Input id="a-title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Finals week pickup hours" />
@@ -71,11 +74,13 @@ export default function AdminAnnouncementsPage() {
           <ul className="flex flex-col divide-y rounded-2xl border bg-card">
             {list.map((a) => (
               <li key={a.id} className="flex items-start justify-between gap-3 p-4">
+                {/* Title, message and the date it was posted, e.g. "November 24, 2026" */}
                 <div>
                   <p className="font-semibold">{a.title}</p>
                   <p className="text-sm text-muted-foreground">{a.body}</p>
                   <p className="pt-1 text-xs text-muted-foreground">{new Date(a.createdAt).toLocaleDateString("en-PH", { month: "long", day: "numeric", year: "numeric" })}</p>
                 </div>
+                {/* Delete button, asks first */}
                 <ConfirmButton title="Delete this announcement?" description={`"${a.title}" will disappear from the home page.`} confirmLabel="Delete" onConfirm={() => remove(a)}>
                   <Button size="icon" variant="ghost" aria-label={`Delete ${a.title}`}><Trash2 /></Button>
                 </ConfirmButton>

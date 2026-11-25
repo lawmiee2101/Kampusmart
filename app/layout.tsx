@@ -13,7 +13,8 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { Splash } from "@/components/splash";
 import { Toaster } from "@/components/ui/sonner";
 
-// Fonts (see Step 2): headings and body text.
+// Fonts: Bricolage Grotesque for headings, Plus Jakarta Sans for body text.
+// variable: "--font-..." makes each font a CSS variable that globals.css uses.
 const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage" });
 const body = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta" });
 
@@ -31,18 +32,19 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" suppressHydrationWarning>
       {/* suppressHydrationWarning on <body> too: browser extensions like Grammarly add attributes to it before React loads */}
       <body suppressHydrationWarning className={`${display.variable} ${body.variable} flex min-h-dvh flex-col font-sans antialiased`}>
-        {/* Share login and cart with every page */}
         {/* Keyboard users can jump straight past the navbar */}
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-background focus:px-4 focus:py-2 focus:shadow-lg focus:ring-3 focus:ring-ring/50">Skip to content</a>
         {/* Skip the loading screen if it was already shown this session, or if the visitor prefers less motion.
             beforeInteractive runs this before the page is drawn, so the splash never flashes. */}
         <Script id="splash-check" strategy="beforeInteractive">
+          {/* If either is true, mark <html> with data-nosplash; the Splash component then removes itself */}
           {`try{if(sessionStorage.getItem("km:splash-seen")||matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.setAttribute("data-nosplash","")}catch(e){}`}
         </Script>
         {/* Loading screen on the first visit */}
         <Splash />
         {/* Light/dark mode for the whole site */}
         <ThemeProvider>
+        {/* Share who is logged in, and their cart, with every page inside */}
         <AuthProvider>
           <CartProvider>
             {/* Top navigation bar, same on every page */}

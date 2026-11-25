@@ -1,15 +1,12 @@
-// data/seed.ts
 // Starter data: what the site shows the first time it opens, before anyone
 // adds anything. Works like a pretend database for the prototype.
 // ALL DATA HERE IS FAKE: names, phone numbers and student numbers are made up,
 // because this file is visible to anyone who opens the deployed site.
 import type { User, Shop, Product, Announcement } from "@/lib/types";
 
-// ---------------------------------------------------------------
 // Users
 // u1 = demo buyer, u2 = demo seller, u3 = demo admin (quick-login buttons).
 // u4–u8 and u10–u15 own the other shops. u16 is Lawrence's own account. u9 applied to be a seller (for the admin demo).
-// ---------------------------------------------------------------
 export const seedUsers: User[] = [
   { id: "u1", name: "Juan Dela Cruz", email: "buyer@kampusmart.test", contactNumber: "09000000001", role: "buyer", studentNumber: "2023-00001-MN-0", course: "BSIT 3-1" },
   { id: "u2", name: "Mylene Santos", email: "seller@kampusmart.test", contactNumber: "09000000002", role: "seller", sellerStatus: "approved", studentNumber: "2022-00042-MN-0", course: "BSBA 4-2" },
@@ -30,12 +27,10 @@ export const seedUsers: User[] = [
   { id: "u9", name: "Miguel Torres", email: "miguel@kampusmart.test", contactNumber: "09000000009", role: "buyer", sellerStatus: "pending", studentNumber: "2024-00610-MN-0", course: "BSCS 1-2" },
 ];
 
-// ---------------------------------------------------------------
 // Shops: two per category. "personal" = an individual selling as themselves (their photo, their name);
 // otherwise it's a named shop with a logo.
 // plus Lawrence's own shop (s13). ownerId links each shop to its seller above.
 // Every shop has a logo in public/images/ (logo is optional: new shops show their initials).
-// ---------------------------------------------------------------
 export const seedShops: Shop[] = [
   { id: "s1", ownerId: "u2", name: "Ate Mylene's Bakery", logo: "/images/shop-mylene.png",
     description: "Fresh ube pandesal and cookies, baked every morning.", contactNumber: "09000000002",
@@ -79,12 +74,10 @@ export const seedShops: Shop[] = [
     category: "Food", pickupPoints: ["PUP Lagoon", "Main Building lobby"], paymentQr: "/images/qr-real.jpg" },
 ];
 
-// ---------------------------------------------------------------
 // Products. shopId links each product to its shop.
 // - Low stock (5 or less) on purpose: p2, p7, p13, p17, p29, p48, to test low-stock alerts.
 // - Sold out on purpose: p10, to test the "Sold out" badge.
 // - Pending on purpose: p25, p26, to test the admin's listing approval.
-// ---------------------------------------------------------------
 export const seedProducts: Product[] = [
   // ----- s1: Ate Mylene's Bakery (Food) -----
   { id: "p1", shopId: "s1", name: "Ube Cheese Pandesal (6 pcs)", photos: ["/images/products/ube-cheese-pandesal.jpg"],
@@ -259,9 +252,7 @@ export const seedProducts: Product[] = [
     category: "Accessories", status: "pending", createdAt: "2026-11-16" },
 ];
 
-// ---------------------------------------------------------------
 // Announcements shown on the home page (newest first).
-// ---------------------------------------------------------------
 export const seedAnnouncements: Announcement[] = [
   { id: "a3", title: "Finals week pickup hours", body: "Sellers may take longer to confirm orders during finals. Plan your pickups early.", createdAt: "2026-11-16" },
   { id: "a2", title: "New: Services category", body: "You can now book tutoring, formatting and layout services from fellow students.", createdAt: "2026-11-12" },

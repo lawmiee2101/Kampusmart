@@ -17,6 +17,7 @@ export function DashboardNav({ title, links }: { title: string; links: { href: s
   const row = useRef<HTMLDivElement>(null);
   const [bar, setBar] = useState<{ left: number; width: number } | null>(null);
   useLayoutEffect(() => {
+    // Find the active tab and remember where it is and how wide it is
     const measure = () => {
       const el = row.current?.querySelector<HTMLElement>('[aria-current="page"]');
       setBar(el ? { left: el.offsetLeft, width: el.offsetWidth } : null);
@@ -24,6 +25,7 @@ export function DashboardNav({ title, links }: { title: string; links: { href: s
       const nav = row.current?.parentElement;
       if (el && nav && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = el.offsetLeft - (nav.clientWidth - el.offsetWidth) / 2;
     };
+    // Measure now, and again when the window is resized
     measure();
     window.addEventListener("resize", measure);
     document.fonts?.ready.then(measure); // tab widths change once the font loads
@@ -32,11 +34,13 @@ export function DashboardNav({ title, links }: { title: string; links: { href: s
 
   return (
     <div style={{ viewTransitionName: "dash-nav" }} className="flex flex-col gap-3">
+      {/* Small label above the tabs, e.g. "Seller dashboard" */}
       <p className="text-sm font-medium text-muted-foreground">{title}</p>
       {/* Tab row: scrolls sideways on small screens, scrollbar hidden.
           The right edge fades out on phones so people can tell there are more tabs. */}
       <nav aria-label={title} className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] max-sm:pr-12 max-sm:[mask-image:linear-gradient(to_right,#000_80%,transparent)] [&::-webkit-scrollbar]:hidden">
         <div ref={row} className="relative flex w-max gap-1 border-b">
+          {/* One link per tab; aria-current="page" marks the active one (also used to measure it above) */}
           {links.map((l) => (
             <Link key={l.href} href={l.href} aria-current={l.href === active ? "page" : undefined}
               className={cn("px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors duration-300",

@@ -10,6 +10,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 export function SuspendedAlert({ blocked }: { blocked: string }) {
   const { user } = useAuth();
   if (!user?.suspended) return null;
+  {/* Red alert box with a shield icon */}
   return (
     <Alert variant="destructive">
       <ShieldAlert />

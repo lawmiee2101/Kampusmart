@@ -6,6 +6,8 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
+// title/description = text in the pop-up, confirmLabel = text on the action button,
+// destructive = red button (default) or normal, onConfirm = what to run, children = the button that opens it
 export function ConfirmButton({ title, description, confirmLabel = "Confirm", destructive = true, onConfirm, children }: {
   title: string; description?: string; confirmLabel?: string; destructive?: boolean;
   onConfirm: () => void | Promise<void>; children: React.ReactElement;

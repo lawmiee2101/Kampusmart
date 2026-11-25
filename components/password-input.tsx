@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Input } from "@/components/ui/input";
 
+// Takes the same props as a normal Input (id, value, onChange...), except type, which the eye button controls
 export function PasswordInput(props: Omit<React.ComponentProps<typeof Input>, "type">) {
   // true = show the password as normal text
   const [show, setShow] = useState(false);

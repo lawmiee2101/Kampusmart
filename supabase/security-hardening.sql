@@ -18,7 +18,7 @@
 -- Reports need this column (also in report-expiry.sql)
 alter table public.reports add column if not exists resolved_at timestamptz;
 
--- ---------- Helpers ----------
+-- Helper functions used by the checks below
 
 -- true for the database itself (SQL Editor, our own functions) and for admins
 create or replace function public.km_is_trusted()
@@ -66,13 +66,15 @@ as $$
   select * from public.products where id = p_id
 $$;
 
--- ---------- Users ----------
+-- Users: who can create, change or read accounts
 
+-- Runs before every new, changed or deleted account (the trigger is below)
 create or replace function public.km_guard_users()
 returns trigger
 language plpgsql security invoker set search_path = public
 as $$
 begin
+  -- Admins and the database itself skip all checks. coalesce(new, old) returns the row (old for deletes)
   if public.km_is_trusted() then
     return coalesce(new, old);
   end if;
@@ -92,6 +94,7 @@ begin
     if public.km_email_taken(new.email) then
       raise exception 'An account already uses this email.';
     end if;
+    -- Force safe starting values, whatever the browser sent: tied to this Google login, a plain buyer, no ID photo
     new.auth_id := auth.uid();
     new.role := 'buyer';
     new.seller_status := 'none';
@@ -141,8 +144,9 @@ create policy "Only see yourself, your buyers, or everyone if admin" on public.u
   as restrictive for select
   using (public.km_can_see_user(id) or auth_id::text = auth.uid()::text);
 
--- ---------- Products ----------
+-- Products: sellers manage only their own listings
 
+-- Runs before every new, changed or deleted product
 create or replace function public.km_guard_products()
 returns trigger
 language plpgsql security invoker set search_path = public
@@ -165,9 +169,11 @@ begin
     return new;
   end if;
 
+  -- Editing: the product must stay in the same shop
   if new.id is distinct from old.id or new.shop_id is distinct from old.shop_id then
     raise exception 'A product can''t be moved to another shop.';
   end if;
+  -- Sellers may take their own listing down, but can't approve it or bring back one an admin removed
   if new.status is distinct from old.status then
     if old.status = 'removed' then
       raise exception 'This listing was removed. Only an admin can restore it.';
@@ -185,13 +191,15 @@ create trigger km_guard_products
   before insert or update or delete on public.products
   for each row execute function public.km_guard_products();
 
--- ---------- Orders ----------
+-- Orders: real prices, and status moves one step at a time
 
+-- Runs before every new, changed or deleted order
 create or replace function public.km_guard_orders()
 returns trigger
 language plpgsql security invoker set search_path = public
 as $$
 declare
+  -- item/p/qty = one item while looping; fixed = the items with real prices; sum_total = the real total
   item jsonb;
   p public.products%rowtype;
   qty int;
@@ -207,6 +215,7 @@ begin
   end if;
 
   if tg_op = 'INSERT' then
+    -- New order: must be for yourself, and always starts as Pending
     if new.buyer_id is distinct from public.km_my_user_id() then
       raise exception 'You can only place orders for yourself.';
     end if;
@@ -221,24 +230,29 @@ begin
       if qty is null or qty <= 0 then
         raise exception 'Quantity must be at least 1.';
       end if;
+      -- Copy the item with the real price and name from the products table
       fixed := fixed || jsonb_build_array(item || jsonb_build_object('price', p.price, 'name', p.name));
       sum_total := sum_total + p.price * qty;
     end loop;
+    -- Save the corrected items and total
     new.items := fixed;
     new.total := sum_total;
     return new;
   end if;
 
   -- UPDATE: only the status may change, by the shop's seller, one step at a time
+  -- to_jsonb(row) - 'status' = every column except status; if any of those changed, refuse
   if (to_jsonb(new) - 'status') is distinct from (to_jsonb(old) - 'status') then
     raise exception 'Only the order status can be changed.';
   end if;
+  -- Status didn't change: nothing to check
   if new.status is not distinct from old.status then
     return new;
   end if;
   if not public.km_owns_shop(old.shop_id) then
     raise exception 'Only the seller can update this order.';
   end if;
+  -- Allowed moves: Pending -> Confirmed -> Ready for Pickup -> Completed
   if not (
     (old.status = 'Pending' and new.status = 'Confirmed')
     or (old.status = 'Confirmed' and new.status = 'Ready for Pickup')
@@ -256,8 +270,9 @@ create trigger km_guard_orders
   before insert or update or delete on public.orders
   for each row execute function public.km_guard_orders();
 
--- ---------- Shops ----------
+-- Shops: only the owner can edit their shop
 
+-- Runs before every new, changed or deleted shop
 create or replace function public.km_guard_shops()
 returns trigger
 language plpgsql security invoker set search_path = public
@@ -287,8 +302,9 @@ create trigger km_guard_shops
   before insert or update or delete on public.shops
   for each row execute function public.km_guard_shops();
 
--- ---------- Reports ----------
+-- Reports: buyers can send, only admins can change
 
+-- Runs before every new, changed or deleted report
 create or replace function public.km_guard_reports()
 returns trigger
 language plpgsql security invoker set search_path = public
@@ -297,12 +313,14 @@ begin
   if public.km_is_trusted() then
     return coalesce(new, old);
   end if;
+  -- Buyers can only send new reports; resolving them is for admins
   if tg_op <> 'INSERT' then
     raise exception 'Only admins can change reports.';
   end if;
   if public.km_my_user_id() is null then
     raise exception 'Please log in to send a report.';
   end if;
+  -- The reporter is always the logged-in person, and new reports always start open
   new.reporter_id := public.km_my_user_id();
   new.status := 'open';
   new.resolved_at := null;
@@ -315,8 +333,9 @@ create trigger km_guard_reports
   before insert or update or delete on public.reports
   for each row execute function public.km_guard_reports();
 
--- ---------- Announcements ----------
+-- Announcements: admins only
 
+-- Only admins (and the database itself) may touch announcements
 create or replace function public.km_guard_announcements()
 returns trigger
 language plpgsql security invoker set search_path = public
@@ -334,7 +353,7 @@ create trigger km_guard_announcements
   before insert or update or delete on public.announcements
   for each row execute function public.km_guard_announcements();
 
--- ---------- Check ----------
+-- Check that it worked
 -- Shows every table, whether Row Level Security is ON, and its rules.
 -- Every table should say rls_on = true. Send a screenshot of this result to check the rules.
 select c.relname as table_name, c.relrowsecurity as rls_on, p.policyname, p.cmd, p.roles::text, p.qual, p.with_check
@@ -344,7 +363,8 @@ select c.relname as table_name, c.relrowsecurity as rls_on, p.policyname, p.cmd,
  where n.nspname = 'public' and c.relkind = 'r'
  order by 1, 3;
 
--- ---------- Undo (only if something breaks) ----------
+-- Undo (only if something breaks)
+-- Remove the -- in front of these lines and run them to switch the checks off again
 -- drop policy if exists "Only see yourself, your buyers, or everyone if admin" on public.users;
 -- drop trigger if exists km_guard_users on public.users;
 -- drop trigger if exists km_guard_products on public.products;

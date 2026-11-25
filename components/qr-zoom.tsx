@@ -6,6 +6,7 @@ import { Maximize2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
+// src = the QR image, shopName = shown as the title, amount = optional total to pay, className = thumbnail size
 export function QrZoom({ src, shopName, amount, className }: { src: string; shopName: string; amount?: number; className?: string }) {
   return (
     <Dialog>
@@ -24,6 +25,7 @@ export function QrZoom({ src, shopName, amount, className }: { src: string; shop
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">{shopName}</DialogTitle>
           <DialogDescription>
+            {/* Only mention the amount when one was passed in (checkout passes it; the shop page doesn't) */}
             Scan with GCash or Maya{amount != null && <> and pay <span className="font-semibold text-foreground">₱{amount.toLocaleString()}</span></>}.
           </DialogDescription>
         </DialogHeader>

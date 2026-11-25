@@ -18,6 +18,7 @@ export default function AdminSellersPage() {
   function refresh() {
     getSellerApplications().then(setPending);
   }
+  // Load the list when the page opens
   useEffect(refresh, []);
 
   // Approve or reject one applicant, confirm it, and reload the list.
@@ -60,6 +61,7 @@ export default function AdminSellersPage() {
 
           {/* The admin's decision */}
           <CardFooter className="flex gap-2">
+            {/* Approve turns them into a seller and makes their starter shop; Reject lets them apply again */}
             <Button onClick={() => decide(u, "approved")}>Approve seller</Button>
             <Button variant="outline" onClick={() => decide(u, "rejected")}>Reject</Button>
           </CardFooter>

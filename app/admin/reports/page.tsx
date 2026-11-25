@@ -17,11 +17,13 @@ const KEEP_RESOLVED_DAYS = 30;
 // true if a resolved report is older than KEEP_RESOLVED_DAYS
 function isExpired(r: Report) {
   if (r.status !== "resolved" || !r.resolvedAt) return false;
+  // Time since it was resolved (in milliseconds) compared with 30 days in milliseconds
   return Date.now() - new Date(r.resolvedAt).getTime() > KEEP_RESOLVED_DAYS * 24 * 60 * 60 * 1000;
 }
 
 // The admin's reports page (/admin/reports)
 export default function AdminReportsPage() {
+  // The reports, plus products/shops/users so we can show names instead of ids
   const [reports, setReports] = useState<Report[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [shops, setShops] = useState<Shop[]>([]);
@@ -35,6 +37,7 @@ export default function AdminReportsPage() {
     getShops().then(setShops);
     getUsers().then(setUsers);
   }
+  // Load when the page opens
   useEffect(refresh, []);
 
   // Mark a report as handled (and optionally remove the reported product)
@@ -69,6 +72,7 @@ export default function AdminReportsPage() {
               <div className="flex min-w-0 flex-col gap-1">
                 <span className="flex flex-wrap items-center gap-2">
                   <Badge variant="outline" className="capitalize">{r.target.type}</Badge>
+                  {/* Link to the reported shop or product ("Deleted item" if it no longer exists) */}
                   <Link href={targetHref(r)} className="font-medium hover:text-primary">{targetName(r) ?? "Deleted item"}</Link>
                   {r.status === "resolved" && <Badge variant="secondary">Resolved</Badge>}
                 </span>
@@ -78,6 +82,7 @@ export default function AdminReportsPage() {
               {/* Action buttons, only for reports that are still open */}
               {r.status === "open" && (
                 <div className="flex gap-2">
+                  {/* Products can also be removed straight from here (asks first); shops are removed from Users & shops */}
                   {r.target.type === "product" && (
                     <ConfirmButton
                       title={`Remove ${targetName(r) ?? "this product"}?`}

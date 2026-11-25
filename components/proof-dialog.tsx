@@ -5,6 +5,7 @@
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
+// src = the screenshot (saved as a data URL), orderId = shown in the pop-up title
 export function ProofDialog({ src, orderId }: { src: string; orderId: string }) {
   return (
     <Dialog>

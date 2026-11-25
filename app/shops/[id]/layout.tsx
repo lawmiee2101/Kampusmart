@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { LoginGuard } from "@/components/login-guard";
 import { seedShops } from "@/data/seed";
 
+// Next.js calls this to set the tab title for /shops/<id>
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   const shop = seedShops.find((s) => s.id === id);

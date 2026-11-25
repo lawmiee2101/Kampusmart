@@ -1,11 +1,13 @@
 // Shared layout for text pages (About, FAQ, Terms, Privacy): colored header + readable column.
 import type { ReactNode } from "react";
 
+// title/intro go in the maroon header; children is the page's sections
 export function InfoPage({ title, intro, children }: { title: string; intro?: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-10">
       {/* Maroon header with the page title and intro */}
       <header className="relative overflow-hidden rounded-3xl bg-brand px-6 py-10 text-brand-foreground md:px-12 md:py-14">
+        {/* Two blurred circles of color for decoration */}
         <div aria-hidden className="absolute -right-16 -top-16 size-64 rounded-full bg-accent/40 blur-3xl" />
         <div aria-hidden className="absolute -bottom-24 left-1/4 size-64 rounded-full bg-lagoon/50 blur-3xl" />
         <div className="relative flex max-w-2xl flex-col gap-3 animate-in fade-in slide-in-from-bottom-3 duration-500">
