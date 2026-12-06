@@ -74,7 +74,7 @@ function NavSearch({ onDone, className }: { onDone?: () => void; className?: str
       <label className="relative block">
         <span className="sr-only">Search products</span>
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products" className="h-9 pl-9" />
+        <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="h-9 pl-9" />
       </label>
     </form>
   );
@@ -95,10 +95,10 @@ export function Navbar() {
   return (
     // Sticky header: stays on top while scrolling and blurs the page behind it
     <header style={{ viewTransitionName: "site-header" }} className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-md transition-shadow duration-300 [[data-scrolled]_&]:shadow-md [[data-scrolled]_&]:shadow-primary/5">
-      <nav aria-label="Main" className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 transition-[padding] duration-300 sm:gap-6 [[data-scrolled]_&]:py-2">
+      <nav aria-label="Main" className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 transition-[padding] duration-300 sm:gap-6 lg:gap-4 [[data-scrolled]_&]:py-2">
         {/* Logo: icon + name, goes back to the home page */}
-        {/* On desktop the logo and the right side take equal space, so the links sit in the true center */}
-        <div className="flex shrink-0 lg:min-w-max lg:flex-1 lg:basis-0">
+        {/* The logo never shrinks, so nothing can slide underneath it */}
+        <div className="flex shrink-0">
         {/* The logo leans and grows a little on hover */}
         <Link href="/" className="group flex shrink-0 items-center gap-2 font-display text-xl font-bold text-brand dark:text-primary sm:text-2xl">
           {/* Two logo files: maroon shows in light mode, marigold in dark mode */}
@@ -109,15 +109,14 @@ export function Navbar() {
         </div>
 
         {/* Desktop links: hidden on phones and tablets, shown from 1024px wide (lg) */}
-        <div className="hidden shrink-0 justify-center gap-5 text-sm font-medium lg:flex xl:gap-7"><NavLinks /></div>
+        {/* flex-1 = the links take the space between the logo and the right side and sit in its middle */}
+        <div className="hidden min-w-max flex-1 justify-center gap-5 text-sm font-medium lg:flex xl:gap-6"><NavLinks /></div>
 
         {/* Right side */}
-        <div className="ml-auto flex items-center justify-end gap-1 sm:gap-2 lg:ml-0 lg:flex-1 lg:basis-0">
-          {/* Search icon (opens the Shop). The full search box lives in the phone menu and on the Shop page,
-              because the navbar never gets wider than max-w-6xl and a box here squeezed the logo on wide screens. */}
-          <Button asChild variant="ghost" size="icon-lg" className="hidden lg:inline-flex" aria-label="Search products">
-            <Link href="/products"><Search /></Link>
-          </Button>
+        <div className="ml-auto flex shrink-0 items-center justify-end gap-1 sm:gap-2 lg:ml-0">
+          {/* Search box you can type in from any page (desktop). It has a fixed width (144px, 192px from 1280px wide)
+              so it can never push into the logo or the links. On phones it's inside the menu instead. */}
+          <NavSearch className="hidden w-36 lg:block xl:w-48" />
           {/* On very small phones (under 380px) there's no room, so the dark mode button moves into the menu */}
           <ThemeToggle className="max-[379px]:hidden" />
           {/* Logged-out visitors are asked to log in before the cart opens. Admins don't buy, so no cart for them. */}
