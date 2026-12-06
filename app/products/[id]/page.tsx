@@ -85,6 +85,8 @@ export default function ProductPage() {
   const saved = has(product.id);
   // Sellers can't buy from their own shop, so they get a "manage it" button instead
   const isOwn = !!user && shop?.ownerId === user.id;
+  // Admins run the marketplace, they don't shop in it, so they get no cart, quantity or wishlist buttons
+  const isAdmin = user?.role === "admin";
 
   // Add to cart (asks to log in first), then show a toast with a "View cart" shortcut
   function addToCart() {
@@ -154,8 +156,16 @@ export default function ProductPage() {
               </div>
             )}
 
-            {/* The seller's own product: no buying, just a shortcut to manage it */}
-            {isOwn ? (
+            {/* Admin: no buying or saving, just a shortcut to the Listings page where products are reviewed */}
+            {isAdmin ? (
+              <div className="flex flex-col gap-3 rounded-2xl border bg-muted/40 p-4">
+                <p className="text-sm text-muted-foreground">You&apos;re viewing this as the admin. Buyers see Add to cart and the wishlist heart here.</p>
+                <Button asChild size="lg" variant="outline" className="self-start">
+                  <Link href="/admin/listings">Review in Listings</Link>
+                </Button>
+              </div>
+            ) : isOwn ? (
+            /* The seller's own product: no buying, just a shortcut to manage it */
               <div className="flex flex-col gap-3 rounded-2xl border bg-muted/40 p-4">
                 <p className="text-sm text-muted-foreground">This is your product. Buyers see an Add to cart button here.</p>
                 <Button asChild size="lg" variant="outline" className="self-start">

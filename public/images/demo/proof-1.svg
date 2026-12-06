@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="640" viewBox="0 0 360 640">
+  <rect width="360" height="640" rx="28" fill="#faf8f4" stroke="#2f7a72" stroke-width="5"/>
+  <circle cx="180" cy="150" r="56" fill="#2f7a72"/>
+  <path d="M152 150 l20 20 l38 -40" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="180" y="260" text-anchor="middle" font-family="Arial, sans-serif" font-size="26" font-weight="700" fill="#1f1f1f">SAMPLE PAYMENT</text>
+  <text x="180" y="300" text-anchor="middle" font-family="Arial, sans-serif" font-size="20" fill="#6b6b6b">Online payment</text>
+  <text x="180" y="370" text-anchor="middle" font-family="Arial, sans-serif" font-size="48" font-weight="700" fill="#2f7a72">₱90</text>
+  <text x="180" y="560" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" fill="#9a9a9a">Placeholder screenshot</text>
+  <text x="180" y="584" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" fill="#9a9a9a">for the KampusMart demo</text>
+</svg>
