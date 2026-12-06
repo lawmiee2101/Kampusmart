@@ -1,6 +1,5 @@
-// The frame around EVERY page: fonts, navbar, page content area, and pop-up messages.
+// The frame around EVERY page: navbar, page content area, and pop-up messages.
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, Plus_Jakarta_Sans } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth-context";
@@ -12,11 +11,6 @@ import { NavProgress } from "@/components/nav-progress";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Splash } from "@/components/splash";
 import { Toaster } from "@/components/ui/sonner";
-
-// Fonts: Bricolage Grotesque for headings, Plus Jakarta Sans for body text.
-// variable: "--font-..." makes each font a CSS variable that globals.css uses.
-const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage" });
-const body = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta" });
 
 // Text shown on the browser tab and in search results.
 export const metadata: Metadata = {
@@ -31,7 +25,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     // suppressHydrationWarning: the theme and splash scripts add attributes to <html> before React loads
     <html lang="en" suppressHydrationWarning>
       {/* suppressHydrationWarning on <body> too: browser extensions like Grammarly add attributes to it before React loads */}
-      <body suppressHydrationWarning className={`${display.variable} ${body.variable} flex min-h-dvh flex-col font-sans antialiased`}>
+      {/* Fonts: Bricolage Grotesque (headings) and Plus Jakarta Sans (body) load from public/fonts, see globals.css */}
+      <body suppressHydrationWarning className="flex min-h-dvh flex-col font-sans antialiased">
         {/* Keyboard users can jump straight past the navbar */}
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-background focus:px-4 focus:py-2 focus:shadow-lg focus:ring-3 focus:ring-ring/50">Skip to content</a>
         {/* Skip the loading screen if it was already shown this session, or if the visitor prefers less motion.
