@@ -13,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription, EmptyContent } from "@/components/ui/empty";
 import { ReportButton } from "@/components/report-button";
-import { QrZoom } from "@/components/qr-zoom";
 import type { Product, Shop } from "@/lib/types";
 
 // One shop's page (/shops/<id>)
@@ -85,25 +84,18 @@ export default function ShopPage() {
         )}
       </section>
 
-      {/* Payment + report */}
+      {/* How to pay + report. The shop's GCash/Maya QR code is NOT shown here: buyers only see it at checkout,
+          when they're paying for an actual order (so the seller's payment details aren't shown to everyone). */}
       {shop && (
-        <section className="grid gap-6 rounded-2xl border bg-card p-5 sm:grid-cols-[auto_1fr] sm:items-center">
-          {/* The shop's GCash/Maya QR (tap to enlarge), or a note if they haven't added one */}
-          {shop.paymentQr ? (
-            <QrZoom src={shop.paymentQr} shopName={shop.name} className="size-36" />
-          ) : (
-            <div className="grid size-36 place-items-center rounded-lg border bg-muted p-3 text-center text-xs text-muted-foreground">No QR code yet</div>
-          )}
-          <div className="flex flex-col gap-2">
-            <h2 className="font-display text-xl font-bold">Pay with GCash or Maya</h2>
-            <p className="max-w-prose text-sm text-muted-foreground">
-              Tap the code to see it full size. Scan it when you check out, then upload your payment screenshot. You can also pay in cash when you meet.
-              {/* Add the seller's number only if they have one */}
-              {shop.contactNumber && <> Questions? Text {shop.contactNumber}.</>}
-            </p>
-            {/* Report this shop to the admin */}
-            <ReportButton type="shop" id={shop.id} name={shop.name} className="self-start px-0 text-muted-foreground" />
-          </div>
+        <section className="flex flex-col gap-2 rounded-2xl border bg-card p-5">
+          <h2 className="font-display text-xl font-bold">How to pay</h2>
+          <p className="max-w-prose text-sm text-muted-foreground">
+            Pay by GCash or Maya, or in cash when you meet. The shop&apos;s QR code shows up at checkout, where you also upload your payment screenshot.
+            {/* Add the seller's number only if they have one */}
+            {shop.contactNumber && <> Questions? Text {shop.contactNumber}.</>}
+          </p>
+          {/* Report this shop to the admin */}
+          <ReportButton type="shop" id={shop.id} name={shop.name} className="self-start px-0 text-muted-foreground" />
         </section>
       )}
 
