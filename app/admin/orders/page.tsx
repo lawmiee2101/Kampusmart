@@ -74,7 +74,9 @@ export default function AdminOrdersPage() {
   const removedTag = (o: Order) => hasRemovedListing(o) && <Badge variant="destructive">Listing removed</Badge>;
 
   // Orders matching the filter, and the completed sales among them
-  const shown = status === "all" ? orders : orders.filter((o) => o.status === status);
+  // "All" = every order except cancelled ones (they're finished and only clutter the list).
+  // Cancelled orders are never deleted: pick "Cancelled" in the filter to look one up, e.g. for a refund question.
+  const shown = status === "all" ? orders.filter((o) => o.status !== "Cancelled") : orders.filter((o) => o.status === status);
   const total = shown.filter((o) => o.status === "Completed").reduce((n, o) => n + o.total, 0);
 
   return (
@@ -86,9 +88,9 @@ export default function AdminOrdersPage() {
         </div>
         {/* Filter by status */}
         <Select value={status} onValueChange={setStatus}>
-          <SelectTrigger className="w-48" aria-label="Filter by status"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-52" aria-label="Filter by status"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All statuses</SelectItem>
+            <SelectItem value="all">All (except cancelled)</SelectItem>
             {statuses.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
           </SelectContent>
         </Select>

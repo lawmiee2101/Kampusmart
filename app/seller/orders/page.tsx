@@ -1,12 +1,12 @@
 // Seller's orders: accept, prepare, mark ready, complete or decline.
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { getOrdersForShop, getProductsForShop, getShopByOwner, getUsers, updateOrderStatus } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { formatSchedule } from "@/lib/format";
-import { save } from "@/lib/storage";
+import { load, save } from "@/lib/storage";
 import { OrderStatusBadge } from "@/components/order-status-badge";
 import { ProofDialog } from "@/components/proof-dialog";
 import { Button } from "@/components/ui/button";
@@ -33,13 +33,23 @@ export default function SellerOrdersPage() {
   const [buyers, setBuyers] = useState<User[]>([]);
   const [removedIds, setRemovedIds] = useState<string[]>([]); // this shop's products an admin took down
 
+  // Cancelled orders show only once (same as My orders for buyers): the first time the seller opens this page
+  // after an order is cancelled, so they know it happened. The next time, it's hidden. The admin can still see it.
+  // hiddenRef = the cancelled orders already shown on an earlier visit, read once when the page opens.
+  const hiddenRef = useRef<string[] | null>(null);
+
   // Load this shop's orders (newest first) and the buyers' names
   function refresh() {
     if (!user) return;
     getShopByOwner(user.id).then(async (shop) => {
       if (!shop) return;
       const list = (await getOrdersForShop(shop.id)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-      setOrders(list);
+      const key = `hidden-cancelled-shop:${shop.id}`;
+      if (hiddenRef.current === null) hiddenRef.current = load<string[]>(key, []);
+      const hidden = hiddenRef.current;
+      // Remember every cancelled order shown now, so it's gone on the next visit
+      save(key, Array.from(new Set([...hidden, ...list.filter((o) => o.status === "Cancelled").map((o) => o.id)])));
+      setOrders(list.filter((o) => !hidden.includes(o.id)));
       // Remember which products were removed by an admin, for the "Listing removed" tag
       getProductsForShop(shop.id).then((ps) => setRemovedIds(ps.filter((p) => p.status === "removed").map((p) => p.id)));
       save(`seen-order-ids:${shop.id}`, list.map((o) => o.id)); // clears the "new order" alert on the overview
