@@ -100,11 +100,12 @@ export default function OrdersPage() {
                       </li>
                     ))}
                   </ul>
-                  {/* Pickup point, schedule and total */}
-                  <div className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-3">
+                  {/* Pickup point and schedule side by side (they wrap onto two lines on small phones), total pushed to the right */}
+                  <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-muted-foreground">
                     <span className="flex items-center gap-1.5"><MapPin className="size-4" /> {o.pickupPoint}</span>
                     <span className="flex items-center gap-1.5"><CalendarClock className="size-4" /> {formatSchedule(o.schedule)}</span>
-                    <span className="font-semibold text-foreground tabular-nums justify-self-end">Total ₱{o.total.toLocaleString()}</span>
+                    {/* ml-auto takes up the leftover space on its left, so the total sits at the far right */}
+                    <span className="ml-auto font-semibold text-foreground tabular-nums">Total ₱{o.total.toLocaleString()}</span>
                   </div>
                   {/* Cancelled after paying by GCash or Maya: KampusMart doesn't hold the money, so the seller refunds it */}
                   {/* (() => { ... })() runs a small function right here so we can look up the shop first */}

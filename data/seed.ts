@@ -2,7 +2,7 @@
 // adds anything. Works like a pretend database for the prototype.
 // ALL DATA HERE IS FAKE: names, phone numbers and student numbers are made up,
 // because this file is visible to anyone who opens the deployed site.
-import type { User, Shop, Product, Announcement } from "@/lib/types";
+import type { User, Shop, Product, Announcement, Order, Report } from "@/lib/types";
 
 // Users
 // u1 = demo buyer, u2 = demo seller, u3 = demo admin (quick-login buttons).
@@ -24,7 +24,13 @@ export const seedUsers: User[] = [
   { id: "u15", name: "Marco Aquino", email: "marco@kampusmart.test", contactNumber: "09000000015", role: "seller", sellerStatus: "approved", studentNumber: "2021-00921-MN-0", course: "BSCS 4-2" },
   // u16 = Lawrence's own seller account (real InstaPay QR on his shop)
   { id: "u16", name: "Lawrence Belocura", email: "lawrence@kampusmart.test", contactNumber: "09000000016", role: "seller", sellerStatus: "approved", studentNumber: "2023-01001-MN-0", course: "BSIT 3-1" },
-  { id: "u9", name: "Miguel Torres", email: "miguel@kampusmart.test", contactNumber: "09000000009", role: "buyer", sellerStatus: "pending", studentNumber: "2024-00610-MN-0", course: "BSCS 1-2" },
+  // Demo seller requests: three buyers waiting for the admin to check their student ID (Admin > Seller requests)
+  { id: "u9", name: "Miguel Torres", email: "miguel@kampusmart.test", contactNumber: "09000000009", role: "buyer", sellerStatus: "pending", studentNumber: "2024-00610-MN-0", course: "BSCS 1-2", studentIdPhoto: "/images/demo/id-miguel.svg" },
+  { id: "u17", name: "Angela Ramirez", email: "angela@kampusmart.test", contactNumber: "09000000017", role: "buyer", sellerStatus: "pending", studentNumber: "2023-00955-MN-0", course: "BSA 2-1", studentIdPhoto: "/images/demo/id-angela.svg" },
+  { id: "u18", name: "Josh Dizon", email: "josh@kampusmart.test", contactNumber: "09000000018", role: "buyer", sellerStatus: "pending", studentNumber: "2022-01077-MN-0", course: "BSECE 3-2", studentIdPhoto: "/images/demo/id-josh.svg" },
+  // Extra buyers, so the demo orders and reports come from different people
+  { id: "u19", name: "Nicole Tan", email: "nicole@kampusmart.test", contactNumber: "09000000019", role: "buyer", studentNumber: "2024-00702-MN-0", course: "BSPsych 1-1" },
+  { id: "u20", name: "Rafael Cruz", email: "rafael@kampusmart.test", contactNumber: "09000000020", role: "buyer", studentNumber: "2023-00488-MN-0", course: "BSME 2-2" },
 ];
 
 // Shops: two per category. "personal" = an individual selling as themselves (their photo, their name);
@@ -257,4 +263,72 @@ export const seedAnnouncements: Announcement[] = [
   { id: "a3", title: "Finals week pickup hours", body: "Sellers may take longer to confirm orders during finals. Plan your pickups early.", createdAt: "2026-11-16" },
   { id: "a2", title: "New: Services category", body: "You can now book tutoring, formatting and layout services from fellow students.", createdAt: "2026-11-12" },
   { id: "a1", title: "Welcome to KampusMart", body: "Verified student sellers are now open for orders.", createdAt: "2026-11-01" },
+];
+
+// Demo dates are worked out from "now" when the site loads, so the demo always looks fresh:
+// recent orders were placed a few hours ago, pickups are later today or tomorrow,
+// and completed sales fall on the last 7 days (so the sales charts have bars).
+const HOUR = 60 * 60 * 1000;
+const ago = (hours: number) => new Date(Date.now() - hours * HOUR).toISOString();
+const ahead = (hours: number) => new Date(Date.now() + hours * HOUR).toISOString();
+
+// Demo orders in every stage, so each dashboard has something to show:
+// Juan (Student demo) has one order per stage, Ate Mylene's Bakery (Seller demo) has new, in-progress,
+// completed and cancelled orders, and the admin sees all of them.
+export const seedOrders: Order[] = [
+  // Juan's orders (My orders): one in each stage
+  // (not from Ate Mylene's Bakery, so it doesn't get mixed up with the order placed live in the demo)
+  { id: "d1jpend", buyerId: "u1", shopId: "s3", items: [{ productId: "p11", name: "Pressed Flower Bookmark", price: 35, quantity: 2 }], total: 70,
+    pickupPoint: "Library entrance", schedule: ahead(20), paymentMethod: "cash", status: "Pending", createdAt: ago(1) },
+  { id: "d2jconf", buyerId: "u1", shopId: "s7", items: [{ productId: "p28", name: "Chicken Adobo Rice Meal", price: 75, quantity: 1 }], total: 75,
+    pickupPoint: "PUP Lagoon", schedule: ahead(22), paymentMethod: "maya", proofOfPayment: "/images/demo/proof-2.svg", notes: "Extra rice please", status: "Confirmed", createdAt: ago(5) },
+  { id: "d3jredy", buyerId: "u1", shopId: "s4", items: [{ productId: "p17", name: "Claw Hair Clip Set", price: 99, quantity: 1 }], total: 99,
+    pickupPoint: "Main Building lobby", schedule: ahead(3), paymentMethod: "gcash", proofOfPayment: "/images/demo/proof-3.svg", status: "Ready for Pickup", createdAt: ago(26) },
+  { id: "d4jdone", buyerId: "u1", shopId: "s2", items: [{ productId: "p7", name: "Oversized Graphic Tee", price: 150, quantity: 1, variant: "M" }], total: 150,
+    pickupPoint: "Gym entrance", schedule: ago(70), paymentMethod: "cash", status: "Completed", createdAt: ago(96) },
+  { id: "d5jcanc", buyerId: "u1", shopId: "s9", items: [{ productId: "p33", name: "Vinyl Sticker Pack (10 pcs)", price: 60, quantity: 2 }], total: 120,
+    pickupPoint: "PUP Lagoon", schedule: ago(50), paymentMethod: "cash", status: "Cancelled", createdAt: ago(100) },
+
+  // Ate Mylene's Bakery (Seller demo): new and in-progress orders from other buyers
+  { id: "d6mpend", buyerId: "u19", shopId: "s1", items: [{ productId: "p2", name: "Choco Chip Cookies", price: 45, quantity: 2, variant: "Double choco" }], total: 90,
+    pickupPoint: "Main Building lobby", schedule: ahead(24), paymentMethod: "gcash", proofOfPayment: "/images/demo/proof-1.svg", status: "Pending", createdAt: ago(2) },
+  { id: "d7mconf", buyerId: "u20", shopId: "s1", items: [{ productId: "p5", name: "Iced Coffee (16 oz)", price: 60, quantity: 2, variant: "Caramel" }], total: 120,
+    pickupPoint: "PUP Lagoon", schedule: ahead(6), paymentMethod: "cash", status: "Confirmed", createdAt: ago(8) },
+  { id: "d8mredy", buyerId: "u19", shopId: "s1", items: [{ productId: "p3", name: "Leche Flan Cup", price: 55, quantity: 2 }], total: 110,
+    pickupPoint: "Main Building lobby", schedule: ahead(2), paymentMethod: "cash", status: "Ready for Pickup", createdAt: ago(20) },
+  { id: "d9mcanc", buyerId: "u20", shopId: "s1", items: [{ productId: "p4", name: "Banana Bread Slice", price: 40, quantity: 3 }], total: 120,
+    pickupPoint: "PUP Lagoon", schedule: ago(30), paymentMethod: "cash", status: "Cancelled", createdAt: ago(54) },
+
+  // Completed sales over the last 7 days (fill the seller and admin sales charts)
+  { id: "dam1", buyerId: "u19", shopId: "s1", items: [{ productId: "p1", name: "Ube Cheese Pandesal (6 pcs)", price: 90, quantity: 2 }], total: 180,
+    pickupPoint: "PUP Lagoon", schedule: ago(140), paymentMethod: "cash", status: "Completed", createdAt: ago(144) },
+  { id: "dam2", buyerId: "u20", shopId: "s1", items: [{ productId: "p5", name: "Iced Coffee (16 oz)", price: 60, quantity: 1, variant: "Spanish latte" }], total: 60,
+    pickupPoint: "Main Building lobby", schedule: ago(115), paymentMethod: "gcash", proofOfPayment: "/images/demo/proof-2.svg", status: "Completed", createdAt: ago(120) },
+  { id: "dam3", buyerId: "u1", shopId: "s1", items: [{ productId: "p3", name: "Leche Flan Cup", price: 55, quantity: 3 }], total: 165,
+    pickupPoint: "PUP Lagoon", schedule: ago(92), paymentMethod: "cash", status: "Completed", createdAt: ago(98) },
+  { id: "dam4", buyerId: "u4", shopId: "s1", items: [{ productId: "p4", name: "Banana Bread Slice", price: 40, quantity: 2 }, { productId: "p5", name: "Iced Coffee (16 oz)", price: 60, quantity: 2, variant: "Classic" }], total: 200,
+    pickupPoint: "PUP Lagoon", schedule: ago(68), paymentMethod: "maya", proofOfPayment: "/images/demo/proof-3.svg", status: "Completed", createdAt: ago(72) },
+  { id: "dam5", buyerId: "u19", shopId: "s1", items: [{ productId: "p2", name: "Choco Chip Cookies", price: 45, quantity: 2, variant: "Classic" }], total: 90,
+    pickupPoint: "Main Building lobby", schedule: ago(44), paymentMethod: "cash", status: "Completed", createdAt: ago(48) },
+  { id: "dam6", buyerId: "u20", shopId: "s1", items: [{ productId: "p1", name: "Ube Cheese Pandesal (6 pcs)", price: 90, quantity: 3 }], total: 270,
+    pickupPoint: "PUP Lagoon", schedule: ago(20), paymentMethod: "gcash", proofOfPayment: "/images/demo/proof-1.svg", status: "Completed", createdAt: ago(24) },
+  // Other shops' sales and orders (for the admin's marketplace-wide numbers)
+  { id: "dao1", buyerId: "u19", shopId: "s8", items: [{ productId: "p30", name: "Maroon Pullover Hoodie", price: 550, quantity: 1, variant: "M" }], total: 550,
+    pickupPoint: "Gym entrance", schedule: ago(118), paymentMethod: "gcash", proofOfPayment: "/images/demo/proof-2.svg", status: "Completed", createdAt: ago(122) },
+  { id: "dao2", buyerId: "u20", shopId: "s11", items: [{ productId: "p41", name: "Spiral Binding", price: 35, quantity: 2 }], total: 70,
+    pickupPoint: "Main Building lobby", schedule: ago(66), paymentMethod: "cash", status: "Completed", createdAt: ago(70) },
+  { id: "dao3", buyerId: "u1", shopId: "s13", items: [{ productId: "p48", name: "Buko Pandan Shake", price: 45, quantity: 2, variant: "Large" }], total: 90,
+    pickupPoint: "PUP Lagoon", schedule: ago(40), paymentMethod: "cash", status: "Completed", createdAt: ago(46) },
+  { id: "dao4", buyerId: "u19", shopId: "s6", items: [{ productId: "p22", name: "Math Tutoring (1 hour)", price: 200, quantity: 1, variant: "Calculus" }], total: 200,
+    pickupPoint: "Library entrance", schedule: ahead(28), paymentMethod: "maya", proofOfPayment: "/images/demo/proof-3.svg", status: "Pending", createdAt: ago(3) },
+  { id: "dao5", buyerId: "u20", shopId: "s5", items: [{ productId: "p18", name: "Bluebook (5 pcs)", price: 25, quantity: 2 }], total: 50,
+    pickupPoint: "Main Building lobby", schedule: ahead(5), paymentMethod: "cash", status: "Confirmed", createdAt: ago(6) },
+];
+
+// Demo reports (Admin > Reports): three open ones to handle live, and one already resolved
+export const seedReports: Report[] = [
+  { id: "dr1", reporterId: "u19", target: { type: "product", id: "p17" }, reason: "Item not received: Seller didn't show up at the Main Building lobby and stopped replying.", status: "open" },
+  { id: "dr2", reporterId: "u1", target: { type: "shop", id: "s9" }, reason: "Wrong or misleading info: The stickers I got looked very different from the photos.", status: "open" },
+  { id: "dr3", reporterId: "u20", target: { type: "product", id: "p43" }, reason: "Rude or suspicious seller: Asked me to send the full payment to a different number first.", status: "open" },
+  { id: "dr4", reporterId: "u1", target: { type: "shop", id: "s5" }, reason: "Something else: Pickup was 30 minutes late, but the seller apologized.", status: "resolved", resolvedAt: ago(72) },
 ];

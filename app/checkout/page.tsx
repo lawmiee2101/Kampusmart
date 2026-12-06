@@ -95,7 +95,8 @@ export default function CheckoutPage() {
       toast("Log in first to place your order.");
       return router.push("/login");
     }
-    // Blocked cases: suspended account, or buying from your own shop
+    // Blocked cases: admin account, suspended account, or buying from your own shop
+    if (user.role === "admin") return toast.error("Admin accounts can't place orders.");
     if (user.suspended) return toast.error("Your account is suspended, so you can't place orders right now.");
     if (ownItems.length) return toast.error("You can't order from your own shop. Remove your own products from the cart first.");
     // Check every field and collect the error messages
@@ -253,7 +254,7 @@ export default function CheckoutPage() {
             <span className="font-display text-2xl font-bold tabular-nums">₱{total.toLocaleString()}</span>
           </div>
           {/* Submits the form (disabled while placing, so it can't be clicked twice) */}
-          <Button type="submit" size="lg" disabled={placing || !!user?.suspended || ownItems.length > 0}>{placing ? "Placing order..." : "Place order"}</Button>
+          <Button type="submit" size="lg" disabled={placing || user?.role === "admin" || !!user?.suspended || ownItems.length > 0}>{placing ? "Placing order..." : "Place order"}</Button>
         </CardContent>
       </Card>
     </form>

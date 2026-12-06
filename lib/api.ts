@@ -3,7 +3,7 @@
 
 import { load, save } from "./storage";
 import { supabase, isLocalMode } from "./supabase";
-import { seedProducts, seedShops, seedUsers, seedAnnouncements } from "@/data/seed";
+import { seedProducts, seedShops, seedUsers, seedAnnouncements, seedOrders, seedReports } from "@/data/seed";
 import type { Product, Shop, Order, OrderStatus, User, CartItem, Announcement, Report } from "./types";
 
 // Short random ID for new items
@@ -271,7 +271,7 @@ export async function getShop(shopId: string) {
 export async function placeOrders(buyerId: string, cart: CartItem[], details: Pick<Order, "pickupPoint" | "schedule" | "paymentMethod" | "proofOfPayment" | "notes">) {
   if (isLocalMode) {
     const products = loadProducts();
-    const orders = load<Order[]>("orders", []);
+    const orders = load<Order[]>("orders", seedOrders);
     const byShop = new Map<string, Order["items"]>(); // shopId -> items
     const myShopIds = loadShops().filter((s) => s.ownerId === buyerId).map((s) => s.id);
 
@@ -349,7 +349,7 @@ export async function placeOrders(buyerId: string, cart: CartItem[], details: Pi
 // Buyer's orders
 export async function getOrdersForBuyer(buyerId: string) {
   if (isLocalMode) {
-    return load<Order[]>("orders", []).filter((o) => o.buyerId === buyerId);
+    return load<Order[]>("orders", seedOrders).filter((o) => o.buyerId === buyerId);
   }
   const { data, error } = await supabase.from("orders").select("*").eq("buyer_id", buyerId);
   if (error) throw new Error(error.message);
@@ -359,7 +359,7 @@ export async function getOrdersForBuyer(buyerId: string) {
 // Shop's orders
 export async function getOrdersForShop(shopId: string) {
   if (isLocalMode) {
-    return load<Order[]>("orders", []).filter((o) => o.shopId === shopId);
+    return load<Order[]>("orders", seedOrders).filter((o) => o.shopId === shopId);
   }
   const { data, error } = await supabase.from("orders").select("*").eq("shop_id", shopId);
   if (error) throw new Error(error.message);
@@ -370,7 +370,7 @@ export async function getOrdersForShop(shopId: string) {
 // Cancelling an order puts its items back in stock.
 export async function updateOrderStatus(orderId: string, status: OrderStatus) {
   if (isLocalMode) {
-    const orders = load<Order[]>("orders", []);
+    const orders = load<Order[]>("orders", seedOrders);
     // Find the order being changed
     const order = orders.find((o) => o.id === orderId);
     if (order && status === "Cancelled" && order.status !== "Cancelled") {
@@ -537,7 +537,7 @@ export async function removeShop(shopId: string) {
     const shops = load<Shop[]>("shops", seedShops);
     const shop = shops.find((s) => s.id === shopId);
     if (!shop) throw new Error("Shop not found");
-    const orders = load<Order[]>("orders", []);
+    const orders = load<Order[]>("orders", seedOrders);
     if (orders.some((o) => o.shopId === shopId && unfinished.includes(o.status))) {
       throw new Error("This shop still has unfinished orders. Complete or cancel them first.");
     }
@@ -667,7 +667,7 @@ export async function getProductsForShop(shopId: string) {
 // Every order on the site, newest first.
 export async function getAllOrders() {
   if (isLocalMode) {
-    return load<Order[]>("orders", []).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return load<Order[]>("orders", seedOrders).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
   const { data, error } = await supabase.from("orders").select("*").order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
@@ -706,7 +706,7 @@ export async function deleteAnnouncement(announcementId: string) {
 // A buyer reports a shop or product.
 export async function addReport(report: Omit<Report, "id" | "status">) {
   if (isLocalMode) {
-    save("reports", [...load<Report[]>("reports", []), { ...report, id: id(), status: "open" as const }]);
+    save("reports", [...load<Report[]>("reports", seedReports), { ...report, id: id(), status: "open" as const }]);
     return;
   }
   // Accepts both shapes of report (target object, or separate targetType/targetId/targetName fields)
@@ -727,7 +727,7 @@ export async function addReport(report: Omit<Report, "id" | "status">) {
 
 // All reports, for the admin's Reports page
 export async function getReports() {
-  if (isLocalMode) return load<Report[]>("reports", []);
+  if (isLocalMode) return load<Report[]>("reports", seedReports);
   const { data, error } = await supabase.from("reports").select("*");
   if (error) throw new Error(error.message);
   return (data ?? []).map(mapReport);
@@ -738,7 +738,7 @@ export async function resolveReport(reportId: string) {
   if (isLocalMode) {
     // Remember when it was resolved; resolved reports drop off the dashboard after 30 days
     const resolvedAt = new Date().toISOString();
-    save("reports", load<Report[]>("reports", []).map((r) => (r.id === reportId ? { ...r, status: "resolved" as const, resolvedAt } : r)));
+    save("reports", load<Report[]>("reports", seedReports).map((r) => (r.id === reportId ? { ...r, status: "resolved" as const, resolvedAt } : r)));
     return;
   }
   const { error } = await supabase.from("reports").update({ status: "resolved", resolved_at: new Date().toISOString() }).eq("id", reportId);

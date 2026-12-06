@@ -8,6 +8,7 @@ import { Heart } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAuth } from "@/lib/auth-context";
 import { useWishlist } from "@/lib/wishlist";
 import { useRequireLogin } from "@/lib/require-login";
 import { cn } from "@/lib/utils";
@@ -18,6 +19,8 @@ export function ProductCard({ product, shopName }: { product: Product; shopName?
   // Wishlist helpers and the "you need to log in" check
   const { has, toggle } = useWishlist();
   const requireLogin = useRequireLogin();
+  // Admins don't have a wishlist, so the heart is hidden for them
+  const { user } = useAuth();
   // Is it already in the wishlist? (fills the heart)
   const saved = has(product.id);
 
@@ -65,8 +68,8 @@ export function ProductCard({ product, shopName }: { product: Product; shopName?
         </div>
       </Link>
 
-      {/* Heart: save to wishlist without opening the product */}
-      <button
+      {/* Heart: save to wishlist without opening the product (not shown to admins) */}
+      {user?.role !== "admin" && <button
         type="button"
         aria-label={saved ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
         aria-pressed={saved}
@@ -76,7 +79,7 @@ export function ProductCard({ product, shopName }: { product: Product; shopName?
       >
         {/* key changes when saved flips, so React redraws the heart and the "pop" animation plays again */}
         <Heart key={String(saved)} className={cn("size-4", saved ? "pop fill-primary text-primary" : "text-foreground")} />
-      </button>
+      </button>}
     </div>
   );
 }

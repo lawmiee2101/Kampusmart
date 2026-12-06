@@ -47,7 +47,8 @@ export function Footer() {
             <Image src="/images/kampusmart_logo_white.png" alt="" width={40} height={37} className="h-auto w-10" />
             KampusMart
           </Link>
-          <p className="max-w-xs text-sm text-brand-foreground/75">
+          {/* text-balance makes the lines about the same length instead of one long line and a short one */}
+          <p className="max-w-xs text-balance text-sm text-brand-foreground/75">
             The marketplace for student-owned businesses, from PUP to any campus. Made by Iskolars, for every student.
           </p>
           <div className="flex flex-col gap-1.5 text-sm text-brand-foreground/75">
