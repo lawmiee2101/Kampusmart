@@ -1,7 +1,7 @@
 // My orders: every order the buyer placed, newest first, with a progress tracker.
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CalendarClock, MapPin, Package, Wallet } from "lucide-react";
 import { getOrdersForBuyer, getShops, updateOrderStatus } from "@/lib/api";
@@ -16,6 +16,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle, EmptyDescription, EmptyContent } from "@/components/ui/empty";
 import { cn } from "@/lib/utils";
 import { formatSchedule } from "@/lib/format";
+import { load, save } from "@/lib/storage";
 import type { Order, OrderStatus, Shop } from "@/lib/types";
 
 // The stages shown in the progress tracker (Cancelled isn't a step)
@@ -31,11 +32,23 @@ export default function OrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [shops, setShops] = useState<Shop[]>([]);
 
+  // Cancelled orders show only once: the first time you open My orders after an order is cancelled,
+  // so you see what happened. Their ids are then saved on this browser, and the next time you open
+  // My orders they're hidden. (The order isn't deleted: the seller and admin still see it.)
+  // hiddenRef = the cancelled orders that were already shown on an earlier visit, read once when the page opens.
+  const hiddenRef = useRef<string[] | null>(null);
+
   // Load this buyer's orders (newest first) and the shop names
   function refresh() {
     if (!user) return;
+    const key = `hidden-cancelled:${user.id}`;
     getOrdersForBuyer(user.id).then((list) => {
-      setOrders(list.sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+      if (hiddenRef.current === null) hiddenRef.current = load<string[]>(key, []);
+      const hidden = hiddenRef.current;
+      // Remember every cancelled order shown now, so it's gone on the next visit
+      const cancelled = list.filter((o) => o.status === "Cancelled").map((o) => o.id);
+      save(key, Array.from(new Set([...hidden, ...cancelled])));
+      setOrders(list.filter((o) => !hidden.includes(o.id)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
       markBuyerOrdersSeen(user.id, list); // clears the badge on "My orders"
     });
     getShops().then(setShops);
