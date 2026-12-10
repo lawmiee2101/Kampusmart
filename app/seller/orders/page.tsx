@@ -1,4 +1,4 @@
-// Seller's orders: accept, prepare, mark ready, complete or decline.
+// Seller's orders: accept, prepare, mark ready, complete or decline, and report a buyer to the admin.
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -11,6 +11,7 @@ import { OrderStatusBadge } from "@/components/order-status-badge";
 import { ProofDialog } from "@/components/proof-dialog";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/confirm-button";
+import { ReportButton } from "@/components/report-button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
@@ -71,7 +72,7 @@ export default function SellerOrdersPage() {
     refresh();
   }
 
-  // The buttons for one order (Accept / Mark as ready / Complete, and Decline before it's ready).
+  // The buttons for one order (Accept / Mark as ready / Complete, Decline before it's ready, and Report buyer).
   // Used in both the phone cards and the desktop table.
   // (in the table the buttons stay on one line; on phone cards they can wrap)
   const actions = (o: Order, wrap = true) => (
@@ -84,6 +85,8 @@ export default function SellerOrdersPage() {
           <Button size="sm" variant="outline">Decline</Button>
         </ConfirmButton>
       )}
+      {/* Report buyer: for any order, e.g. a no-show, fake proof of payment, or a rude buyer. The order number is added to the report */}
+      <ReportButton type="buyer" id={o.buyerId} name={buyers.find((b) => b.id === o.buyerId)?.name ?? "this buyer"} context={`Order #${o.id}`} className="text-muted-foreground" />
     </div>
   );
 

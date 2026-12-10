@@ -703,7 +703,7 @@ export async function deleteAnnouncement(announcementId: string) {
 
 // Reports section
 
-// A buyer reports a shop or product.
+// A buyer reports a shop or product, or a seller reports a buyer.
 export async function addReport(report: Omit<Report, "id" | "status">) {
   if (isLocalMode) {
     save("reports", [...load<Report[]>("reports", seedReports), { ...report, id: id(), status: "open" as const }]);
