@@ -325,10 +325,11 @@ export const seedOrders: Order[] = [
     pickupPoint: "Main Building lobby", schedule: ahead(5), paymentMethod: "cash", status: "Confirmed", createdAt: ago(6) },
 ];
 
-// Demo reports (Admin > Reports): three open ones to handle live, and one already resolved
+// Demo reports (Admin > Reports): four open ones to handle live (one is a seller reporting a buyer), and one already resolved
 export const seedReports: Report[] = [
   { id: "dr1", reporterId: "u19", target: { type: "product", id: "p17" }, reason: "Item not received: Seller didn't show up at the Main Building lobby and stopped replying.", status: "open" },
   { id: "dr2", reporterId: "u1", target: { type: "shop", id: "s9" }, reason: "Wrong or misleading info: The stickers I got looked very different from the photos.", status: "open" },
   { id: "dr3", reporterId: "u20", target: { type: "product", id: "p43" }, reason: "Rude or suspicious seller: Asked me to send the full payment to a different number first.", status: "open" },
+  { id: "dr5", reporterId: "u7", target: { type: "buyer", id: "u20" }, reason: "Order #dao5 · Rude or suspicious buyer: Kept asking to move the meet-up off campus at night.", status: "open" },
   { id: "dr4", reporterId: "u1", target: { type: "shop", id: "s5" }, reason: "Something else: Pickup was 30 minutes late, but the seller apologized.", status: "resolved", resolvedAt: ago(72) },
 ];
