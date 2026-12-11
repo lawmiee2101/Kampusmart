@@ -69,7 +69,9 @@ export function suggestSearch(typed: string, names: string[]): string | null {
     for (const { text: phrase, compare: lower } of phrases) {
       // Whole phrase, or (for 4+ letters) just its start, so "brwon" can still find "Brownies"
       let dist = editDistance(query, lower);
-      if (query.length >= 4 && lower.length > query.length) dist = Math.min(dist, editDistance(query, lower.slice(0, query.length)));
+      // Matching only the start of a longer word counts half a step more, so a whole-word match
+      // wins a tie ("wven" -> "Woven", not the start of "Event")
+      if (query.length >= 4 && lower.length > query.length) dist = Math.min(dist, editDistance(query, lower.slice(0, query.length)) + 0.5);
       // dist 0 = it already matches (the filters hid it), so there's nothing to correct
       if (dist === 0 || dist > allowed) continue;
       if (!best || dist < best.dist || (dist === best.dist && phrase.length < best.text.length)) best = { text: phrase, dist };
@@ -78,16 +80,24 @@ export function suggestSearch(typed: string, names: string[]): string | null {
   return best?.text ?? null;
 }
 
-// Fewest single-letter changes (add, remove or swap one letter) to turn a into b.
+// Fewest single-letter changes to turn a into b: add, remove or change one letter, or swap two
+// letters next to each other ("ttoe" -> "tote" is 1 change, since swapped letters are a common typo).
 function editDistance(a: string, b: string) {
-  // prev = the row of answers for one letter less of a; built up one letter at a time
+  // rows of answers for one and two letters less of a, built up one letter at a time
+  let before: number[] = [];
   let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
   for (let i = 1; i <= a.length; i++) {
     const row = [i];
     for (let j = 1; j <= b.length; j++) {
       const change = a.charAt(i - 1) === b.charAt(j - 1) ? 0 : 1;
-      row.push(Math.min((prev.at(j) ?? 0) + 1, (row.at(j - 1) ?? 0) + 1, (prev.at(j - 1) ?? 0) + change));
+      let best = Math.min((prev.at(j) ?? 0) + 1, (row.at(j - 1) ?? 0) + 1, (prev.at(j - 1) ?? 0) + change);
+      // Two neighbouring letters swapped
+      if (i > 1 && j > 1 && a.charAt(i - 1) === b.charAt(j - 2) && a.charAt(i - 2) === b.charAt(j - 1)) {
+        best = Math.min(best, (before.at(j - 2) ?? 0) + 1);
+      }
+      row.push(best);
     }
+    before = prev;
     prev = row;
   }
   return prev.at(b.length) ?? 0;
