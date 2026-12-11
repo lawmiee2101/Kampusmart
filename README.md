@@ -27,14 +27,19 @@ code and proof-of-payment upload, order tracking, report a shop or product
 shop profile (name, logo, description, category, pickup points, QR code),
 add/edit/remove products with photos and options, adjust stock, accept,
 prepare, complete or decline orders (declined items go back into stock),
-sales summary, low-stock and new-order alerts. Services (tutoring,
-layouts, commissions) are worded as bookings: open slots instead of stock,
-"Book a slot" instead of "Add to cart", and "Fully booked" instead of "Sold out"
+report a buyer from any order (no-show, fake proof of payment, didn't pay,
+rude or suspicious), sales summary, low-stock and new-order alerts. Services
+(tutoring, layouts, commissions) are worded as bookings: open slots instead of
+stock, "Book a slot" instead of "Add to cart", and "Fully booked" instead of
+"Sold out"
 
 **Admin:** overview with sales and order reports, approve or reject sellers,
-approve or remove listings, monitor all orders, browse users and shops, suspend accounts (a suspended seller's shop is paused:
-hidden from buyers, but they can still finish or decline orders they already have),
-handle reports, post announcements, "Reset demo data"
+approve or remove listings, monitor all orders (with each GCash/Maya proof of
+payment), browse users and shops, suspend or unsuspend accounts (a suspended
+seller's shop is paused: hidden from buyers, but they can still finish or
+decline orders they already have), handle reports on shops, products and
+buyers (remove the product or suspend the buyer straight from the report),
+post announcements, "Reset demo data"
 
 **Sellers can be individuals** (their own name and photo) or **named shops** (shop name and logo).
 
@@ -101,6 +106,12 @@ The `supabase/` folder holds SQL we ran in Supabase > SQL Editor:
   orders; users can't change their own role)
 - `stock-fix.sql`: lowers stock at checkout and puts it back when an order is
   cancelled
+- `suspend-accounts.sql`: suspended accounts can still browse but can't list
+  products, place orders or apply to sell
+- `report-expiry.sql`: resolved reports drop off the Reports page after 30 days
+- `report-buyers.sql`: lets sellers report buyers (adds `buyer` as a report
+  target). **Run this before using "Report buyer" in supabase mode**, or the
+  report won't save
 
 Uploads (product photos, shop logos, payment QR codes, student IDs) are kept
 in Supabase Storage.
@@ -116,9 +127,21 @@ in Supabase Storage.
 - `public/images/` product photos, shop logos and QR codes
 
 ## Limitations
-No payment gateway, delivery, native app, AI, chat, reviews, or
-multi-language support (see project proposal). Google sign-in and password
-reset emails are simulated in local mode, and passwords aren't checked there.
+Left out on purpose (see the project proposal):
+- **Payment gateway:** buyers pay sellers directly in cash or by scanning the
+  seller's GCash/Maya QR (shown only at checkout) and uploading proof. The site
+  never holds or refunds money.
+- **Delivery and couriers** (Lalamove, Grab): campus pickup or meet-up only.
+- **Native mobile app:** the responsive site works in phone browsers instead.
+- **AI chatbot or recommendations:** search and filters cover finding products,
+  and buyers' questions (availability, meet-up times) are for the seller.
+- **In-app chat:** seller contact details are shown instead.
+- **Reviews and ratings.**
+- **DTI/BIR registration and taxes:** each seller's own responsibility.
+- **Multi-language:** English only.
+
+Google sign-in and password reset emails are simulated in local mode, and
+passwords aren't checked there.
 
 ## Photo credits
 - Ube pandesal: [Ptrcparian](https://commons.wikimedia.org/wiki/File:Ube_Pandesal_(Filipino_purple_yam_Bread_roll).jpg), CC BY-SA 4.0, cropped

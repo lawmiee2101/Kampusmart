@@ -1,10 +1,11 @@
-// Admin: reports from buyers about shops or products. Resolve them, or remove the product.
+// Admin: reports from buyers about shops or products, and from sellers about buyers.
+// Resolve them, remove the reported product, or suspend the reported buyer.
 "use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { getAllProducts, getReports, getShops, getUsers, resolveReport, setProductStatus } from "@/lib/api";
+import { getAllProducts, getReports, getShops, getUsers, resolveReport, setProductStatus, setUserSuspended } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -40,18 +41,28 @@ export default function AdminReportsPage() {
   // Load when the page opens
   useEffect(refresh, []);
 
-  // Mark a report as handled (and optionally remove the reported product)
-  async function resolve(r: Report, removeIt = false) {
-    if (removeIt) await setProductStatus(r.target.id, "removed");
-    await resolveReport(r.id);
-    toast.success(removeIt ? "Product removed and report resolved." : "Report resolved.");
+  // Mark a report as handled (and optionally remove the reported product, or suspend the reported buyer)
+  async function resolve(r: Report, act = false) {
+    try {
+      if (act && r.target.type === "product") await setProductStatus(r.target.id, "removed");
+      if (act && r.target.type === "buyer") await setUserSuspended(r.target.id, true);
+      await resolveReport(r.id);
+      toast.success(!act ? "Report resolved." : r.target.type === "buyer" ? "Buyer suspended and report resolved." : "Product removed and report resolved.");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't update the report.");
+    }
     refresh();
   }
 
-  // Name and link of the shop or product that was reported
+  // Name and link of the shop, product or buyer that was reported (buyers link to Users & shops)
   const targetName = (r: Report) =>
-    r.target.type === "shop" ? shops.find((s) => s.id === r.target.id)?.name : products.find((p) => p.id === r.target.id)?.name;
-  const targetHref = (r: Report) => (r.target.type === "shop" ? `/shops/${r.target.id}` : `/products/${r.target.id}`);
+    r.target.type === "shop" ? shops.find((s) => s.id === r.target.id)?.name
+    : r.target.type === "buyer" ? users.find((u) => u.id === r.target.id)?.name
+    : products.find((p) => p.id === r.target.id)?.name;
+  const targetHref = (r: Report) =>
+    r.target.type === "shop" ? `/shops/${r.target.id}` : r.target.type === "buyer" ? "/admin/users" : `/products/${r.target.id}`;
+  // true if the reported buyer is already suspended (then the Suspend button is hidden)
+  const isSuspended = (r: Report) => r.target.type === "buyer" && !!users.find((u) => u.id === r.target.id)?.suspended;
 
   return (
     <div className="flex flex-col gap-5">
@@ -62,7 +73,7 @@ export default function AdminReportsPage() {
       {/* No reports: message. Otherwise: one row per report */}
       {reports.length === 0 ? (
         <Empty className="border border-dashed">
-          <EmptyHeader><EmptyTitle>No reports</EmptyTitle><EmptyDescription>When buyers report a shop or product, it shows up here.</EmptyDescription></EmptyHeader>
+          <EmptyHeader><EmptyTitle>No reports</EmptyTitle><EmptyDescription>When buyers report a shop or product, or sellers report a buyer, it shows up here.</EmptyDescription></EmptyHeader>
         </Empty>
       ) : (
         <ul className="flex flex-col divide-y rounded-2xl border bg-card">
@@ -73,11 +84,12 @@ export default function AdminReportsPage() {
                 <span className="flex flex-wrap items-center gap-2">
                   <Badge variant="outline" className="capitalize">{r.target.type}</Badge>
                   {/* Link to the reported shop or product ("Deleted item" if it no longer exists) */}
-                  <Link href={targetHref(r)} className="font-medium hover:text-primary">{targetName(r) ?? "Deleted item"}</Link>
+                  <Link href={targetHref(r)} className="font-medium hover:text-primary">{targetName(r) ?? (r.target.type === "buyer" ? "Deleted account" : "Deleted item")}</Link>
+                  {isSuspended(r) && <Badge variant="destructive">Suspended</Badge>}
                   {r.status === "resolved" && <Badge variant="secondary">Resolved</Badge>}
                 </span>
                 <span className="text-sm">{r.reason}</span>
-                <span className="text-xs text-muted-foreground">From {users.find((u) => u.id === r.reporterId)?.name ?? "a buyer"}</span>
+                <span className="text-xs text-muted-foreground">From {users.find((u) => u.id === r.reporterId)?.name ?? (r.target.type === "buyer" ? "a seller" : "a buyer")}</span>
               </div>
               {/* Action buttons, only for reports that are still open */}
               {r.status === "open" && (
@@ -91,6 +103,17 @@ export default function AdminReportsPage() {
                       onConfirm={() => resolve(r, true)}
                     >
                       <Button size="sm" variant="outline">Remove product</Button>
+                    </ConfirmButton>
+                  )}
+                  {/* Buyers can be suspended straight from here (asks first): they can still browse, but can't place orders */}
+                  {r.target.type === "buyer" && !isSuspended(r) && (
+                    <ConfirmButton
+                      title={`Suspend ${targetName(r) ?? "this buyer"}?`}
+                      description="They can still log in and browse, but can't place orders or apply to sell until you lift it in Users & shops. This report is marked resolved."
+                      confirmLabel="Suspend buyer"
+                      onConfirm={() => resolve(r, true)}
+                    >
+                      <Button size="sm" variant="outline">Suspend buyer</Button>
                     </ConfirmButton>
                   )}
                   <Button size="sm" onClick={() => resolve(r)}>Mark resolved</Button>
