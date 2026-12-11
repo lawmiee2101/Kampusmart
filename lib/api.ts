@@ -155,23 +155,47 @@ function loadProducts() {
 }
 
 // Catalog: approved products, with search and filters
-export async function getProducts(filter?: { q?: string; category?: string; min?: number; max?: number; shopId?: string }) {
+// Shops whose owner is suspended. Their products are hidden from buyers (and can't be ordered)
+// until the admin lifts the suspension. The seller can still finish or decline orders they already have.
+export async function getPausedShopIds(): Promise<string[]> {
+  if (isLocalMode) {
+    const suspended = new Set(loadUsers().filter((u) => u.suspended).map((u) => u.id));
+    return loadShops().filter((s) => suspended.has(s.ownerId)).map((s) => s.id);
+  }
+  const { data: users } = await supabase.from("users").select("id").eq("suspended", true);
+  const ownerIds = (users ?? []).map((u) => u.id as string);
+  if (ownerIds.length === 0) return [];
+  const { data: shops } = await supabase.from("shops").select("id").in("owner_id", ownerIds);
+  return (shops ?? []).map((s) => s.id as string);
+}
+
+// Search key: lowercase letters and digits only, so spaces, dashes and capitals don't matter.
+// "Tote Bag", "totebag", "tote-bag" and "  TOTE  bag " all become "totebag".
+const searchKey = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+// includePaused = also show products of suspended sellers (only for the seller's own dashboard)
+export async function getProducts(filter?: { q?: string; category?: string; min?: number; max?: number; shopId?: string; includePaused?: boolean }) {
+  // What was typed, as a search key (only spaces or symbols = no search)
+  const key = searchKey(filter?.q ?? "");
+  // Products from suspended sellers' shops are left out for buyers
+  const paused = filter?.includePaused ? [] : await getPausedShopIds();
+  // Search: keep products whose name contains what was typed, ignoring capitals, spaces and dashes
+  const matches = (p: Product) => !key || searchKey(p.name).includes(key);
+
   // Offline mode: filter the saved list in the browser, one filter at a time
   if (isLocalMode) {
     let list = loadProducts().filter((p) => p.status === "approved");
-    // Search: keep products whose name contains what was typed (ignoring capital letters)
-    if (filter?.q) list = list.filter((p) => p.name.toLowerCase().includes(filter.q!.toLowerCase()));
     if (filter?.category) list = list.filter((p) => p.category === filter.category);
     if (filter?.shopId) list = list.filter((p) => p.shopId === filter.shopId);
     if (filter?.min != null) list = list.filter((p) => p.price >= filter.min!);
     if (filter?.max != null) list = list.filter((p) => p.price <= filter.max!);
-    return list;
+    return list.filter((p) => matches(p) && !paused.includes(p.shopId));
   }
 
-  // Online mode: build the same filters as a database query, so Supabase only sends back the matching rows.
-  // ilike = "contains, ignoring case", gte = at least, lte = at most
+  // Online mode: the database applies the category, seller and price filters, so it only sends back
+  // those rows (gte = at least, lte = at most). The name search then runs on that list the same way
+  // as offline, so "totebag" still finds "Tote Bag" (a database "contains" search can't ignore spaces).
   let query = supabase.from("products").select("*").eq("status", "approved");
-  if (filter?.q) query = query.ilike("name", `%${filter.q}%`);
   if (filter?.category) query = query.eq("category", filter.category);
   if (filter?.shopId) query = query.eq("shop_id", filter.shopId);
   if (filter?.min != null) query = query.gte("price", filter.min);
@@ -179,7 +203,7 @@ export async function getProducts(filter?: { q?: string; category?: string; min?
 
   const { data, error } = await query;
   if (error) throw new Error(error.message);
-  return (data ?? []).map(mapProduct);
+  return (data ?? []).map(mapProduct).filter((p) => matches(p) && !paused.includes(p.shopId));
 }
 
 // One product by id
@@ -274,11 +298,16 @@ export async function placeOrders(buyerId: string, cart: CartItem[], details: Pi
     const orders = load<Order[]>("orders", seedOrders);
     const byShop = new Map<string, Order["items"]>(); // shopId -> items
     const myShopIds = loadShops().filter((s) => s.ownerId === buyerId).map((s) => s.id);
+    const paused = await getPausedShopIds();
 
     // Check stock and group items by shop
     for (const item of cart) {
       const p = products.find((x) => x.id === item.productId);
-      if (!p || p.stock < item.quantity) throw new Error(`Not enough stock for ${p?.name ?? "an item"}`);
+      // Removed by the seller (or not approved): it can't be ordered, even if it's still in someone's cart
+      if (p && p.status !== "approved") throw new Error(`${p.name} is no longer available. Remove it from your cart.`);
+      // The seller is suspended: their shop is paused, so nothing from it can be ordered
+      if (p && paused.includes(p.shopId)) throw new Error(`${p.name}'s shop is paused right now. Remove it from your cart.`);
+      if (!p || p.stock < item.quantity) throw new Error(`Not enough stock for ${p?.name ?? "an item"}. Someone may have just bought it. Check your cart.`);
       if (myShopIds.includes(p.shopId)) throw new Error("You can't order from your own shop.");
       p.stock -= item.quantity;
       const items = byShop.get(p.shopId) ?? [];
@@ -300,6 +329,7 @@ export async function placeOrders(buyerId: string, cart: CartItem[], details: Pi
 
   // Online mode: load every product in the cart in one query
   const productIds = cart.map((c) => c.productId);
+  const paused = await getPausedShopIds();
   const { data: dbProducts, error: prodErr } = await supabase.from("products").select("*").in("id", productIds);
   if (prodErr) throw new Error(prodErr.message);
 
@@ -307,8 +337,12 @@ export async function placeOrders(buyerId: string, cart: CartItem[], details: Pi
   const byShop = new Map<string, Order["items"]>();
   for (const item of cart) {
     const p = dbProducts?.find((x) => x.id === item.productId);
+    // Removed by the seller (or not approved): it can't be ordered (km_take_stock refuses it too)
+    if (p && p.status !== "approved") throw new Error(`${p.name} is no longer available. Remove it from your cart.`);
+    // The seller is suspended: their shop is paused, so nothing from it can be ordered
+    if (p && paused.includes(p.shop_id)) throw new Error(`${p.name}'s shop is paused right now. Remove it from your cart.`);
     if (!p || Number(p.stock) < item.quantity) {
-      throw new Error(`Not enough stock for ${p?.name ?? "an item"}`);
+      throw new Error(`Not enough stock for ${p?.name ?? "an item"}. Someone may have just bought it. Check your cart.`);
     }
     // Lower the stock through a database function (buyers can't edit products directly)
     const { data: took, error: stockErr } = await supabase.rpc("km_take_stock", {
@@ -316,7 +350,7 @@ export async function placeOrders(buyerId: string, cart: CartItem[], details: Pi
       p_qty: item.quantity,
     });
     if (stockErr) throw new Error(stockErr.message);
-    if (!took) throw new Error(`Not enough stock for ${p.name}`);
+    if (!took) throw new Error(`Not enough stock for ${p.name}. Someone may have just bought it. Check your cart.`);
 
     // Add this item to its shop's list
     const items = byShop.get(p.shop_id) ?? [];
@@ -457,17 +491,18 @@ export async function getShopByOwner(ownerId: string) {
 }
 
 // A buyer applies to become a seller: mark them "pending" and save their student ID photo.
-export async function applyAsSeller(userId: string, studentIdPhoto: string, details?: Pick<User, "studentNumber" | "course">) {
+export async function applyAsSeller(userId: string, studentIdPhoto: string, details?: Partial<Pick<User, "studentNumber" | "course" | "contactNumber">>) {
   if (isLocalMode) {
     const users = load<User[]>("users", seedUsers);
     save("users", users.map((u) => (u.id === userId ? { ...u, ...details, sellerStatus: "pending", studentIdPhoto } : u)));
     return;
   }
 
-  // Online mode: save the student number, course and ID photo, and mark the application as pending
+  // Online mode: save the mobile number, student number, course and ID photo, and mark the application as pending
   const { error } = await supabase
     .from("users")
     .update({
+      ...(details?.contactNumber ? { contact_number: details.contactNumber } : {}),
       student_number: details?.studentNumber ?? null,
       course: details?.course ?? null,
       seller_status: "pending",
@@ -703,7 +738,7 @@ export async function deleteAnnouncement(announcementId: string) {
 
 // Reports section
 
-// A buyer reports a shop or product.
+// A buyer reports a shop or product, or a seller reports a buyer.
 export async function addReport(report: Omit<Report, "id" | "status">) {
   if (isLocalMode) {
     save("reports", [...load<Report[]>("reports", seedReports), { ...report, id: id(), status: "open" as const }]);

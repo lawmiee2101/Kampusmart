@@ -1,4 +1,4 @@
-// "Report" link + pop-up form so buyers can flag a shop or product for the admin.
+// "Report" link + pop-up form so buyers can flag a shop or product, and sellers can flag a buyer, for the admin.
 "use client";
 
 import { useState } from "react";
@@ -7,16 +7,21 @@ import { Flag } from "lucide-react";
 import { toast } from "sonner";
 import { addReport } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import type { ReportTargetType } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 
-// Reasons the buyer can pick from
-const reasons = ["Wrong or misleading info", "Item not received", "Unsafe or prohibited item", "Rude or suspicious seller", "Something else"];
+// Reasons a buyer can pick when reporting a shop or product
+const shopReasons = ["Wrong or misleading info", "Item not received", "Unsafe or prohibited item", "Rude or suspicious seller", "Something else"];
+// Reasons a seller can pick when reporting a buyer
+const buyerReasons = ["Didn't show up at pickup or meet-up", "Fake or wrong proof of payment", "Didn't pay", "Rude or suspicious buyer", "Something else"];
 
-// type = reporting a shop or a product, id/name = which one
-export function ReportButton({ type, id, name, className }: { type: "shop" | "product"; id: string; name: string; className?: string }) {
+// type = reporting a shop, a product or a buyer; id/name = which one
+// context = extra info added to the report, e.g. "Order #1234" when a seller reports a buyer
+export function ReportButton({ type, id, name, context, className }: { type: ReportTargetType; id: string; name: string; context?: string; className?: string }) {
+  const reasons = type === "buyer" ? buyerReasons : shopReasons;
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   // The form's values and error message
@@ -30,9 +35,15 @@ export function ReportButton({ type, id, name, className }: { type: "shop" | "pr
     // "Something else" needs details, otherwise the admin won't know what happened
     if (reason === "Something else" && !details.trim()) return setError("Tell us what happened.");
     // Save the report; the details are added after the reason, e.g. "Item not received: paid on Monday"
-    await addReport({ reporterId: user!.id, target: { type, id }, reason: details.trim() ? `${reason}: ${details.trim()}` : reason });
+    // and the context (like the order number) goes in front, e.g. "Order #1234 · Didn't pay"
+    const text = details.trim() ? `${reason}: ${details.trim()}` : reason;
+    try {
+      await addReport({ reporterId: user!.id, target: { type, id }, reason: context ? `${context} · ${text}` : text });
+    } catch (err) {
+      return setError(err instanceof Error ? err.message : "Couldn't send the report. Try again.");
+    }
     toast.success("Thanks. An admin will look into it.");
-    setOpen(false); setDetails(""); setError("");
+    setOpen(false); setReason(reasons[0]); setDetails(""); setError("");
   }
 
   return (
@@ -44,7 +55,7 @@ export function ReportButton({ type, id, name, className }: { type: "shop" | "pr
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Report {name}</DialogTitle>
-          <DialogDescription>Reports go to the KampusMart admins. The seller won&apos;t see who sent it.</DialogDescription>
+          <DialogDescription>Reports go to the KampusMart admins. The {type === "buyer" ? "buyer" : "seller"} won&apos;t see who sent it.</DialogDescription>
         </DialogHeader>
         {/* Must be logged in to send a report */}
         {!user ? (

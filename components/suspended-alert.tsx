@@ -7,7 +7,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 // Shows nothing unless the logged-in account is suspended.
 // "blocked" says what they can't do on this page, e.g. "add or edit products".
-export function SuspendedAlert({ blocked }: { blocked: string }) {
+// "note" adds a sentence, e.g. that a seller can still finish orders they already have.
+export function SuspendedAlert({ blocked, note }: { blocked: string; note?: string }) {
   const { user } = useAuth();
   if (!user?.suspended) return null;
   {/* Red alert box with a shield icon */}
@@ -16,7 +17,7 @@ export function SuspendedAlert({ blocked }: { blocked: string }) {
       <ShieldAlert />
       <AlertTitle>Your account is suspended</AlertTitle>
       <AlertDescription>
-        <p>An admin suspended your account, so you can&apos;t {blocked} right now. You can still browse. If you think this is a mistake, send a report or contact the KampusMart team.</p>
+        <p>An admin suspended your account, so you can&apos;t {blocked} right now. You can still browse.{note ? ` ${note}` : ""} If you think this is a mistake, send a report or contact the KampusMart team.</p>
       </AlertDescription>
     </Alert>
   );

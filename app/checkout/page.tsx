@@ -10,7 +10,7 @@ import { getProduct, getShops, placeOrders } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { SuspendedAlert } from "@/components/suspended-alert";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Store } from "lucide-react";
+import { Phone, Store } from "lucide-react";
 import { useCart } from "@/lib/cart-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,6 +20,7 @@ import { Field, FieldGroup, FieldLabel, FieldDescription, FieldError } from "@/c
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { QrZoom } from "@/components/qr-zoom";
+import { isService } from "@/lib/format";
 import type { Product, Shop } from "@/lib/types";
 
 // Meet-ups must be at least 1 hour from now (so the seller has time to see the order and prepare)
@@ -75,6 +76,9 @@ export default function CheckoutPage() {
   const ownItems = lines.filter((l) => shops.find((s) => s.id === l.product.shopId)?.ownerId === user?.id);
   const pickupSuggestions = [...new Set(cartShops.flatMap((s) => s.pickupPoints))];
   const total = lines.reduce((sum, l) => sum + l.product.price * l.item.quantity, 0);
+  // Services in the cart (tutoring, layouts): the time and place are for a session, not a pickup
+  const allServices = lines.length > 0 && lines.every((l) => isService(l.product.category));
+  const someServices = lines.some((l) => isService(l.product.category));
 
   // Turn the uploaded screenshot into text so it can be previewed and saved with the order.
   function handleProof(file?: File) {
@@ -86,6 +90,10 @@ export default function CheckoutPage() {
     reader.onload = () => { setProof(reader.result as string); setErrors({ ...errors, proof: "" }); };
     reader.readAsDataURL(file);
   }
+
+  // true if the logged-in account has no valid mobile number yet (e.g. a Google account that skipped
+  // the sign-up details). Sellers need it to arrange the meet-up, so ordering waits until it's added.
+  const needsNumber = !!user && user.role !== "admin" && !/^09\d{9}$/.test(user.contactNumber ?? "");
 
   // "Place order" button: check everything, create the orders, then go to My orders.
   async function handlePlaceOrder(e: React.FormEvent) {
@@ -99,6 +107,7 @@ export default function CheckoutPage() {
     if (user.role === "admin") return toast.error("Admin accounts can't place orders.");
     if (user.suspended) return toast.error("Your account is suspended, so you can't place orders right now.");
     if (ownItems.length) return toast.error("You can't order from your own shop. Remove your own products from the cart first.");
+    if (needsNumber) return toast.error("Add your mobile number in My account first, so the seller can reach you.");
     // Check every field and collect the error messages
     const next: Record<string, string> = {};
     if (!pickupPoint.trim()) next.pickup = "Choose where you'll meet the seller.";
@@ -120,7 +129,8 @@ export default function CheckoutPage() {
       toast.success("Order placed. The seller will confirm it soon.");
       router.push("/orders");
     } catch (err) {
-      toast.error((err as Error).message); // e.g. "Not enough stock for Choco Chip Cookies"
+      // e.g. "Not enough stock for Choco Chip Cookies..." (someone bought the last one first), with a shortcut to the cart
+      toast.error((err as Error).message, { action: { label: "View cart", onClick: () => router.push("/cart") } });
       setPlacing(false);
     }
   }
@@ -152,6 +162,16 @@ export default function CheckoutPage() {
             </AlertDescription>
           </Alert>
         )}
+        {/* No mobile number on the account yet: sellers need it, so ask for it before ordering */}
+        {needsNumber && (
+          <Alert variant="destructive">
+            <Phone />
+            <AlertTitle>Add your mobile number first</AlertTitle>
+            <AlertDescription>
+              <p>Sellers use it to arrange your pickup or meet-up. Add it in <Link href="/account" className="underline underline-offset-2">My account</Link>, then come back to place your order.</p>
+            </AlertDescription>
+          </Alert>
+        )}
         {/* Reminder for visitors who aren't logged in */}
         {ready && !user && (
           <p className="rounded-xl bg-accent/20 p-4 text-sm">
@@ -162,10 +182,10 @@ export default function CheckoutPage() {
         <FieldGroup>
           {/* Where to meet the seller */}
           <Field data-invalid={!!errors.pickup || undefined}>
-            <FieldLabel htmlFor="pickup">Pickup or meet-up point</FieldLabel>
+            <FieldLabel htmlFor="pickup">{allServices ? "Session place" : someServices ? "Pickup, meet-up or session place" : "Pickup or meet-up point"}</FieldLabel>
             <Input id="pickup" className="h-11" autoComplete="off" placeholder="Any school, campus or place you agree on"
               value={pickupPoint} aria-invalid={!!errors.pickup || undefined} onChange={(e) => { setPickupPoint(e.target.value); setErrors({ ...errors, pickup: "" }); }} />
-            <FieldDescription>{pickupSuggestions.length > 0 ? "Type any meet-up spot, or tap one of the seller's spots below." : "Type any meet-up spot you and the seller agree on."}</FieldDescription>
+            <FieldDescription>{(pickupSuggestions.length > 0 ? "Type any meet-up spot, or tap one of the seller's spots below." : "Type any meet-up spot you and the seller agree on.") + (someServices ? " For an online session, type Online or tap it if the seller offers it." : "")}</FieldDescription>
             {/* The seller's pickup points as quick buttons */}
             {pickupSuggestions.length > 0 && (
               <div className="flex flex-wrap gap-2">
@@ -180,7 +200,7 @@ export default function CheckoutPage() {
 
           {/* When to meet */}
           <Field data-invalid={!!errors.schedule || undefined}>
-            <FieldLabel htmlFor="schedule">Preferred schedule</FieldLabel>
+            <FieldLabel htmlFor="schedule">{allServices ? "Preferred session time" : "Preferred schedule"}</FieldLabel>
             {/* min/max stop the date picker from offering times outside the allowed window */}
             <Input id="schedule" type="datetime-local" className="h-11" min={toInput(earliest())} max={toInput(latest())} value={schedule}
               aria-invalid={!!errors.schedule || undefined} onChange={(e) => { setSchedule(e.target.value); setErrors({ ...errors, schedule: "" }); }} />
@@ -254,7 +274,7 @@ export default function CheckoutPage() {
             <span className="font-display text-2xl font-bold tabular-nums">₱{total.toLocaleString()}</span>
           </div>
           {/* Submits the form (disabled while placing, so it can't be clicked twice) */}
-          <Button type="submit" size="lg" disabled={placing || user?.role === "admin" || !!user?.suspended || ownItems.length > 0}>{placing ? "Placing order..." : "Place order"}</Button>
+          <Button type="submit" size="lg" disabled={placing || user?.role === "admin" || !!user?.suspended || ownItems.length > 0 || needsNumber}>{placing ? "Placing order..." : "Place order"}</Button>
         </CardContent>
       </Card>
     </form>

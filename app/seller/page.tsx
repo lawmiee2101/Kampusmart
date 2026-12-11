@@ -1,6 +1,7 @@
 // Seller overview: sales summary, chart, low-stock list and new-order alert.
 "use client";
 
+import { stockText } from "@/lib/format";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Bar, BarChart, CartesianGrid, LabelList, XAxis } from "recharts";
@@ -33,7 +34,7 @@ export default function SellerOverviewPage() {
       setShop(s);
       const list = await getOrdersForShop(s.id);
       setOrders(list);
-      setProducts(await getProducts({ shopId: s.id }));
+      setProducts(await getProducts({ shopId: s.id, includePaused: true }));
 
       // New-order alert: pending orders the seller hasn't opened the Orders page for yet
       // The Orders page saves which order ids the seller has opened (seen-order-ids:<shop id>)
@@ -139,7 +140,7 @@ export default function SellerOverviewPage() {
           ) : (
             // One line per low-stock product
             lowStock.map((p) => (
-              <p key={p.id}>{p.name}: <span className="font-semibold">{p.stock === 0 ? "sold out" : `${p.stock} left`}</span></p>
+              <p key={p.id}>{p.name}: <span className="font-semibold">{stockText(p.category, p.stock).toLowerCase()}</span></p>
             ))
           )}
         </CardContent>

@@ -1,4 +1,4 @@
-// Seller's orders: accept, prepare, mark ready, complete or decline.
+// Seller's orders: accept, prepare, mark ready, complete or decline, and report a buyer to the admin.
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -11,6 +11,8 @@ import { OrderStatusBadge } from "@/components/order-status-badge";
 import { ProofDialog } from "@/components/proof-dialog";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/confirm-button";
+import { SuspendedAlert } from "@/components/suspended-alert";
+import { ReportButton } from "@/components/report-button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
@@ -66,30 +68,49 @@ export default function SellerOrdersPage() {
 
   // Move an order to its next status, then reload
   async function move(order: Order, to: OrderStatus) {
+    // Suspended sellers can only cancel (so a seller under review can't mark orders as done)
+    if (user?.suspended && to !== "Cancelled") {
+      toast.error("Your account is suspended, so you can only decline or cancel orders.");
+      return;
+    }
     await updateOrderStatus(order.id, to);
     toast.success(`Order #${order.id} is now ${to}.`);
     refresh();
   }
 
-  // The buttons for one order (Accept / Mark as ready / Complete, and Decline before it's ready).
+  // The buttons for one order (Accept / Mark as ready / Complete, Decline or Cancel before it's completed, and Report buyer).
   // Used in both the phone cards and the desktop table.
   // (in the table the buttons stay on one line; on phone cards they can wrap)
   const actions = (o: Order, wrap = true) => (
     <div className={wrap ? "flex flex-wrap gap-2" : "flex gap-2"}>
-      {/* Main button: moves the order one step forward (e.g. Accept -> Confirmed) */}
-      {nextStep[o.status] && <Button size="sm" onClick={() => move(o, nextStep[o.status]!.to)}>{nextStep[o.status]!.label}</Button>}
-      {/* Decline: only before the order is ready. The warning mentions a refund if the buyer paid by GCash/Maya */}
-      {(o.status === "Pending" || o.status === "Confirmed") && (
-        <ConfirmButton title={`Decline order #${o.id}?`} description={o.paymentMethod === "cash" ? "The buyer will see it as cancelled, and the items go back into stock." : `The buyer will see it as cancelled, and the items go back into stock. If they already paid by ${o.paymentMethod === "gcash" ? "GCash" : "Maya"}, send the ₱${o.total.toLocaleString()} back to them.`} confirmLabel="Decline order" onConfirm={() => move(o, "Cancelled")}>
-          <Button size="sm" variant="outline">Decline</Button>
+      {/* Main button: moves the order one step forward (e.g. Accept -> Confirmed).
+          Hidden while suspended: a seller under review can only decline or cancel, so they can't
+          mark orders as completed without delivering. Buyers still get cancelled and refunded. */}
+      {nextStep[o.status] && !user?.suspended && <Button size="sm" onClick={() => move(o, nextStep[o.status]!.to)}>{nextStep[o.status]!.label}</Button>}
+      {/* Decline (or Cancel once it's ready, e.g. the buyer never showed up): any time before it's Completed.
+          The warning mentions a refund if the buyer paid by GCash/Maya */}
+      {(o.status === "Pending" || o.status === "Confirmed" || o.status === "Ready for Pickup") && (
+        <ConfirmButton
+          title={`${o.status === "Ready for Pickup" ? "Cancel" : "Decline"} order #${o.id}?`}
+          description={(o.status === "Ready for Pickup" ? "Use this if the buyer didn't show up or the meet-up fell through. " : "")
+            + "The buyer will see it as cancelled, and the items go back into stock."
+            + (o.paymentMethod === "cash" ? "" : ` If they already paid by ${o.paymentMethod === "gcash" ? "GCash" : "Maya"}, send the ₱${o.total.toLocaleString()} back to them.`)}
+          confirmLabel={o.status === "Ready for Pickup" ? "Cancel order" : "Decline order"}
+          onConfirm={() => move(o, "Cancelled")}
+        >
+          <Button size="sm" variant="outline">{o.status === "Ready for Pickup" ? "Cancel" : "Decline"}</Button>
         </ConfirmButton>
       )}
+      {/* Report buyer: for any order, e.g. a no-show, fake proof of payment, or a rude buyer. The order number is added to the report */}
+      <ReportButton type="buyer" id={o.buyerId} name={buyers.find((b) => b.id === o.buyerId)?.name ?? "this buyer"} context={`Order #${o.id}`} className="text-muted-foreground" />
     </div>
   );
 
   return (
     <div className="flex flex-col gap-4">
       <h1 className="font-display text-3xl font-bold">Orders</h1>
+      {/* Suspended sellers: their shop is hidden, and they can only decline or cancel the orders they have */}
+      <SuspendedAlert blocked="take new orders or move orders forward" note="Your shop is hidden from buyers. You can still decline or cancel the orders below, and please refund anyone who paid by GCash or Maya." />
 
       {/* No orders: message. Otherwise: cards on phones and a table on big screens (same data, two layouts) */}
       {orders.length === 0 ? (

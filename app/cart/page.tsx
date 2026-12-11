@@ -1,11 +1,13 @@
 // Cart: items grouped by shop, quantity controls, total and checkout button.
 "use client";
 
+import { cn } from "@/lib/utils";
+import { stockText } from "@/lib/format";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
-import { getProduct, getShops } from "@/lib/api";
+import { getProduct, getShops, getPausedShopIds } from "@/lib/api";
 import { useCart } from "@/lib/cart-context";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -18,6 +20,10 @@ export default function CartPage() {
   // Full product and shop details (the cart itself only stores ids and quantities)
   const [products, setProducts] = useState<Product[]>([]);
   const [shops, setShops] = useState<Shop[]>([]);
+  // Shops paused because their seller is suspended (their items can't be ordered)
+  const [paused, setPaused] = useState<string[]>([]);
+  // Can this cart item still be ordered? Not if the seller removed it or their shop is paused
+  const isAvailable = (p: Product) => p.status === "approved" && !paused.includes(p.shopId);
 
   // Load the full details of every product in the cart
   useEffect(() => {
@@ -27,6 +33,7 @@ export default function CartPage() {
     );
     // Shop names for the card headings
     getShops().then(setShops);
+    getPausedShopIds().then(setPaused);
   }, [items]);
 
   // Empty cart: point the buyer back to the shop
@@ -55,7 +62,8 @@ export default function CartPage() {
 
   // Grand total
   // price x quantity for every line, added up
-  const total = lines.reduce((sum, l) => sum + l.product.price * l.item.quantity, 0);
+  // Removed items are crossed out and left out of the total
+  const total = lines.reduce((sum, l) => sum + (isAvailable(l.product) ? l.product.price * l.item.quantity : 0), 0);
   // Total number of items
   const count = lines.reduce((n, l) => n + l.item.quantity, 0);
 
@@ -75,22 +83,25 @@ export default function CartPage() {
             </CardHeader>
             <CardContent className="flex flex-col divide-y">
               {/* One row per item from this shop */}
-              {lines.filter((l) => l.product.shopId === shopId).map(({ item, product }) => (
+              {lines.filter((l) => l.product.shopId === shopId).map(({ item, product }) => {
+                // Removed by the seller: the row is greyed out and only the trash button is left
+                const unavailable = product.status !== "approved" || paused.includes(product.shopId);
+                return (
                 <div key={product.id + (item.variant ?? "")} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4 first:pt-0 last:pb-0">
                   {/* Small photo */}
-                  <Link href={`/products/${product.id}`} className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted">
+                  <Link href={`/products/${product.id}`} className={cn("relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted", unavailable && "opacity-50 grayscale")}>
                     <Image src={product.photos[0]} alt={product.name} fill sizes="64px" className="object-cover" />
                   </Link>
                   {/* Name, option and price each */}
-                  <div className="flex min-w-0 flex-1 flex-col">
+                  <div className={cn("flex min-w-0 flex-1 flex-col", unavailable && "opacity-50")}>
                     <Link href={`/products/${product.id}`} className="truncate font-medium hover:text-primary">{product.name}</Link>
                     {item.variant && <span className="text-sm text-muted-foreground">{item.variant}</span>}
                     <span className="text-sm tabular-nums">₱{product.price.toLocaleString()} each</span>
                   </div>
 
                   <div className="flex w-full items-center justify-between gap-3 sm:w-auto">
-                    {/* Quantity: never below 1 or above the stock */}
-                    <div className="flex items-center rounded-lg border">
+                    {/* Quantity: never below 1 or above the stock (hidden for removed items) */}
+                    <div className={cn("flex items-center rounded-lg border", unavailable && "invisible")}>
                       {/* Minus button: lowers the quantity by 1 (disabled at 1) */}
                       <Button size="icon" variant="ghost" aria-label="Less" disabled={item.quantity <= 1}
                         onClick={() => updateQuantity(product.id, Math.max(1, item.quantity - 1), item.variant)}><Minus /></Button>
@@ -100,18 +111,25 @@ export default function CartPage() {
                         onClick={() => updateQuantity(product.id, Math.min(product.stock, item.quantity + 1), item.variant)}><Plus /></Button>
                     </div>
                     {/* Line total and remove button */}
-                    <span className="w-20 text-right font-semibold tabular-nums">₱{(product.price * item.quantity).toLocaleString()}</span>
+                    <span className={cn("w-20 text-right font-semibold tabular-nums", unavailable && "text-muted-foreground line-through")}>₱{(product.price * item.quantity).toLocaleString()}</span>
                     {/* Trash button: removes this line (the label says which option, for screen readers) */}
                     <Button size="icon" variant="ghost" aria-label={`Remove ${product.name}${item.variant ? ` (${item.variant})` : ""}`} onClick={() => remove(product.id, item.variant)}>
                       <Trash2 />
                     </Button>
                   </div>
                   {/* Warning if the seller's stock dropped below what's in the cart */}
-                  {item.quantity > product.stock && (
-                    <p className="w-full text-sm text-destructive">Only {product.stock} left. Lower the quantity to check out.</p>
+                  {/* The seller removed it (or it's no longer approved): it can't be ordered anymore */}
+                  {unavailable ? (
+                    <p className="w-full text-sm text-destructive">{paused.includes(product.shopId) ? "This shop is paused right now." : "No longer available."} Remove it to check out.</p>
+                  ) : item.quantity > product.stock && (
+                    // Someone else bought it first: sold out, or fewer left than this cart wants
+                    <p className="w-full text-sm text-destructive">{product.stock === 0
+                      ? `${stockText(product.category, 0)}. Someone else got the last one. Remove it to check out.`
+                      : `Only ${stockText(product.category, product.stock)}. Lower the quantity to check out.`}</p>
                   )}
                 </div>
-              ))}
+                );
+              })}
             </CardContent>
           </Card>
         ))}
@@ -130,7 +148,13 @@ export default function CartPage() {
           {/* Reminder that every shop is a separate order */}
           {shopIds.length > 1 && <p className="text-xs text-muted-foreground">Each shop gets its own order and pickup.</p>}
           {/* Go to checkout */}
-          <Button size="lg" asChild><Link href="/checkout">Proceed to checkout</Link></Button>
+          {/* Locked while the cart has an item that was removed by its seller */}
+          {/* ...or while an item has less stock left than the cart wants (someone bought it first) */}
+          {lines.some((l) => !isAvailable(l.product))
+            ? <Button size="lg" disabled>Remove unavailable items first</Button>
+            : lines.some((l) => l.item.quantity > l.product.stock)
+            ? <Button size="lg" disabled>Fix quantities first</Button>
+            : <Button size="lg" asChild><Link href="/checkout">Proceed to checkout</Link></Button>}
         </CardContent>
       </Card>
     </div>

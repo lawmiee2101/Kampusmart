@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { getProducts, getShops } from "@/lib/api";
+import { suggestSearch } from "@/lib/format";
 import { ProductCard, ProductCardSkeleton } from "@/components/product-card";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
@@ -57,12 +58,15 @@ function Catalog({ initialQ, initialCategory }: { initialQ: string; initialCateg
   const [products, setProducts] = useState<Product[]>([]);
   const [shops, setShops] = useState<Shop[]>([]);
   const [loading, setLoading] = useState(true);
+  // Every approved product name, for the "Did you mean ...?" suggestion when a search finds nothing
+  const [allNames, setAllNames] = useState<string[]>([]);
 
   // On first load: get the shops (for the seller dropdown) and set up the slider's range
   useEffect(() => {
     getShops().then(setShops);
     // Slider goes from ₱0 to the most expensive product, rounded up to the next ₱50
     getProducts().then((all) => {
+      setAllNames(all.map((p) => p.name));
       // e.g. most expensive ₱235 -> slider goes up to ₱250
       const top = Math.ceil(Math.max(50, ...all.map((p) => p.price)) / 50) * 50;
       setCeiling(top);
@@ -86,7 +90,9 @@ function Catalog({ initialQ, initialCategory }: { initialQ: string; initialCateg
   );
   // Shop name from its id, and whether any filter is on (shows "Clear filters")
   const shopName = (id: string) => shops.find((s) => s.id === id)?.name;
-  const filtering = q || category || shopId !== "all" || min != null || max != null;
+  const filtering = q.trim() || category || shopId !== "all" || min != null || max != null;
+  // A search with no results: suggest the closest product word, e.g. "brwonies" -> "Brownies" (null if nothing is close)
+  const suggestion = !loading && products.length === 0 && q.trim() ? suggestSearch(q, allNames) : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -163,7 +169,15 @@ function Catalog({ initialQ, initialCategory }: { initialQ: string; initialCateg
         <Empty>
           <EmptyHeader>
             <EmptyTitle>No products match</EmptyTitle>
-            <EmptyDescription>Try another keyword or clear the category filter.</EmptyDescription>
+            {/* Possible typo: offer the closest product word; clicking it searches for that instead */}
+            {suggestion ? (
+              <EmptyDescription>
+                Did you mean{" "}
+                <button type="button" onClick={() => setQ(suggestion)} className="font-semibold text-primary underline underline-offset-4 hover:text-primary/80">{suggestion}</button>?
+              </EmptyDescription>
+            ) : (
+              <EmptyDescription>Try another keyword or clear the category filter.</EmptyDescription>
+            )}
           </EmptyHeader>
         </Empty>
       ) : (

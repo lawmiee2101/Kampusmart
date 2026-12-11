@@ -89,6 +89,9 @@ export default function LoginPage() {
           disabled={busy}
         />
 
+        {/* Offline demo only: the email form and demo buttons. On the live site Google is the only way in,
+            so passwords stay with Google and KampusMart never sees or stores one. */}
+        {isLocalMode && <>
         <FieldSeparator>or</FieldSeparator>
 
         {/* Email + password form. Enter or the Sign in button runs logInAs with the typed email */}
@@ -134,6 +137,7 @@ export default function LoginPage() {
             {busy ? "Signing in..." : "Sign in"}
           </Button>
         </form>
+        </>}
 
         <p className="text-center text-sm text-muted-foreground">
           Don&apos;t have an account?{" "}
@@ -142,6 +146,7 @@ export default function LoginPage() {
           </Link>
         </p>
 
+        {isLocalMode && <>
         <FieldSeparator>or try a demo account</FieldSeparator>
 
         {/* Demo account buttons: Student, Seller, Admin */}
@@ -160,11 +165,12 @@ export default function LoginPage() {
             </Button>
           ))}
         </div>
+        </>}
         {/* Small note that changes with the mode */}
         <p className="text-center text-xs text-muted-foreground">
           {isLocalMode
             ? "Offline demo mode: any password works for seed accounts."
-            : "Use Google sign-in for real accounts, or switch NEXT_PUBLIC_DATA_MODE=local for offline demos."}
+            : "Sign in with your Google account. KampusMart never sees your password."}
         </p>
       </FieldGroup>
     </AuthShell>

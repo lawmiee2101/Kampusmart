@@ -79,11 +79,14 @@ export type Order = {
 // A notice posted by the admin on the home page.
 export type Announcement = { id: string; title: string; body: string; createdAt: string };
 
-// A buyer's complaint about a shop or product, handled by the admin.
+// What a report can be about: a buyer reports a shop or product, a seller reports a buyer.
+export type ReportTargetType = "shop" | "product" | "buyer";
+
+// A complaint about a shop, product or buyer, handled by the admin.
 export type Report = {
   id: string;
   reporterId: string;
-  target: { type: "shop" | "product"; id: string };
+  target: { type: ReportTargetType; id: string };
   reason: string;
   status: "open" | "resolved";
   resolvedAt?: string;  // when an admin resolved it; hidden from the dashboard 30 days later
