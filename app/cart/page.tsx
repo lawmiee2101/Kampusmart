@@ -122,7 +122,10 @@ export default function CartPage() {
                   {unavailable ? (
                     <p className="w-full text-sm text-destructive">{paused.includes(product.shopId) ? "This shop is paused right now." : "No longer available."} Remove it to check out.</p>
                   ) : item.quantity > product.stock && (
-                    <p className="w-full text-sm text-destructive">Only {stockText(product.category, product.stock)}. Lower the quantity to check out.</p>
+                    // Someone else bought it first: sold out, or fewer left than this cart wants
+                    <p className="w-full text-sm text-destructive">{product.stock === 0
+                      ? `${stockText(product.category, 0)}. Someone else got the last one. Remove it to check out.`
+                      : `Only ${stockText(product.category, product.stock)}. Lower the quantity to check out.`}</p>
                   )}
                 </div>
                 );
@@ -146,8 +149,11 @@ export default function CartPage() {
           {shopIds.length > 1 && <p className="text-xs text-muted-foreground">Each shop gets its own order and pickup.</p>}
           {/* Go to checkout */}
           {/* Locked while the cart has an item that was removed by its seller */}
+          {/* ...or while an item has less stock left than the cart wants (someone bought it first) */}
           {lines.some((l) => !isAvailable(l.product))
             ? <Button size="lg" disabled>Remove unavailable items first</Button>
+            : lines.some((l) => l.item.quantity > l.product.stock)
+            ? <Button size="lg" disabled>Fix quantities first</Button>
             : <Button size="lg" asChild><Link href="/checkout">Proceed to checkout</Link></Button>}
         </CardContent>
       </Card>

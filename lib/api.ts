@@ -307,7 +307,7 @@ export async function placeOrders(buyerId: string, cart: CartItem[], details: Pi
       if (p && p.status !== "approved") throw new Error(`${p.name} is no longer available. Remove it from your cart.`);
       // The seller is suspended: their shop is paused, so nothing from it can be ordered
       if (p && paused.includes(p.shopId)) throw new Error(`${p.name}'s shop is paused right now. Remove it from your cart.`);
-      if (!p || p.stock < item.quantity) throw new Error(`Not enough stock for ${p?.name ?? "an item"}`);
+      if (!p || p.stock < item.quantity) throw new Error(`Not enough stock for ${p?.name ?? "an item"}. Someone may have just bought it. Check your cart.`);
       if (myShopIds.includes(p.shopId)) throw new Error("You can't order from your own shop.");
       p.stock -= item.quantity;
       const items = byShop.get(p.shopId) ?? [];
@@ -342,7 +342,7 @@ export async function placeOrders(buyerId: string, cart: CartItem[], details: Pi
     // The seller is suspended: their shop is paused, so nothing from it can be ordered
     if (p && paused.includes(p.shop_id)) throw new Error(`${p.name}'s shop is paused right now. Remove it from your cart.`);
     if (!p || Number(p.stock) < item.quantity) {
-      throw new Error(`Not enough stock for ${p?.name ?? "an item"}`);
+      throw new Error(`Not enough stock for ${p?.name ?? "an item"}. Someone may have just bought it. Check your cart.`);
     }
     // Lower the stock through a database function (buyers can't edit products directly)
     const { data: took, error: stockErr } = await supabase.rpc("km_take_stock", {
@@ -350,7 +350,7 @@ export async function placeOrders(buyerId: string, cart: CartItem[], details: Pi
       p_qty: item.quantity,
     });
     if (stockErr) throw new Error(stockErr.message);
-    if (!took) throw new Error(`Not enough stock for ${p.name}`);
+    if (!took) throw new Error(`Not enough stock for ${p.name}. Someone may have just bought it. Check your cart.`);
 
     // Add this item to its shop's list
     const items = byShop.get(p.shop_id) ?? [];
