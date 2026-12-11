@@ -1,5 +1,8 @@
 "use client"
 
+// Slider: a draggable bar for picking a number range (e.g. the price range filter).
+// A ready-made shadcn/ui component, styled with Tailwind to match KampusMart.
+
 import * as React from "react"
 import { Slider as SliderPrimitive } from "radix-ui"
 

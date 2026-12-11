@@ -1,5 +1,8 @@
 "use client"
 
+// Table: rows and columns for lists of data (e.g. admin users and orders).
+// A ready-made shadcn/ui component, styled with Tailwind to match KampusMart.
+
 import * as React from "react"
 import { cn } from "cn"
 

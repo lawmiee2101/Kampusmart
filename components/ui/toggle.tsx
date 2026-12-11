@@ -1,5 +1,8 @@
 "use client"
 
+// Toggle: a button that stays pressed or unpressed when clicked (the base of the Toggle group).
+// A ready-made shadcn/ui component, styled with Tailwind to match KampusMart.
+
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"

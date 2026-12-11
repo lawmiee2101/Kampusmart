@@ -1,5 +1,8 @@
 "use client"
 
+// Toggle group: a set of buttons where you pick one (e.g. Cash / GCash / Maya at checkout).
+// A ready-made shadcn/ui component, styled with Tailwind to match KampusMart.
+
 import * as React from "react"
 import { type VariantProps } from "class-variance-authority"
 import { cn } from "cn"

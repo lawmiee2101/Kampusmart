@@ -1,3 +1,6 @@
+// Badge: a small rounded label (e.g. "Pending", "Only 3 left", "PUP email").
+// A ready-made shadcn/ui component, styled with Tailwind to match KampusMart.
+
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"

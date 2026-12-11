@@ -1,3 +1,6 @@
+// Skeleton: grey placeholder shapes shown while a page is still loading.
+// A ready-made shadcn/ui component, styled with Tailwind to match KampusMart.
+
 import { cn } from "cn"
 
 function Skeleton({ className, ...props }: React.ComponentProps<"div">) {

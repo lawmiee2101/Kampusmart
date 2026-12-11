@@ -1,5 +1,8 @@
 "use client"
 
+// Label: the text above a form input that says what to type in it.
+// A ready-made shadcn/ui component, styled with Tailwind to match KampusMart.
+
 import * as React from "react"
 import { cn } from "cn"
 import { Label as LabelPrimitive } from "radix-ui"

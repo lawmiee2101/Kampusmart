@@ -1,3 +1,6 @@
+// Alert: a highlighted box with an icon, title and message (e.g. the red "Your account is suspended" notice).
+// A ready-made shadcn/ui component, styled with Tailwind to match KampusMart.
+
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 

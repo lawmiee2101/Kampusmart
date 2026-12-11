@@ -1,3 +1,6 @@
+// Card: a white box with a border, used for product cards, the cart, checkout summary and dashboards.
+// A ready-made shadcn/ui component, styled with Tailwind to match KampusMart.
+
 import * as React from "react"
 import { cn } from "cn"
 

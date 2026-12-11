@@ -1,5 +1,8 @@
 "use client"
 
+// Avatar: a round picture of a user or shop logo, showing their initials if there's no picture.
+// A ready-made shadcn/ui component, styled with Tailwind to match KampusMart.
+
 import * as React from "react"
 import { cn } from "cn"
 import { Avatar as AvatarPrimitive } from "radix-ui"

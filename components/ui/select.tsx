@@ -1,5 +1,8 @@
 "use client"
 
+// Select: a dropdown to pick one option from a list (e.g. sort by, category, order status).
+// A ready-made shadcn/ui component, styled with Tailwind to match KampusMart.
+
 import * as React from "react"
 import { cn } from "cn"
 import { Select as SelectPrimitive } from "radix-ui"

@@ -1,5 +1,8 @@
 "use client"
 
+// Chart: wraps Recharts so charts use the site's colors and tooltips (used for the seller and admin sales charts).
+// A ready-made shadcn/ui component, styled with Tailwind to match KampusMart.
+
 import * as React from "react"
 import { cn } from "cn"
 import * as RechartsPrimitive from "recharts"

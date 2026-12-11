@@ -1,5 +1,8 @@
 "use client"
 
+// Dropdown menu: a list of choices that opens when you click a button (installed for future use).
+// A ready-made shadcn/ui component, styled with Tailwind to match KampusMart.
+
 import * as React from "react"
 import { cn } from "cn"
 import { DropdownMenu as DropdownMenuPrimitive } from "radix-ui"

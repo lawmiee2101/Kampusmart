@@ -1,3 +1,6 @@
+// Textarea: a multi-line text box (e.g. notes for the seller, product descriptions).
+// A ready-made shadcn/ui component, styled with Tailwind to match KampusMart.
+
 import * as React from "react"
 import { cn } from "cn"
 

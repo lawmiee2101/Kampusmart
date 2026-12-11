@@ -1,5 +1,8 @@
 "use client"
 
+// Toaster: the small pop-up messages in the corner (e.g. "Added to your cart").
+// A ready-made shadcn/ui component, styled with Tailwind to match KampusMart.
+
 import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"

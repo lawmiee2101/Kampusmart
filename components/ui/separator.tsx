@@ -1,5 +1,8 @@
 "use client"
 
+// Separator: a thin line that splits sections apart (installed for future use).
+// A ready-made shadcn/ui component, styled with Tailwind to match KampusMart.
+
 import * as React from "react"
 import { cn } from "cn"
 import { Separator as SeparatorPrimitive } from "radix-ui"

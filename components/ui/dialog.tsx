@@ -1,5 +1,8 @@
 "use client"
 
+// Dialog: a pop-up window over the page (e.g. "Cancel order?" and other confirm pop-ups).
+// A ready-made shadcn/ui component, styled with Tailwind to match KampusMart.
+
 import * as React from "react"
 import { cn } from "cn"
 import { Dialog as DialogPrimitive } from "radix-ui"

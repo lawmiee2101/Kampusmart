@@ -1,5 +1,8 @@
 "use client"
 
+// Field: a form field layout that keeps a label, input, help text and error message together.
+// A ready-made shadcn/ui component, styled with Tailwind to match KampusMart.
+
 import { useMemo } from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"

@@ -1,3 +1,6 @@
+// Button: the clickable button used on every page, with styles like default (maroon), outline and ghost.
+// A ready-made shadcn/ui component, styled with Tailwind to match KampusMart.
+
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"

@@ -1,5 +1,8 @@
 "use client"
 
+// Carousel: a row of slides you can swipe or scroll through (used on the home page).
+// A ready-made shadcn/ui component, styled with Tailwind to match KampusMart.
+
 import * as React from "react"
 import { cn } from "cn"
 import useEmblaCarousel, {

@@ -1,5 +1,8 @@
 "use client"
 
+// Tabs: buttons that switch between sections on the same page (e.g. the admin Users and Listings pages).
+// A ready-made shadcn/ui component, styled with Tailwind to match KampusMart.
+
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"

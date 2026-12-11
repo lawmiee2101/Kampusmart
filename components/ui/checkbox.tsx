@@ -1,5 +1,8 @@
 "use client"
 
+// Checkbox: a tick box (e.g. the Terms and Privacy consent and the admin's seller checklist).
+// A ready-made shadcn/ui component, styled with Tailwind to match KampusMart.
+
 import * as React from "react"
 import { CheckIcon } from "lucide-react"
 import { cn } from "cn"

@@ -1,3 +1,6 @@
+// Empty: the message shown when a list has nothing in it (e.g. "Your cart is empty").
+// A ready-made shadcn/ui component, styled with Tailwind to match KampusMart.
+
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "cn"
 
