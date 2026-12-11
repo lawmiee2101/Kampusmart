@@ -73,17 +73,25 @@ export default function SellerOrdersPage() {
     refresh();
   }
 
-  // The buttons for one order (Accept / Mark as ready / Complete, Decline before it's ready, and Report buyer).
+  // The buttons for one order (Accept / Mark as ready / Complete, Decline or Cancel before it's completed, and Report buyer).
   // Used in both the phone cards and the desktop table.
   // (in the table the buttons stay on one line; on phone cards they can wrap)
   const actions = (o: Order, wrap = true) => (
     <div className={wrap ? "flex flex-wrap gap-2" : "flex gap-2"}>
       {/* Main button: moves the order one step forward (e.g. Accept -> Confirmed) */}
       {nextStep[o.status] && <Button size="sm" onClick={() => move(o, nextStep[o.status]!.to)}>{nextStep[o.status]!.label}</Button>}
-      {/* Decline: only before the order is ready. The warning mentions a refund if the buyer paid by GCash/Maya */}
-      {(o.status === "Pending" || o.status === "Confirmed") && (
-        <ConfirmButton title={`Decline order #${o.id}?`} description={o.paymentMethod === "cash" ? "The buyer will see it as cancelled, and the items go back into stock." : `The buyer will see it as cancelled, and the items go back into stock. If they already paid by ${o.paymentMethod === "gcash" ? "GCash" : "Maya"}, send the ₱${o.total.toLocaleString()} back to them.`} confirmLabel="Decline order" onConfirm={() => move(o, "Cancelled")}>
-          <Button size="sm" variant="outline">Decline</Button>
+      {/* Decline (or Cancel once it's ready, e.g. the buyer never showed up): any time before it's Completed.
+          The warning mentions a refund if the buyer paid by GCash/Maya */}
+      {(o.status === "Pending" || o.status === "Confirmed" || o.status === "Ready for Pickup") && (
+        <ConfirmButton
+          title={`${o.status === "Ready for Pickup" ? "Cancel" : "Decline"} order #${o.id}?`}
+          description={(o.status === "Ready for Pickup" ? "Use this if the buyer didn't show up or the meet-up fell through. " : "")
+            + "The buyer will see it as cancelled, and the items go back into stock."
+            + (o.paymentMethod === "cash" ? "" : ` If they already paid by ${o.paymentMethod === "gcash" ? "GCash" : "Maya"}, send the ₱${o.total.toLocaleString()} back to them.`)}
+          confirmLabel={o.status === "Ready for Pickup" ? "Cancel order" : "Decline order"}
+          onConfirm={() => move(o, "Cancelled")}
+        >
+          <Button size="sm" variant="outline">{o.status === "Ready for Pickup" ? "Cancel" : "Decline"}</Button>
         </ConfirmButton>
       )}
       {/* Report buyer: for any order, e.g. a no-show, fake proof of payment, or a rude buyer. The order number is added to the report */}
