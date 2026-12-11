@@ -31,6 +31,12 @@ export const seedUsers: User[] = [
   // Extra buyers, so the demo orders and reports come from different people
   { id: "u19", name: "Nicole Tan", email: "nicole@kampusmart.test", contactNumber: "09000000019", role: "buyer", studentNumber: "2024-00702-MN-0", course: "BSPsych 1-1" },
   { id: "u20", name: "Rafael Cruz", email: "rafael@kampusmart.test", contactNumber: "09000000020", role: "buyer", studentNumber: "2023-00488-MN-0", course: "BSME 2-2" },
+  // Two more seller applications for the admin demo (Admin > Seller requests):
+  // Kyla signed in with a PUP Google account, so she gets the "PUP email" tag
+  { id: "u21", name: "Kyla Mendoza", email: "kyla.mendoza@iskolarngbayan.pup.edu.ph", contactNumber: "09000000021", role: "buyer", sellerStatus: "pending", studentNumber: "2024-00821-MN-0", course: "BSIT 2-1", studentIdPhoto: "/images/demo/id-kyla.svg" },
+  // Mark uploaded Carlo Reyes's ID: the name doesn't match and the student number is already Carlo's,
+  // so the page shows the "may be borrowed" warning. The admin should reject this one.
+  { id: "u22", name: "Mark Villanueva", email: "mark@kampusmart.test", contactNumber: "09000000022", role: "buyer", sellerStatus: "pending", studentNumber: "2022-00118-MN-0", course: "BSHM 3-2", studentIdPhoto: "/images/demo/id-carlo-borrowed.svg" },
 ];
 
 // Shops: two per category. "personal" = an individual selling as themselves (their photo, their name);
@@ -166,7 +172,7 @@ export const seedProducts: Product[] = [
     description: "APA 7 formatting, table of contents and references. Per paper.", price: 250, stock: 10,
     category: "Services", status: "approved", createdAt: "2026-11-11" },
   { id: "p24", shopId: "s6", name: "Event Poster Layout", photos: ["/images/products/poster-layout.jpg"],
-    description: "One poster for your org event, 2 revisions included.", price: 300, stock: 4,
+    description: "One poster for your org event, 2 revisions included. Fully booked this week.", price: 300, stock: 0,
     category: "Services", status: "approved", createdAt: "2026-11-15" },
 
   // ----- s7: Kusina ni Kuya Jun (Food) -----
