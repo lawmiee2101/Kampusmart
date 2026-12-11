@@ -108,7 +108,10 @@ export default function CartPage() {
                     </Button>
                   </div>
                   {/* Warning if the seller's stock dropped below what's in the cart */}
-                  {item.quantity > product.stock && (
+                  {/* The seller removed it (or it's no longer approved): it can't be ordered anymore */}
+                  {product.status !== "approved" ? (
+                    <p className="w-full text-sm text-destructive">No longer available. Remove it to check out.</p>
+                  ) : item.quantity > product.stock && (
                     <p className="w-full text-sm text-destructive">Only {stockText(product.category, product.stock)}. Lower the quantity to check out.</p>
                   )}
                 </div>
@@ -131,7 +134,10 @@ export default function CartPage() {
           {/* Reminder that every shop is a separate order */}
           {shopIds.length > 1 && <p className="text-xs text-muted-foreground">Each shop gets its own order and pickup.</p>}
           {/* Go to checkout */}
-          <Button size="lg" asChild><Link href="/checkout">Proceed to checkout</Link></Button>
+          {/* Locked while the cart has an item that was removed by its seller */}
+          {lines.some((l) => l.product.status !== "approved")
+            ? <Button size="lg" disabled>Remove unavailable items first</Button>
+            : <Button size="lg" asChild><Link href="/checkout">Proceed to checkout</Link></Button>}
         </CardContent>
       </Card>
     </div>
