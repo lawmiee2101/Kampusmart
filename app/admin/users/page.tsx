@@ -67,7 +67,7 @@ export default function AdminUsersPage() {
     ) : (
       <ConfirmButton
         title={`Suspend ${u.name}?`}
-        description="They can still log in and browse, but can't add or edit products, place orders, or apply to sell until you unsuspend them. Nothing is deleted."
+        description="They can still log in and browse, but can't add or edit products, place orders, or apply to sell until you unsuspend them. A seller's shop is hidden from buyers, and they can only decline or cancel their open orders. Nothing is deleted."
         confirmLabel="Suspend account"
         onConfirm={() => toggleSuspend(u)}
       >
