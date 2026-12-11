@@ -86,7 +86,7 @@ function Catalog({ initialQ, initialCategory }: { initialQ: string; initialCateg
   );
   // Shop name from its id, and whether any filter is on (shows "Clear filters")
   const shopName = (id: string) => shops.find((s) => s.id === id)?.name;
-  const filtering = q || category || shopId !== "all" || min != null || max != null;
+  const filtering = q.trim() || category || shopId !== "all" || min != null || max != null;
 
   return (
     <div className="flex flex-col gap-6">
