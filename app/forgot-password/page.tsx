@@ -1,4 +1,5 @@
-// Forgot password — FRONTEND ONLY for the prototype: shows the steps, but no email is actually sent.
+// Forgot password. Offline demo: shows the steps, but no email is actually sent.
+// Live site: sign-in is Google only, so it points to Google's own password reset.
 "use client";
 
 import { useEffect, useState } from "react";
@@ -8,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { AuthShell } from "@/components/auth-shell";
+import { isLocalMode } from "@/lib/supabase";
 
 // The forgot-password page (/forgot-password)
 export default function ForgotPasswordPage() {
@@ -28,6 +30,18 @@ export default function ForgotPasswordPage() {
     e?.preventDefault();
     setSent(true);
     setWait(30);
+  }
+
+  // Live site: sign-in is Google only, so the password lives with Google, not KampusMart
+  if (!isLocalMode) {
+    return (
+      <AuthShell title="Your password is with Google" description="KampusMart uses Google sign-in, so we never see or store your password.">
+        <div className="flex flex-col gap-3">
+          <Button asChild size="lg" className="h-11"><a href="https://accounts.google.com/signin/recovery" target="_blank" rel="noreferrer">Reset it with Google</a></Button>
+          <Button asChild variant="ghost"><Link href="/login"><ArrowLeft data-icon="inline-start" /> Back to sign in</Link></Button>
+        </div>
+      </AuthShell>
+    );
   }
 
   // After sending: the confirmation screen

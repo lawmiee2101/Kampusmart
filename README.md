@@ -140,8 +140,10 @@ Left out on purpose (see the project proposal):
 - **DTI/BIR registration and taxes:** each seller's own responsibility.
 - **Multi-language:** English only.
 
-Google sign-in and password reset emails are simulated in local mode, and
-passwords aren't checked there.
+Online (supabase mode), Google is the only way to sign in, so KampusMart never
+stores passwords, and accounts must add a mobile number before using the site.
+In local mode, Google sign-in and password reset emails are simulated, and
+passwords aren't checked.
 
 ## Photo credits
 - Ube pandesal: [Ptrcparian](https://commons.wikimedia.org/wiki/File:Ube_Pandesal_(Filipino_purple_yam_Bread_roll).jpg), CC BY-SA 4.0, cropped
