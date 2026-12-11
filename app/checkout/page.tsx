@@ -129,7 +129,8 @@ export default function CheckoutPage() {
       toast.success("Order placed. The seller will confirm it soon.");
       router.push("/orders");
     } catch (err) {
-      toast.error((err as Error).message); // e.g. "Not enough stock for Choco Chip Cookies"
+      // e.g. "Not enough stock for Choco Chip Cookies..." (someone bought the last one first), with a shortcut to the cart
+      toast.error((err as Error).message, { action: { label: "View cart", onClick: () => router.push("/cart") } });
       setPlacing(false);
     }
   }
