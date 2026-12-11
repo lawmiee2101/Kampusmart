@@ -10,7 +10,7 @@ import { getProduct, getShops, placeOrders } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { SuspendedAlert } from "@/components/suspended-alert";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Store } from "lucide-react";
+import { Phone, Store } from "lucide-react";
 import { useCart } from "@/lib/cart-context";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -87,6 +87,10 @@ export default function CheckoutPage() {
     reader.readAsDataURL(file);
   }
 
+  // true if the logged-in account has no valid mobile number yet (e.g. a Google account that skipped
+  // the sign-up details). Sellers need it to arrange the meet-up, so ordering waits until it's added.
+  const needsNumber = !!user && user.role !== "admin" && !/^09\d{9}$/.test(user.contactNumber ?? "");
+
   // "Place order" button: check everything, create the orders, then go to My orders.
   async function handlePlaceOrder(e: React.FormEvent) {
     e.preventDefault();
@@ -99,6 +103,7 @@ export default function CheckoutPage() {
     if (user.role === "admin") return toast.error("Admin accounts can't place orders.");
     if (user.suspended) return toast.error("Your account is suspended, so you can't place orders right now.");
     if (ownItems.length) return toast.error("You can't order from your own shop. Remove your own products from the cart first.");
+    if (needsNumber) return toast.error("Add your mobile number in My account first, so the seller can reach you.");
     // Check every field and collect the error messages
     const next: Record<string, string> = {};
     if (!pickupPoint.trim()) next.pickup = "Choose where you'll meet the seller.";
@@ -149,6 +154,16 @@ export default function CheckoutPage() {
             <AlertTitle>You can&apos;t order from your own shop</AlertTitle>
             <AlertDescription>
               <p>Remove {ownItems.map((l) => l.product.name).join(", ")} from your <Link href="/cart" className="underline underline-offset-2">cart</Link> to place this order.</p>
+            </AlertDescription>
+          </Alert>
+        )}
+        {/* No mobile number on the account yet: sellers need it, so ask for it before ordering */}
+        {needsNumber && (
+          <Alert variant="destructive">
+            <Phone />
+            <AlertTitle>Add your mobile number first</AlertTitle>
+            <AlertDescription>
+              <p>Sellers use it to arrange your pickup or meet-up. Add it in <Link href="/account" className="underline underline-offset-2">My account</Link>, then come back to place your order.</p>
             </AlertDescription>
           </Alert>
         )}
@@ -254,7 +269,7 @@ export default function CheckoutPage() {
             <span className="font-display text-2xl font-bold tabular-nums">₱{total.toLocaleString()}</span>
           </div>
           {/* Submits the form (disabled while placing, so it can't be clicked twice) */}
-          <Button type="submit" size="lg" disabled={placing || user?.role === "admin" || !!user?.suspended || ownItems.length > 0}>{placing ? "Placing order..." : "Place order"}</Button>
+          <Button type="submit" size="lg" disabled={placing || user?.role === "admin" || !!user?.suspended || ownItems.length > 0 || needsNumber}>{placing ? "Placing order..." : "Place order"}</Button>
         </CardContent>
       </Card>
     </form>
