@@ -1,6 +1,7 @@
 // Seller's products: add, edit, change stock, remove.
 "use client";
 
+import { isService, stockText } from "@/lib/format";
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { Minus, Pencil, Plus, Trash2 } from "lucide-react";
@@ -93,16 +94,16 @@ export default function SellerProductsPage() {
                   {/* Live / Waiting for review */}
                   <Badge variant={p.status === "approved" ? "secondary" : "outline"}>{statusLabel[p.status]}</Badge>
                   {/* Red "Sold out" at 0, marigold "Low stock" at 1 to 5 */}
-                  {p.stock <= 5 && <Badge className={p.stock === 0 ? "bg-destructive text-white" : "bg-accent text-accent-foreground"}>{p.stock === 0 ? "Sold out" : "Low stock"}</Badge>}
+                  {p.stock <= 5 && <Badge className={p.stock === 0 ? "bg-destructive text-white" : "bg-accent text-accent-foreground"}>{p.stock === 0 ? stockText(p.category, 0) : isService(p.category) ? "Few slots" : "Low stock"}</Badge>}
                 </span>
               </div>
               {/* Buttons on the right (on phones they sit under the name, lined up with it) */}
               <div className="ml-20 flex items-center gap-2 sm:ml-0">
                 {/* Stock stepper */}
-                <div className="flex items-center rounded-lg border" aria-label={`Stock for ${p.name}`}>
-                  <Button size="icon" variant="ghost" aria-label="One less in stock" disabled={p.stock === 0 || suspended} onClick={() => changeStock(p, -1)}><Minus /></Button>
+                <div className="flex items-center rounded-lg border" aria-label={`${isService(p.category) ? "Open slots" : "Stock"} for ${p.name}`}>
+                  <Button size="icon" variant="ghost" aria-label={isService(p.category) ? "One less slot" : "One less in stock"} disabled={p.stock === 0 || suspended} onClick={() => changeStock(p, -1)}><Minus /></Button>
                   <span className="w-10 text-center tabular-nums">{p.stock}</span>
-                  <Button size="icon" variant="ghost" aria-label="One more in stock" disabled={suspended} onClick={() => changeStock(p, 1)}><Plus /></Button>
+                  <Button size="icon" variant="ghost" aria-label={isService(p.category) ? "One more slot" : "One more in stock"} disabled={suspended} onClick={() => changeStock(p, 1)}><Plus /></Button>
                 </div>
                 {/* Edit and remove buttons */}
                 <Button size="icon" variant="ghost" aria-label={`Edit ${p.name}`} onClick={() => setEditing(p)} disabled={suspended}><Pencil /></Button>

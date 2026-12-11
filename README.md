@@ -27,7 +27,9 @@ code and proof-of-payment upload, order tracking, report a shop or product
 shop profile (name, logo, description, category, pickup points, QR code),
 add/edit/remove products with photos and options, adjust stock, accept,
 prepare, complete or decline orders (declined items go back into stock),
-sales summary, low-stock and new-order alerts
+sales summary, low-stock and new-order alerts. Services (tutoring,
+layouts, commissions) are worded as bookings: open slots instead of stock,
+"Book a slot" instead of "Add to cart", and "Fully booked" instead of "Sold out"
 
 **Admin:** overview with sales and order reports, approve or reject sellers,
 approve or remove listings, monitor all orders, browse users and shops,

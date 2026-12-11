@@ -160,7 +160,7 @@ export const seedProducts: Product[] = [
 
   // ----- s6: TutorMate & Layouts (Services) -----
   { id: "p22", shopId: "s6", name: "Math Tutoring (1 hour)", photos: ["/images/products/math-tutoring.jpg"],
-    description: "Algebra, calculus or statistics. In person or online. Stock = open slots this week.", price: 200, stock: 6,
+    description: "Algebra, calculus or statistics. In person or online.", price: 200, stock: 6,
     category: "Services", variants: ["Algebra", "Calculus", "Statistics"], status: "approved", createdAt: "2026-11-07" },
   { id: "p23", shopId: "s6", name: "Research Paper Formatting", photos: ["/images/products/paper-formatting.jpg"],
     description: "APA 7 formatting, table of contents and references. Per paper.", price: 250, stock: 10,

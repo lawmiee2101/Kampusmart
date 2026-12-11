@@ -23,3 +23,18 @@ export function normalizeFacebookUrl(input: string) {
     return null;
   }
 }
+
+// Services (tutoring, layouts, commissions) use the same fields as products, worded differently:
+// stock = open slots (sessions or jobs the seller can take), options = subjects or packages,
+// "Sold out" = "Fully booked". These helpers keep that wording the same on every page.
+export function isService(category: string) {
+  return category === "Services";
+}
+
+// Short stock words, e.g. "Sold out" / "Fully booked", "3 left" / "3 slots left"
+export function stockText(category: string, stock: number) {
+  const service = isService(category);
+  if (stock === 0) return service ? "Fully booked" : "Sold out";
+  if (service) return `${stock} ${stock === 1 ? "slot" : "slots"} left`;
+  return `${stock} left`;
+}
