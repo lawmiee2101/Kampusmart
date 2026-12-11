@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { MapPin, Phone, Package, ExternalLink } from "lucide-react";
-import { getProducts, getShop } from "@/lib/api";
+import { getPausedShopIds, getProducts, getShop } from "@/lib/api";
 import { ProductCard, ProductCardSkeleton } from "@/components/product-card";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -22,11 +22,14 @@ export default function ShopPage() {
   const [shop, setShop] = useState<Shop | null | undefined>(undefined); // undefined = still loading
   // The shop's approved products
   const [products, setProducts] = useState<Product[]>([]);
+  // true if the seller is suspended: the shop is paused and its products are hidden
+  const [paused, setPaused] = useState(false);
 
   // Load the shop and its approved products
   useEffect(() => {
     getShop(id).then((s) => setShop(s ?? null));
     getProducts({ shopId: id }).then(setProducts);
+    getPausedShopIds().then((ids) => setPaused(ids.includes(id)));
   }, [id]);
 
   // No shop with this id: show a message
@@ -105,6 +108,8 @@ export default function ShopPage() {
         {/* Loading placeholders, "no products yet", or the product grid */}
         {shop === undefined ? (
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4 md:gap-6">{Array.from({ length: 4 }, (_, i) => <ProductCardSkeleton key={i} />)}</div>
+        ) : paused ? (
+          <p className="text-muted-foreground">This shop is paused right now, so its products are hidden. Check back later.</p>
         ) : products.length === 0 ? (
           <p className="text-muted-foreground">No products yet. Check back soon!</p>
         ) : (

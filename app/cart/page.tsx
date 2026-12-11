@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
-import { getProduct, getShops } from "@/lib/api";
+import { getProduct, getShops, getPausedShopIds } from "@/lib/api";
 import { useCart } from "@/lib/cart-context";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -20,6 +20,10 @@ export default function CartPage() {
   // Full product and shop details (the cart itself only stores ids and quantities)
   const [products, setProducts] = useState<Product[]>([]);
   const [shops, setShops] = useState<Shop[]>([]);
+  // Shops paused because their seller is suspended (their items can't be ordered)
+  const [paused, setPaused] = useState<string[]>([]);
+  // Can this cart item still be ordered? Not if the seller removed it or their shop is paused
+  const isAvailable = (p: Product) => p.status === "approved" && !paused.includes(p.shopId);
 
   // Load the full details of every product in the cart
   useEffect(() => {
@@ -29,6 +33,7 @@ export default function CartPage() {
     );
     // Shop names for the card headings
     getShops().then(setShops);
+    getPausedShopIds().then(setPaused);
   }, [items]);
 
   // Empty cart: point the buyer back to the shop
@@ -58,7 +63,7 @@ export default function CartPage() {
   // Grand total
   // price x quantity for every line, added up
   // Removed items are crossed out and left out of the total
-  const total = lines.reduce((sum, l) => sum + (l.product.status === "approved" ? l.product.price * l.item.quantity : 0), 0);
+  const total = lines.reduce((sum, l) => sum + (isAvailable(l.product) ? l.product.price * l.item.quantity : 0), 0);
   // Total number of items
   const count = lines.reduce((n, l) => n + l.item.quantity, 0);
 
@@ -80,7 +85,7 @@ export default function CartPage() {
               {/* One row per item from this shop */}
               {lines.filter((l) => l.product.shopId === shopId).map(({ item, product }) => {
                 // Removed by the seller: the row is greyed out and only the trash button is left
-                const unavailable = product.status !== "approved";
+                const unavailable = product.status !== "approved" || paused.includes(product.shopId);
                 return (
                 <div key={product.id + (item.variant ?? "")} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4 first:pt-0 last:pb-0">
                   {/* Small photo */}
@@ -114,8 +119,8 @@ export default function CartPage() {
                   </div>
                   {/* Warning if the seller's stock dropped below what's in the cart */}
                   {/* The seller removed it (or it's no longer approved): it can't be ordered anymore */}
-                  {product.status !== "approved" ? (
-                    <p className="w-full text-sm text-destructive">No longer available. Remove it to check out.</p>
+                  {unavailable ? (
+                    <p className="w-full text-sm text-destructive">{paused.includes(product.shopId) ? "This shop is paused right now." : "No longer available."} Remove it to check out.</p>
                   ) : item.quantity > product.stock && (
                     <p className="w-full text-sm text-destructive">Only {stockText(product.category, product.stock)}. Lower the quantity to check out.</p>
                   )}
@@ -141,7 +146,7 @@ export default function CartPage() {
           {shopIds.length > 1 && <p className="text-xs text-muted-foreground">Each shop gets its own order and pickup.</p>}
           {/* Go to checkout */}
           {/* Locked while the cart has an item that was removed by its seller */}
-          {lines.some((l) => l.product.status !== "approved")
+          {lines.some((l) => !isAvailable(l.product))
             ? <Button size="lg" disabled>Remove unavailable items first</Button>
             : <Button size="lg" asChild><Link href="/checkout">Proceed to checkout</Link></Button>}
         </CardContent>

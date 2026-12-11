@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { Minus, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { getProductsForShop, getShopByOwner, removeProduct, saveProduct } from "@/lib/api";
+import { getOrdersForShop, getProductsForShop, getShopByOwner, removeProduct, saveProduct } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { SuspendedAlert } from "@/components/suspended-alert";
 import { ProductForm } from "@/components/product-form";
@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/confirm-button";
 import { Badge } from "@/components/ui/badge";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
-import type { Product, Shop } from "@/lib/types";
+import type { Order, Product, Shop } from "@/lib/types";
 
 // How each product status is written for the seller
 const statusLabel = { approved: "Live", pending: "Waiting for review", removed: "Removed" } as const;
@@ -26,6 +26,8 @@ export default function SellerProductsPage() {
   const suspended = !!user?.suspended;
   const [shop, setShop] = useState<Shop>();
   const [products, setProducts] = useState<Product[]>([]);
+  // The shop's orders, to warn before removing a product that open orders still include
+  const [orders, setOrders] = useState<Order[]>([]);
   // Which product the form is open for: a product (edit), "new" (add) or null (closed)
   const [editing, setEditing] = useState<Product | "new" | null>(null);
 
@@ -36,6 +38,7 @@ export default function SellerProductsPage() {
       setShop(s);
       // Removed products are hidden here; newest first
       if (s) setProducts((await getProductsForShop(s.id)).filter((p) => p.status !== "removed").sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+      if (s) setOrders(await getOrdersForShop(s.id));
     });
   }
   // Load when the page opens (and again if the user changes)
@@ -50,6 +53,14 @@ export default function SellerProductsPage() {
   }
 
   // Remove a product (it's hidden, not deleted, so old orders still work)
+  // The Remove pop-up's message. If open orders still include this product, it says how many
+  // and that they stay in Orders to finish or decline (removing only stops new orders).
+  function removeWarning(p: Product) {
+    const open = orders.filter((o) => (o.status === "Pending" || o.status === "Confirmed" || o.status === "Ready for Pickup") && o.items.some((i) => i.productId === p.id)).length;
+    if (open === 0) return "Buyers won't see it anymore. Past orders keep their details.";
+    return `${open} open ${open === 1 ? "order includes" : "orders include"} this item. Removing it only stops new orders: ${open === 1 ? "that order stays" : "those stay"} in Orders for you to finish or decline, with the price the buyer saw.`;
+  }
+
   async function remove(p: Product) {
     await removeProduct(p.id);
     toast.success(`${p.name} removed.`);
@@ -69,7 +80,7 @@ export default function SellerProductsPage() {
         {/* Opens the empty form */}
         <Button onClick={() => setEditing("new")} disabled={suspended}><Plus data-icon="inline-start" /> Add product</Button>
       </div>
-      <SuspendedAlert blocked="add or edit products" />
+      <SuspendedAlert blocked="add or edit products" note="Your shop is hidden from buyers until it's lifted, but you can still finish or decline the orders you already have." />
 
       {/* No products yet: message. Otherwise: one row per product */}
       {products.length === 0 ? (
@@ -108,7 +119,7 @@ export default function SellerProductsPage() {
                 {/* Edit and remove buttons */}
                 <Button size="icon" variant="ghost" aria-label={`Edit ${p.name}`} onClick={() => setEditing(p)} disabled={suspended}><Pencil /></Button>
                 {/* Asks "Remove ...?" before removing */}
-                <ConfirmButton title={`Remove "${p.name}"?`} description="Buyers won't see it anymore. Past orders keep their details." confirmLabel="Remove" onConfirm={() => remove(p)}>
+                <ConfirmButton title={`Remove "${p.name}"?`} description={removeWarning(p)} confirmLabel="Remove" onConfirm={() => remove(p)}>
                   <Button size="icon" variant="ghost" aria-label={`Remove ${p.name}`} disabled={suspended}><Trash2 /></Button>
                 </ConfirmButton>
               </div>
