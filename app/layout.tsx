@@ -4,6 +4,7 @@ import Script from "next/script";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth-context";
 import { CartProvider } from "@/lib/cart-context";
+import { FinishAccountGate } from "@/components/finish-account-gate";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { ScrollExtras } from "@/components/scroll-extras";
@@ -42,6 +43,8 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {/* Share who is logged in, and their cart, with every page inside */}
         <AuthProvider>
           <CartProvider>
+            {/* Accounts with no mobile number yet are sent to My account to finish first */}
+            <FinishAccountGate />
             {/* Top navigation bar, same on every page */}
             <Navbar />
 

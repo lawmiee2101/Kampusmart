@@ -1,6 +1,9 @@
 // My account: edit your name, email, contact number, student number and course.
 "use client";
 
+import { needsToFinish } from "@/components/finish-account-gate";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { UserRoundCheck } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -83,6 +86,16 @@ function AccountForm({ user }: { user: User }) {
     <div className="mx-auto flex max-w-2xl flex-col gap-6">
       <div>
         <h1 className="font-display text-4xl font-bold">My account</h1>
+        {/* Not finished yet (no mobile number): explain why they were sent here */}
+        {needsToFinish(user) && (
+          <Alert className="my-4 border-accent bg-accent/15">
+            <UserRoundCheck />
+            <AlertTitle>Finish your account first</AlertTitle>
+            <AlertDescription>
+              <p>Add your mobile number below and save. Sellers use it to arrange your pickup or meet-up, and you can start shopping right after.</p>
+            </AlertDescription>
+          </Alert>
+        )}
         {/* Role badge, plus a note if their seller application is in review */}
         <p className="flex flex-wrap items-center gap-2 text-muted-foreground">
           Signed in as <Badge variant="outline" className="capitalize">{user.role}</Badge>{/* capitalize: "buyer" shows as "Buyer" */}
