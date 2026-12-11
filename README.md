@@ -36,8 +36,8 @@ stock, "Book a slot" instead of "Add to cart", and "Fully booked" instead of
 **Admin:** overview with sales and order reports, approve or reject sellers,
 approve or remove listings, monitor all orders (with each GCash/Maya proof of
 payment), browse users and shops, suspend or unsuspend accounts (a suspended
-seller's shop is paused: hidden from buyers, but they can still finish or
-decline orders they already have), handle reports on shops, products and
+seller's shop is paused: hidden from buyers, and they can only decline or
+cancel orders they already have), handle reports on shops, products and
 buyers (remove the product or suspend the buyer straight from the report),
 post announcements, "Reset demo data"
 

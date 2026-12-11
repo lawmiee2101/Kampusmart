@@ -68,6 +68,11 @@ export default function SellerOrdersPage() {
 
   // Move an order to its next status, then reload
   async function move(order: Order, to: OrderStatus) {
+    // Suspended sellers can only cancel (so a seller under review can't mark orders as done)
+    if (user?.suspended && to !== "Cancelled") {
+      toast.error("Your account is suspended, so you can only decline or cancel orders.");
+      return;
+    }
     await updateOrderStatus(order.id, to);
     toast.success(`Order #${order.id} is now ${to}.`);
     refresh();
@@ -78,8 +83,10 @@ export default function SellerOrdersPage() {
   // (in the table the buttons stay on one line; on phone cards they can wrap)
   const actions = (o: Order, wrap = true) => (
     <div className={wrap ? "flex flex-wrap gap-2" : "flex gap-2"}>
-      {/* Main button: moves the order one step forward (e.g. Accept -> Confirmed) */}
-      {nextStep[o.status] && <Button size="sm" onClick={() => move(o, nextStep[o.status]!.to)}>{nextStep[o.status]!.label}</Button>}
+      {/* Main button: moves the order one step forward (e.g. Accept -> Confirmed).
+          Hidden while suspended: a seller under review can only decline or cancel, so they can't
+          mark orders as completed without delivering. Buyers still get cancelled and refunded. */}
+      {nextStep[o.status] && !user?.suspended && <Button size="sm" onClick={() => move(o, nextStep[o.status]!.to)}>{nextStep[o.status]!.label}</Button>}
       {/* Decline (or Cancel once it's ready, e.g. the buyer never showed up): any time before it's Completed.
           The warning mentions a refund if the buyer paid by GCash/Maya */}
       {(o.status === "Pending" || o.status === "Confirmed" || o.status === "Ready for Pickup") && (
@@ -102,8 +109,8 @@ export default function SellerOrdersPage() {
   return (
     <div className="flex flex-col gap-4">
       <h1 className="font-display text-3xl font-bold">Orders</h1>
-      {/* Suspended sellers: their shop is hidden, but they still finish or decline the orders they have */}
-      <SuspendedAlert blocked="take new orders" note="Your shop is hidden from buyers, but you can still finish or decline the orders below." />
+      {/* Suspended sellers: their shop is hidden, and they can only decline or cancel the orders they have */}
+      <SuspendedAlert blocked="take new orders or move orders forward" note="Your shop is hidden from buyers. You can still decline or cancel the orders below, and please refund anyone who paid by GCash or Maya." />
 
       {/* No orders: message. Otherwise: cards on phones and a table on big screens (same data, two layouts) */}
       {orders.length === 0 ? (

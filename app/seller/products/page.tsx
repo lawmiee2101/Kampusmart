@@ -80,7 +80,7 @@ export default function SellerProductsPage() {
         {/* Opens the empty form */}
         <Button onClick={() => setEditing("new")} disabled={suspended}><Plus data-icon="inline-start" /> Add product</Button>
       </div>
-      <SuspendedAlert blocked="add or edit products" note="Your shop is hidden from buyers until it's lifted, but you can still finish or decline the orders you already have." />
+      <SuspendedAlert blocked="add or edit products" note="Your shop is hidden from buyers until it's lifted. You can still decline or cancel the orders you already have in Orders." />
 
       {/* No products yet: message. Otherwise: one row per product */}
       {products.length === 0 ? (
