@@ -169,30 +169,33 @@ export async function getPausedShopIds(): Promise<string[]> {
   return (shops ?? []).map((s) => s.id as string);
 }
 
+// Search key: lowercase letters and digits only, so spaces, dashes and capitals don't matter.
+// "Tote Bag", "totebag", "tote-bag" and "  TOTE  bag " all become "totebag".
+const searchKey = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "");
+
 // includePaused = also show products of suspended sellers (only for the seller's own dashboard)
 export async function getProducts(filter?: { q?: string; category?: string; min?: number; max?: number; shopId?: string; includePaused?: boolean }) {
-  // What was typed, without spaces at the start or end ("  tote " -> "tote"); only spaces = no search
-  const q = filter?.q?.trim().replace(/\s+/g, " ");
+  // What was typed, as a search key (only spaces or symbols = no search)
+  const key = searchKey(filter?.q ?? "");
   // Products from suspended sellers' shops are left out for buyers
   const paused = filter?.includePaused ? [] : await getPausedShopIds();
+  // Search: keep products whose name contains what was typed, ignoring capitals, spaces and dashes
+  const matches = (p: Product) => !key || searchKey(p.name).includes(key);
 
   // Offline mode: filter the saved list in the browser, one filter at a time
   if (isLocalMode) {
     let list = loadProducts().filter((p) => p.status === "approved");
-    // Search: keep products whose name contains what was typed (ignoring capital letters)
-    if (q) list = list.filter((p) => p.name.toLowerCase().includes(q.toLowerCase()));
     if (filter?.category) list = list.filter((p) => p.category === filter.category);
     if (filter?.shopId) list = list.filter((p) => p.shopId === filter.shopId);
     if (filter?.min != null) list = list.filter((p) => p.price >= filter.min!);
     if (filter?.max != null) list = list.filter((p) => p.price <= filter.max!);
-    return list.filter((p) => !paused.includes(p.shopId));
+    return list.filter((p) => matches(p) && !paused.includes(p.shopId));
   }
 
-  // Online mode: build the same filters as a database query, so Supabase only sends back the matching rows.
-  // ilike = "contains, ignoring case", gte = at least, lte = at most
+  // Online mode: the database applies the category, seller and price filters, so it only sends back
+  // those rows (gte = at least, lte = at most). The name search then runs on that list the same way
+  // as offline, so "totebag" still finds "Tote Bag" (a database "contains" search can't ignore spaces).
   let query = supabase.from("products").select("*").eq("status", "approved");
-  // % and _ are wildcards in ilike, so a typed "%" or "_" is escaped to mean just that character
-  if (q) query = query.ilike("name", `%${q.replace(/[\\%_]/g, (c) => "\\" + c)}%`);
   if (filter?.category) query = query.eq("category", filter.category);
   if (filter?.shopId) query = query.eq("shop_id", filter.shopId);
   if (filter?.min != null) query = query.gte("price", filter.min);
@@ -200,7 +203,7 @@ export async function getProducts(filter?: { q?: string; category?: string; min?
 
   const { data, error } = await query;
   if (error) throw new Error(error.message);
-  return (data ?? []).map(mapProduct).filter((p) => !paused.includes(p.shopId));
+  return (data ?? []).map(mapProduct).filter((p) => matches(p) && !paused.includes(p.shopId));
 }
 
 // One product by id
