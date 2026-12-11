@@ -156,11 +156,14 @@ function loadProducts() {
 
 // Catalog: approved products, with search and filters
 export async function getProducts(filter?: { q?: string; category?: string; min?: number; max?: number; shopId?: string }) {
+  // What was typed, without spaces at the start or end ("  tote " -> "tote"); only spaces = no search
+  const q = filter?.q?.trim().replace(/\s+/g, " ");
+
   // Offline mode: filter the saved list in the browser, one filter at a time
   if (isLocalMode) {
     let list = loadProducts().filter((p) => p.status === "approved");
     // Search: keep products whose name contains what was typed (ignoring capital letters)
-    if (filter?.q) list = list.filter((p) => p.name.toLowerCase().includes(filter.q!.toLowerCase()));
+    if (q) list = list.filter((p) => p.name.toLowerCase().includes(q.toLowerCase()));
     if (filter?.category) list = list.filter((p) => p.category === filter.category);
     if (filter?.shopId) list = list.filter((p) => p.shopId === filter.shopId);
     if (filter?.min != null) list = list.filter((p) => p.price >= filter.min!);
@@ -171,7 +174,8 @@ export async function getProducts(filter?: { q?: string; category?: string; min?
   // Online mode: build the same filters as a database query, so Supabase only sends back the matching rows.
   // ilike = "contains, ignoring case", gte = at least, lte = at most
   let query = supabase.from("products").select("*").eq("status", "approved");
-  if (filter?.q) query = query.ilike("name", `%${filter.q}%`);
+  // % and _ are wildcards in ilike, so a typed "%" or "_" is escaped to mean just that character
+  if (q) query = query.ilike("name", `%${q.replace(/[\\%_]/g, (c) => "\\" + c)}%`);
   if (filter?.category) query = query.eq("category", filter.category);
   if (filter?.shopId) query = query.eq("shop_id", filter.shopId);
   if (filter?.min != null) query = query.gte("price", filter.min);
