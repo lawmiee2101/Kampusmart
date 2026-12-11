@@ -34,7 +34,7 @@ export default function SellerOverviewPage() {
       setShop(s);
       const list = await getOrdersForShop(s.id);
       setOrders(list);
-      setProducts(await getProducts({ shopId: s.id }));
+      setProducts(await getProducts({ shopId: s.id, includePaused: true }));
 
       // New-order alert: pending orders the seller hasn't opened the Orders page for yet
       // The Orders page saves which order ids the seller has opened (seen-order-ids:<shop id>)

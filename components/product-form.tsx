@@ -125,7 +125,8 @@ export function ProductForm({ shopId, product, open, onOpenChange, onSaved }: {
               <Field data-invalid={!!errors.price || undefined}>
                 <FieldLabel htmlFor="p-price">Price (₱)</FieldLabel>
                 <Input id="p-price" type="number" min={1} inputMode="decimal" value={form.price} onChange={set("price")} />
-                {errors.price && <FieldError>{errors.price}</FieldError>}
+                {errors.price ? <FieldError>{errors.price}</FieldError>
+                  : product && <FieldDescription>Orders already placed keep their old price.</FieldDescription>}
               </Field>
               <Field data-invalid={!!errors.stock || undefined}>
                 {/* Services count open slots (sessions or jobs they can take) instead of items */}

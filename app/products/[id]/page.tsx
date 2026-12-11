@@ -7,7 +7,7 @@ import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Heart, MapPin, Minus, Pencil, Plus, ShoppingCart, Store, CalendarCheck } from "lucide-react";
 import { toast } from "sonner";
-import { getProduct, getProducts, getShop } from "@/lib/api";
+import { getProduct, getProducts, getShop, getPausedShopIds } from "@/lib/api";
 import { useCart } from "@/lib/cart-context";
 import { useWishlist } from "@/lib/wishlist";
 import { useRequireLogin } from "@/lib/require-login";
@@ -42,6 +42,8 @@ export default function ProductPage() {
   const [photo, setPhoto] = useState(0);
   const [variant, setVariant] = useState<string>();
   const [qty, setQty] = useState(1);
+  // true if the seller is suspended (their shop is paused until the admin lifts it)
+  const [paused, setPaused] = useState(false);
 
   // Load the product, then its shop and up to 4 more items from the same shop
   useEffect(() => {
@@ -52,6 +54,7 @@ export default function ProductPage() {
       // Pre-select the first option (e.g. "Small") if the product has options
       setVariant(p.variants?.[0]);
       setShop(await getShop(p.shopId));
+      setPaused((await getPausedShopIds()).includes(p.shopId));
       setMore((await getProducts({ shopId: p.shopId })).filter((x) => x.id !== p.id).slice(0, 4));
     });
   }, [id]);
@@ -90,6 +93,8 @@ export default function ProductPage() {
   const isOwn = !!user && shop?.ownerId === user.id;
   // Admins run the marketplace, they don't shop in it, so they get no cart, quantity or wishlist buttons
   const isAdmin = user?.role === "admin";
+  // Can't be ordered right now: the seller removed it, or the seller's shop is paused (suspended)
+  const unavailable = product.status !== "approved" || paused;
 
   // Add to cart (asks to log in first), then show a toast with a "View cart" shortcut
   function addToCart() {
@@ -174,6 +179,12 @@ export default function ProductPage() {
                 <Button asChild size="lg" variant="outline" className="self-start">
                   <Link href="/seller/products"><Pencil data-icon="inline-start" /> Manage in My shop</Link>
                 </Button>
+              </div>
+            ) : unavailable ? (
+            /* Removed by the seller, or the shop is paused: no buying, just say why */
+              <div className="flex flex-col gap-1 rounded-2xl border border-destructive/30 bg-destructive/5 p-4">
+                <p className="font-medium text-destructive">{paused ? "This shop is paused" : "No longer available"}</p>
+                <p className="text-sm text-muted-foreground">{paused ? "The seller can't take new orders right now. Check back later or browse other shops." : "The seller removed this listing, so it can't be ordered anymore."}</p>
               </div>
             ) : (
             /* Quantity + buttons */

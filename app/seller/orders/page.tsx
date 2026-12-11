@@ -11,6 +11,7 @@ import { OrderStatusBadge } from "@/components/order-status-badge";
 import { ProofDialog } from "@/components/proof-dialog";
 import { Button } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/confirm-button";
+import { SuspendedAlert } from "@/components/suspended-alert";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
@@ -90,6 +91,8 @@ export default function SellerOrdersPage() {
   return (
     <div className="flex flex-col gap-4">
       <h1 className="font-display text-3xl font-bold">Orders</h1>
+      {/* Suspended sellers: their shop is hidden, but they still finish or decline the orders they have */}
+      <SuspendedAlert blocked="take new orders" note="Your shop is hidden from buyers, but you can still finish or decline the orders below." />
 
       {/* No orders: message. Otherwise: cards on phones and a table on big screens (same data, two layouts) */}
       {orders.length === 0 ? (

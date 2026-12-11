@@ -155,9 +155,26 @@ function loadProducts() {
 }
 
 // Catalog: approved products, with search and filters
-export async function getProducts(filter?: { q?: string; category?: string; min?: number; max?: number; shopId?: string }) {
+// Shops whose owner is suspended. Their products are hidden from buyers (and can't be ordered)
+// until the admin lifts the suspension. The seller can still finish or decline orders they already have.
+export async function getPausedShopIds(): Promise<string[]> {
+  if (isLocalMode) {
+    const suspended = new Set(loadUsers().filter((u) => u.suspended).map((u) => u.id));
+    return loadShops().filter((s) => suspended.has(s.ownerId)).map((s) => s.id);
+  }
+  const { data: users } = await supabase.from("users").select("id").eq("suspended", true);
+  const ownerIds = (users ?? []).map((u) => u.id as string);
+  if (ownerIds.length === 0) return [];
+  const { data: shops } = await supabase.from("shops").select("id").in("owner_id", ownerIds);
+  return (shops ?? []).map((s) => s.id as string);
+}
+
+// includePaused = also show products of suspended sellers (only for the seller's own dashboard)
+export async function getProducts(filter?: { q?: string; category?: string; min?: number; max?: number; shopId?: string; includePaused?: boolean }) {
   // What was typed, without spaces at the start or end ("  tote " -> "tote"); only spaces = no search
   const q = filter?.q?.trim().replace(/\s+/g, " ");
+  // Products from suspended sellers' shops are left out for buyers
+  const paused = filter?.includePaused ? [] : await getPausedShopIds();
 
   // Offline mode: filter the saved list in the browser, one filter at a time
   if (isLocalMode) {
@@ -168,7 +185,7 @@ export async function getProducts(filter?: { q?: string; category?: string; min?
     if (filter?.shopId) list = list.filter((p) => p.shopId === filter.shopId);
     if (filter?.min != null) list = list.filter((p) => p.price >= filter.min!);
     if (filter?.max != null) list = list.filter((p) => p.price <= filter.max!);
-    return list;
+    return list.filter((p) => !paused.includes(p.shopId));
   }
 
   // Online mode: build the same filters as a database query, so Supabase only sends back the matching rows.
@@ -183,7 +200,7 @@ export async function getProducts(filter?: { q?: string; category?: string; min?
 
   const { data, error } = await query;
   if (error) throw new Error(error.message);
-  return (data ?? []).map(mapProduct);
+  return (data ?? []).map(mapProduct).filter((p) => !paused.includes(p.shopId));
 }
 
 // One product by id
@@ -278,12 +295,15 @@ export async function placeOrders(buyerId: string, cart: CartItem[], details: Pi
     const orders = load<Order[]>("orders", seedOrders);
     const byShop = new Map<string, Order["items"]>(); // shopId -> items
     const myShopIds = loadShops().filter((s) => s.ownerId === buyerId).map((s) => s.id);
+    const paused = await getPausedShopIds();
 
     // Check stock and group items by shop
     for (const item of cart) {
       const p = products.find((x) => x.id === item.productId);
       // Removed by the seller (or not approved): it can't be ordered, even if it's still in someone's cart
       if (p && p.status !== "approved") throw new Error(`${p.name} is no longer available. Remove it from your cart.`);
+      // The seller is suspended: their shop is paused, so nothing from it can be ordered
+      if (p && paused.includes(p.shopId)) throw new Error(`${p.name}'s shop is paused right now. Remove it from your cart.`);
       if (!p || p.stock < item.quantity) throw new Error(`Not enough stock for ${p?.name ?? "an item"}`);
       if (myShopIds.includes(p.shopId)) throw new Error("You can't order from your own shop.");
       p.stock -= item.quantity;
@@ -306,6 +326,7 @@ export async function placeOrders(buyerId: string, cart: CartItem[], details: Pi
 
   // Online mode: load every product in the cart in one query
   const productIds = cart.map((c) => c.productId);
+  const paused = await getPausedShopIds();
   const { data: dbProducts, error: prodErr } = await supabase.from("products").select("*").in("id", productIds);
   if (prodErr) throw new Error(prodErr.message);
 
@@ -315,6 +336,8 @@ export async function placeOrders(buyerId: string, cart: CartItem[], details: Pi
     const p = dbProducts?.find((x) => x.id === item.productId);
     // Removed by the seller (or not approved): it can't be ordered (km_take_stock refuses it too)
     if (p && p.status !== "approved") throw new Error(`${p.name} is no longer available. Remove it from your cart.`);
+    // The seller is suspended: their shop is paused, so nothing from it can be ordered
+    if (p && paused.includes(p.shop_id)) throw new Error(`${p.name}'s shop is paused right now. Remove it from your cart.`);
     if (!p || Number(p.stock) < item.quantity) {
       throw new Error(`Not enough stock for ${p?.name ?? "an item"}`);
     }

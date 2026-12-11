@@ -32,7 +32,8 @@ layouts, commissions) are worded as bookings: open slots instead of stock,
 "Book a slot" instead of "Add to cart", and "Fully booked" instead of "Sold out"
 
 **Admin:** overview with sales and order reports, approve or reject sellers,
-approve or remove listings, monitor all orders, browse users and shops,
+approve or remove listings, monitor all orders, browse users and shops, suspend accounts (a suspended seller's shop is paused:
+hidden from buyers, but they can still finish or decline orders they already have),
 handle reports, post announcements, "Reset demo data"
 
 **Sellers can be individuals** (their own name and photo) or **named shops** (shop name and logo).
