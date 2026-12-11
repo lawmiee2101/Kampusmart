@@ -1,4 +1,4 @@
-// Apply as a verified student seller: student number, course and a photo of the student ID.
+// Apply as a verified student seller: mobile number, student number, course and a photo of the student ID.
 // An admin reviews it on Admin → Seller requests.
 "use client";
 
@@ -19,9 +19,14 @@ import { ConsentField } from "@/components/consent-field";
 // The seller application page (/sell)
 export default function SellPage() {
   const { user, ready, login } = useAuth();
-  // The form values (filled in from the account if already known)
-  const [studentNumber, setStudentNumber] = useState(user?.studentNumber ?? "");
-  const [course, setCourse] = useState(user?.course ?? "");
+  // Until they type, each box shows what's already on the account (from Sign up or My account),
+  // so they don't type it twice. The login loads after the page opens, so this can't be a starting value.
+  const [typedStudentNumber, setStudentNumber] = useState<string>();
+  const [typedCourse, setCourse] = useState<string>();
+  const [typedContact, setContactNumber] = useState<string>();
+  const studentNumber = typedStudentNumber ?? user?.studentNumber ?? "";
+  const course = typedCourse ?? user?.course ?? "";
+  const contactNumber = typedContact ?? user?.contactNumber ?? "";
   const [photo, setPhoto] = useState<string>();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [sending, setSending] = useState(false);
@@ -92,13 +97,15 @@ export default function SellPage() {
     // Same student number format as Sign up, e.g. 2023-00001-MN-0
     if (!/^\d{4}-\d{5}-[A-Z]{2}-\d$/.test(studentNumber.trim().toUpperCase())) next.studentNumber = "Use the format 2023-00001-MN-0.";
     if (!course.trim()) next.course = "Enter your course and year, e.g. BSIT 3-1.";
+    // Buyers need a way to reach the seller (it also becomes the new shop's contact number)
+    if (!/^09\d{9}$/.test(contactNumber.trim())) next.contactNumber = "Use an 11-digit mobile number starting with 09.";
     if (!photo) next.photo = "Upload a clear photo of your student ID.";
     if (!agreed) next.consent = "Please agree before sending your student ID.";
     setErrors(next);
     if (Object.keys(next).length) return;
     // All good: send the application (the photo is saved with it) and show "Application sent"
     setSending(true);
-    await applyAsSeller(user!.id, photo!, { studentNumber: studentNumber.trim().toUpperCase(), course: course.trim() });
+    await applyAsSeller(user!.id, photo!, { studentNumber: studentNumber.trim().toUpperCase(), course: course.trim(), contactNumber: contactNumber.trim() });
     await login(user!.email); // refresh the saved login so this page shows "Application sent"
     toast.success("Application sent! An admin will review it soon.");
   }
@@ -112,6 +119,12 @@ export default function SellPage() {
           {user.sellerStatus === "rejected" && (
             <p className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">Your last application wasn&apos;t approved. Check that your ID photo is clear, then apply again.</p>
           )}
+          {/* Mobile number: buyers use it to arrange meet-ups, and it becomes the shop's contact number */}
+          <Field data-invalid={!!errors.contactNumber || undefined}>
+            <FieldLabel htmlFor="mobile">Mobile number</FieldLabel>
+            <Input id="mobile" className="h-11" inputMode="numeric" placeholder="09XXXXXXXXX" value={contactNumber} onChange={(e) => setContactNumber(e.target.value)} />
+            {errors.contactNumber && <FieldError>{errors.contactNumber}</FieldError>}
+          </Field>
           {/* Student number */}
           <Field data-invalid={!!errors.studentNumber || undefined}>
             <FieldLabel htmlFor="sn">Student number</FieldLabel>

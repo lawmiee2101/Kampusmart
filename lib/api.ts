@@ -457,17 +457,18 @@ export async function getShopByOwner(ownerId: string) {
 }
 
 // A buyer applies to become a seller: mark them "pending" and save their student ID photo.
-export async function applyAsSeller(userId: string, studentIdPhoto: string, details?: Pick<User, "studentNumber" | "course">) {
+export async function applyAsSeller(userId: string, studentIdPhoto: string, details?: Partial<Pick<User, "studentNumber" | "course" | "contactNumber">>) {
   if (isLocalMode) {
     const users = load<User[]>("users", seedUsers);
     save("users", users.map((u) => (u.id === userId ? { ...u, ...details, sellerStatus: "pending", studentIdPhoto } : u)));
     return;
   }
 
-  // Online mode: save the student number, course and ID photo, and mark the application as pending
+  // Online mode: save the mobile number, student number, course and ID photo, and mark the application as pending
   const { error } = await supabase
     .from("users")
     .update({
+      ...(details?.contactNumber ? { contact_number: details.contactNumber } : {}),
       student_number: details?.studentNumber ?? null,
       course: details?.course ?? null,
       seller_status: "pending",
