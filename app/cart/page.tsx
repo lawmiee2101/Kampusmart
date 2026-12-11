@@ -1,6 +1,7 @@
 // Cart: items grouped by shop, quantity controls, total and checkout button.
 "use client";
 
+import { stockText } from "@/lib/format";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -108,7 +109,7 @@ export default function CartPage() {
                   </div>
                   {/* Warning if the seller's stock dropped below what's in the cart */}
                   {item.quantity > product.stock && (
-                    <p className="w-full text-sm text-destructive">Only {product.stock} left. Lower the quantity to check out.</p>
+                    <p className="w-full text-sm text-destructive">Only {stockText(product.category, product.stock)}. Lower the quantity to check out.</p>
                   )}
                 </div>
               ))}

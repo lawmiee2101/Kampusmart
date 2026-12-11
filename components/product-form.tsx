@@ -7,6 +7,7 @@ import { ImagePlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { saveProduct } from "@/lib/api";
 import { fileToDataUrl } from "@/lib/image";
+import { isService } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -30,6 +31,8 @@ export function ProductForm({ shopId, product, open, onOpenChange, onSaved }: {
     category: product?.category ?? ("Food" as Category), variants: product?.variants?.join(", ") ?? "",
     photos: product?.photos ?? [],
   }));
+  // Services (tutoring, layouts, commissions) get service wording: open slots, choices
+  const service = isService(form.category);
   // One error message per box, e.g. { price: "Enter a price above ₱0." }
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -82,7 +85,7 @@ export function ProductForm({ shopId, product, open, onOpenChange, onSaved }: {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle className="font-display text-2xl">{product ? "Edit product" : "Add a product"}</DialogTitle>
+          <DialogTitle className="font-display text-2xl">{product ? (service ? "Edit service" : "Edit product") : (service ? "Add a service" : "Add a product")}</DialogTitle>
           <DialogDescription>{product ? "Changes show up right away." : "New products are checked by an admin first."}</DialogDescription>
         </DialogHeader>
         {/* noValidate turns off the browser's own pop-up warnings, so our error messages show instead */}
@@ -125,9 +128,11 @@ export function ProductForm({ shopId, product, open, onOpenChange, onSaved }: {
                 {errors.price && <FieldError>{errors.price}</FieldError>}
               </Field>
               <Field data-invalid={!!errors.stock || undefined}>
-                <FieldLabel htmlFor="p-stock">Stock</FieldLabel>
+                {/* Services count open slots (sessions or jobs they can take) instead of items */}
+                <FieldLabel htmlFor="p-stock">{service ? "Open slots" : "Stock"}</FieldLabel>
                 <Input id="p-stock" type="number" min={0} inputMode="numeric" value={form.stock} onChange={set("stock")} />
-                {errors.stock && <FieldError>{errors.stock}</FieldError>}
+                {errors.stock ? <FieldError>{errors.stock}</FieldError>
+                  : service && <FieldDescription>Sessions or jobs you can take. Goes down by 1 each booking.</FieldDescription>}
               </Field>
             </div>
             <Field>
@@ -140,9 +145,9 @@ export function ProductForm({ shopId, product, open, onOpenChange, onSaved }: {
             </Field>
             <Field>
               {/* Optional sizes / flavors / colors */}
-              <FieldLabel htmlFor="p-variants">Options (optional)</FieldLabel>
-              <Input id="p-variants" placeholder="Small, Medium, Large" value={form.variants} onChange={set("variants")} />
-              <FieldDescription>Separate sizes, flavors or colors with commas.</FieldDescription>
+              <FieldLabel htmlFor="p-variants">{service ? "Choices (optional)" : "Options (optional)"}</FieldLabel>
+              <Input id="p-variants" placeholder={service ? "Algebra, Calculus, Statistics" : "Small, Medium, Large"} value={form.variants} onChange={set("variants")} />
+              <FieldDescription>{service ? "Separate subjects, packages or session lengths with commas." : "Separate sizes, flavors or colors with commas."}</FieldDescription>
             </Field>
             <Field>
               {/* Description */}

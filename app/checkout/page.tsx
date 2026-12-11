@@ -20,6 +20,7 @@ import { Field, FieldGroup, FieldLabel, FieldDescription, FieldError } from "@/c
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { QrZoom } from "@/components/qr-zoom";
+import { isService } from "@/lib/format";
 import type { Product, Shop } from "@/lib/types";
 
 // Meet-ups must be at least 1 hour from now (so the seller has time to see the order and prepare)
@@ -75,6 +76,9 @@ export default function CheckoutPage() {
   const ownItems = lines.filter((l) => shops.find((s) => s.id === l.product.shopId)?.ownerId === user?.id);
   const pickupSuggestions = [...new Set(cartShops.flatMap((s) => s.pickupPoints))];
   const total = lines.reduce((sum, l) => sum + l.product.price * l.item.quantity, 0);
+  // Services in the cart (tutoring, layouts): the time and place are for a session, not a pickup
+  const allServices = lines.length > 0 && lines.every((l) => isService(l.product.category));
+  const someServices = lines.some((l) => isService(l.product.category));
 
   // Turn the uploaded screenshot into text so it can be previewed and saved with the order.
   function handleProof(file?: File) {
@@ -177,10 +181,10 @@ export default function CheckoutPage() {
         <FieldGroup>
           {/* Where to meet the seller */}
           <Field data-invalid={!!errors.pickup || undefined}>
-            <FieldLabel htmlFor="pickup">Pickup or meet-up point</FieldLabel>
+            <FieldLabel htmlFor="pickup">{allServices ? "Session place" : someServices ? "Pickup, meet-up or session place" : "Pickup or meet-up point"}</FieldLabel>
             <Input id="pickup" className="h-11" autoComplete="off" placeholder="Any school, campus or place you agree on"
               value={pickupPoint} aria-invalid={!!errors.pickup || undefined} onChange={(e) => { setPickupPoint(e.target.value); setErrors({ ...errors, pickup: "" }); }} />
-            <FieldDescription>{pickupSuggestions.length > 0 ? "Type any meet-up spot, or tap one of the seller's spots below." : "Type any meet-up spot you and the seller agree on."}</FieldDescription>
+            <FieldDescription>{(pickupSuggestions.length > 0 ? "Type any meet-up spot, or tap one of the seller's spots below." : "Type any meet-up spot you and the seller agree on.") + (someServices ? " For an online session, type Online or tap it if the seller offers it." : "")}</FieldDescription>
             {/* The seller's pickup points as quick buttons */}
             {pickupSuggestions.length > 0 && (
               <div className="flex flex-wrap gap-2">
@@ -195,7 +199,7 @@ export default function CheckoutPage() {
 
           {/* When to meet */}
           <Field data-invalid={!!errors.schedule || undefined}>
-            <FieldLabel htmlFor="schedule">Preferred schedule</FieldLabel>
+            <FieldLabel htmlFor="schedule">{allServices ? "Preferred session time" : "Preferred schedule"}</FieldLabel>
             {/* min/max stop the date picker from offering times outside the allowed window */}
             <Input id="schedule" type="datetime-local" className="h-11" min={toInput(earliest())} max={toInput(latest())} value={schedule}
               aria-invalid={!!errors.schedule || undefined} onChange={(e) => { setSchedule(e.target.value); setErrors({ ...errors, schedule: "" }); }} />

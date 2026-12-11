@@ -12,6 +12,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useWishlist } from "@/lib/wishlist";
 import { useRequireLogin } from "@/lib/require-login";
 import { cn } from "@/lib/utils";
+import { stockText } from "@/lib/format";
 import type { Product } from "@/lib/types";
 
 // product = which product to show, shopName = optional shop label
@@ -50,12 +51,12 @@ export function ProductCard({ product, shopName }: { product: Product; shopName?
           />
           {/* Category tag on the photo */}
           <Badge variant="secondary" className="absolute bottom-2 left-2 bg-background/85 backdrop-blur">{product.category}</Badge>
-          {/* Show "Sold out" or "Few left" automatically from the stock */}
+          {/* Show "Sold out" or "Few left" automatically from the stock ("Fully booked" / "slots left" for services) */}
           {product.stock === 0 ? (
-            <Badge variant="destructive" className="absolute left-2 top-2 max-w-[calc(100%-3.5rem)]">Sold out</Badge>
+            <Badge variant="destructive" className="absolute left-2 top-2 max-w-[calc(100%-3.5rem)]">{stockText(product.category, 0)}</Badge>
           ) : product.stock <= 5 ? (
             // On very narrow cards (tiny phones) "Only" is dropped so the tag never runs under the heart button
-            <Badge className="absolute left-2 top-2 max-w-[calc(100%-3.5rem)] bg-background/90 text-foreground"><span className="hidden @[9rem]:inline">Only&nbsp;</span>{product.stock} left</Badge>
+            <Badge className="absolute left-2 top-2 max-w-[calc(100%-3.5rem)] bg-background/90 text-foreground"><span className="hidden @[9rem]:inline">Only&nbsp;</span>{stockText(product.category, product.stock)}</Badge>
           ) : null}
         </div>
 
