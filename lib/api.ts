@@ -282,6 +282,8 @@ export async function placeOrders(buyerId: string, cart: CartItem[], details: Pi
     // Check stock and group items by shop
     for (const item of cart) {
       const p = products.find((x) => x.id === item.productId);
+      // Removed by the seller (or not approved): it can't be ordered, even if it's still in someone's cart
+      if (p && p.status !== "approved") throw new Error(`${p.name} is no longer available. Remove it from your cart.`);
       if (!p || p.stock < item.quantity) throw new Error(`Not enough stock for ${p?.name ?? "an item"}`);
       if (myShopIds.includes(p.shopId)) throw new Error("You can't order from your own shop.");
       p.stock -= item.quantity;
@@ -311,6 +313,8 @@ export async function placeOrders(buyerId: string, cart: CartItem[], details: Pi
   const byShop = new Map<string, Order["items"]>();
   for (const item of cart) {
     const p = dbProducts?.find((x) => x.id === item.productId);
+    // Removed by the seller (or not approved): it can't be ordered (km_take_stock refuses it too)
+    if (p && p.status !== "approved") throw new Error(`${p.name} is no longer available. Remove it from your cart.`);
     if (!p || Number(p.stock) < item.quantity) {
       throw new Error(`Not enough stock for ${p?.name ?? "an item"}`);
     }
