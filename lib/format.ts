@@ -53,9 +53,20 @@ export function suggestSearch(typed: string, names: string[]): string | null {
   for (const name of names) {
     // The product name's words, without brackets or punctuation ("Math Tutoring (1 hour)" -> Math, Tutoring, 1, hour)
     const words = name.replace(/[()[\],.:;!?"']/g, " ").split(/\s+/).filter(Boolean);
+    // Phrases with the same number of words as what was typed, plus (for one typed word) two
+    // neighbouring words written together, so "totebga" can still find "Tote Bag"
+    const phrases: { text: string; compare: string }[] = [];
     for (let i = 0; i + size <= words.length; i++) {
-      const phrase = words.slice(i, i + size).join(" ");
-      const lower = phrase.toLowerCase();
+      const text = words.slice(i, i + size).join(" ");
+      phrases.push({ text, compare: text.toLowerCase() });
+    }
+    if (size === 1) {
+      for (let i = 0; i + 2 <= words.length; i++) {
+        const text = words.slice(i, i + 2).join(" ");
+        phrases.push({ text, compare: text.toLowerCase().replace(" ", "") });
+      }
+    }
+    for (const { text: phrase, compare: lower } of phrases) {
       // Whole phrase, or (for 4+ letters) just its start, so "brwon" can still find "Brownies"
       let dist = editDistance(query, lower);
       if (query.length >= 4 && lower.length > query.length) dist = Math.min(dist, editDistance(query, lower.slice(0, query.length)));
