@@ -1,10 +1,11 @@
-// Checkout form: pickup point, schedule, payment method, proof of payment, notes.
-// Placing the order creates one order per shop and empties the cart.
+// Checkout form for ONE shop (/checkout?shop=ID): pickup point, schedule, payment method, proof of payment, notes.
+// Each shop is checked out and paid separately, since each has its own meet-up spots and GCash/Maya QR.
+// Placing the order creates that shop's order and takes only its items out of the cart.
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { getProduct, getShops, placeOrders } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -38,12 +39,23 @@ function toInput(d: Date) {
 const earliest = () => new Date(Date.now() + MIN_HOURS_AHEAD * 60 * 60_000);
 const latest = () => new Date(Date.now() + MAX_DAYS_AHEAD * 24 * 60 * 60_000);
 
-// The checkout page (/checkout)
+// The checkout page (/checkout?shop=ID)
 export default function CheckoutPage() {
-  // ready = done checking the login; items/clear = the cart; router = for going to My orders afterwards
+  return (
+    // useSearchParams (reading ?shop= from the address) must sit inside Suspense in Next.js
+    <Suspense fallback={null}>
+      <Checkout />
+    </Suspense>
+  );
+}
+
+function Checkout() {
+  // ready = done checking the login; cartItems/remove = the cart; router = for going to My orders afterwards
   const { user, ready } = useAuth();
-  const { items, clear } = useCart();
+  const { items: cartItems, remove } = useCart();
   const router = useRouter();
+  // Which shop is being checked out, from the address (?shop=s1)
+  const shopParam = useSearchParams().get("shop");
 
   // Full product and shop details for what's in the cart
   const [products, setProducts] = useState<Product[]>([]);
@@ -58,18 +70,26 @@ export default function CheckoutPage() {
   // errors = one message per field, placing = true while the order is being saved
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [placing, setPlacing] = useState(false);
+  // true once the cart's products have loaded (so we don't flash "nothing to check out")
+  const [loaded, setLoaded] = useState(false);
 
   // Load those details whenever the cart changes
   useEffect(() => {
     // Fetch every product in the cart at the same time; drop any that were deleted
-    Promise.all(items.map((i) => getProduct(i.productId))).then((list) => setProducts(list.filter((p): p is Product => !!p)));
+    Promise.all(cartItems.map((i) => getProduct(i.productId))).then((list) => { setProducts(list.filter((p): p is Product => !!p)); setLoaded(true); });
     getShops().then(setShops);
-  }, [items]);
+  }, [cartItems]);
 
   // Match each cart line with its product (skip products that no longer exist)
-  const lines = items
+  const allLines = cartItems
     .map((item) => ({ item, product: products.find((p) => p.id === item.productId) }))
     .filter((l): l is { item: typeof l.item; product: Product } => !!l.product);
+  // Every shop in the cart. The one being checked out comes from ?shop=, or is the only shop in the cart
+  const cartShopIds = [...new Set(allLines.map((l) => l.product.shopId))];
+  const shopId = shopParam ?? (cartShopIds.length === 1 ? cartShopIds[0] : undefined);
+  // Only this shop's items are checked out here; the other shops wait in the cart
+  const lines = allLines.filter((l) => l.product.shopId === shopId);
+  const items = lines.map((l) => l.item);
   // The shops in this cart, their suggested pickup points (no duplicates), and the total
   const cartShops = shops.filter((s) => lines.some((l) => l.product.shopId === s.id));
   // Products in the cart that the user sells themselves (sellers can't order from their own shop)
@@ -124,10 +144,16 @@ export default function CheckoutPage() {
     setPlacing(true);
     try {
       await placeOrders(user.id, items, { pickupPoint: pickupPoint.trim(), schedule, paymentMethod: payment, proofOfPayment: proof, notes });
-      // Order placed: empty the cart, say so, and open My orders
-      clear();
-      toast.success("Order placed. The seller will confirm it soon.");
-      router.push("/orders");
+      // Order placed: take only this shop's items out of the cart
+      items.forEach((i) => remove(i.productId, i.variant));
+      // Other shops still in the cart: go back there to check them out next. Otherwise open My orders
+      if (cartShopIds.length > 1) {
+        toast.success("Order placed. Check out your other shops next.", { action: { label: "My orders", onClick: () => router.push("/orders") } });
+        router.push("/cart");
+      } else {
+        toast.success("Order placed. The seller will confirm it soon.");
+        router.push("/orders");
+      }
     } catch (err) {
       // e.g. "Not enough stock for Choco Chip Cookies..." (someone bought the last one first), with a shortcut to the cart
       toast.error((err as Error).message, { action: { label: "View cart", onClick: () => router.push("/cart") } });
@@ -135,12 +161,30 @@ export default function CheckoutPage() {
     }
   }
 
-  // Empty cart: nothing to check out
-  if (items.length === 0) {
+  // Still loading the cart's products: show nothing for that split second
+  if (cartItems.length > 0 && !loaded) return null;
+
+  // Several shops in the cart but none picked (e.g. someone typed /checkout): pick one to check out
+  if (!shopId && cartShopIds.length > 1) {
+    return (
+      <div className="flex max-w-xl flex-col gap-4">
+        <h1 className="font-display text-3xl font-bold md:text-4xl">Checkout</h1>
+        <p className="text-muted-foreground">Each shop is checked out and paid separately. Pick one to start.</p>
+        {cartShopIds.map((id) => (
+          <Button key={id} asChild variant="outline" className="justify-start">
+            <Link href={`/checkout?shop=${id}`}><Store data-icon="inline-start" /> {shops.find((s) => s.id === id)?.name ?? "Shop"}</Link>
+          </Button>
+        ))}
+      </div>
+    );
+  }
+
+  // Nothing from this shop in the cart (empty cart, or this shop's order was already placed)
+  if (lines.length === 0) {
     return (
       <Empty>
         <EmptyHeader><EmptyTitle>Nothing to check out</EmptyTitle></EmptyHeader>
-        <EmptyContent><Button asChild><Link href="/products">Browse products</Link></Button></EmptyContent>
+        <EmptyContent><Button asChild><Link href={cartItems.length ? "/cart" : "/products"}>{cartItems.length ? "Back to cart" : "Browse products"}</Link></Button></EmptyContent>
       </Empty>
     );
   }
@@ -149,7 +193,13 @@ export default function CheckoutPage() {
     // noValidate: our own error messages show instead of the browser's pop-ups
     <form onSubmit={handlePlaceOrder} noValidate className="grid gap-8 lg:grid-cols-[1fr_20rem] lg:items-start">
       <div className="flex flex-col gap-6">
-        <h1 className="font-display text-3xl font-bold md:text-4xl">Checkout</h1>
+        <div className="flex flex-col gap-1">
+          <h1 className="font-display text-3xl font-bold md:text-4xl">Checkout</h1>
+          {/* Which shop this checkout is for */}
+          <p className="flex items-center gap-1.5 text-muted-foreground"><Store className="size-4" /> {cartShops[0]?.name}</p>
+          {/* Other shops still waiting in the cart */}
+          {cartShopIds.length > 1 && <p className="text-sm text-muted-foreground">Your other {cartShopIds.length - 1 === 1 ? "shop is" : `${cartShopIds.length - 1} shops are`} still in your <Link href="/cart" className="underline underline-offset-2">cart</Link>, to check out separately.</p>}
+        </div>
         {/* Red banner if the account is suspended (shows nothing otherwise) */}
         <SuspendedAlert blocked="place orders" />
         {/* Their own products are in the cart (e.g. added before they became a seller) */}
@@ -224,8 +274,8 @@ export default function CheckoutPage() {
             <Field data-invalid={!!errors.proof || undefined}>
               <FieldLabel htmlFor="proof">Proof of payment</FieldLabel>
               <FieldDescription>Tap the seller&apos;s QR code to see it full size, pay the amount, then upload the screenshot.</FieldDescription>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {/* One QR card per shop, with how much to pay that shop */}
+              <div className="grid max-w-xs gap-3">
+                {/* This shop's QR card, with how much to pay */}
                 {cartShops.map((s) => {
                   // How much this shop gets: its items' prices x quantities, added up
                   const due = lines.filter((l) => l.product.shopId === s.id).reduce((n, l) => n + l.product.price * l.item.quantity, 0);

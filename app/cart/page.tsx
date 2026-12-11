@@ -56,9 +56,29 @@ export default function CartPage() {
     .map((item) => ({ item, product: products.find((p) => p.id === item.productId) }))
     .filter((l): l is { item: typeof l.item; product: Product } => !!l.product);
 
-  // Group lines by shop (each shop becomes its own order)
+  // How many of a product the whole cart holds (two options of one product share the same stock)
+  const inCart = (productId: string) => items.filter((i) => i.productId === productId).reduce((n, i) => n + i.quantity, 0);
+  // Can this line be checked out? Available, and the cart doesn't want more than the seller has
+  const lineOk = (l: (typeof lines)[number]) => isAvailable(l.product) && inCart(l.product.id) <= l.product.stock;
+
+  // Group lines by shop (each shop is checked out and paid separately)
   // new Set removes duplicates, so each shop appears once
   const shopIds = [...new Set(lines.map((l) => l.product.shopId))];
+
+  // A shop card's bottom row: that shop's subtotal and its own checkout button
+  // (each shop is checked out on its own, with its own meet-up and payment)
+  function shopFooter(shopId: string) {
+    const shopLines = lines.filter((l) => l.product.shopId === shopId);
+    const subtotal = shopLines.reduce((n, l) => n + (isAvailable(l.product) ? l.product.price * l.item.quantity : 0), 0);
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t px-6 pt-4">
+        <span className="text-sm">Subtotal <span className="font-display text-lg font-bold tabular-nums">₱{subtotal.toLocaleString()}</span></span>
+        {shopLines.every(lineOk)
+          ? <Button asChild><Link href={`/checkout?shop=${shopId}`}>Check out this shop</Link></Button>
+          : <Button disabled>{shopLines.some((l) => !isAvailable(l.product)) ? "Remove unavailable items first" : "Fix quantities first"}</Button>}
+      </div>
+    );
+  }
 
   // Grand total
   // price x quantity for every line, added up
@@ -107,8 +127,8 @@ export default function CartPage() {
                         onClick={() => updateQuantity(product.id, Math.max(1, item.quantity - 1), item.variant)}><Minus /></Button>
                       <span className="w-8 text-center tabular-nums">{item.quantity}</span>
                       {/* Plus button: raises it by 1 (disabled at the stock limit) */}
-                      <Button size="icon" variant="ghost" aria-label="More" disabled={item.quantity >= product.stock}
-                        onClick={() => updateQuantity(product.id, Math.min(product.stock, item.quantity + 1), item.variant)}><Plus /></Button>
+                      <Button size="icon" variant="ghost" aria-label="More" disabled={inCart(product.id) >= product.stock}
+                        onClick={() => updateQuantity(product.id, item.quantity + 1, item.variant)}><Plus /></Button>
                     </div>
                     {/* Line total and remove button */}
                     <span className={cn("w-20 text-right font-semibold tabular-nums", unavailable && "text-muted-foreground line-through")}>₱{(product.price * item.quantity).toLocaleString()}</span>
@@ -121,7 +141,7 @@ export default function CartPage() {
                   {/* The seller removed it (or it's no longer approved): it can't be ordered anymore */}
                   {unavailable ? (
                     <p className="w-full text-sm text-destructive">{paused.includes(product.shopId) ? "This shop is paused right now." : "No longer available."} Remove it to check out.</p>
-                  ) : item.quantity > product.stock && (
+                  ) : inCart(product.id) > product.stock && (
                     // Someone else bought it first: sold out, or fewer left than this cart wants
                     <p className="w-full text-sm text-destructive">{product.stock === 0
                       ? `${stockText(product.category, 0)}. Someone else got the last one. Remove it to check out.`
@@ -131,6 +151,8 @@ export default function CartPage() {
                 );
               })}
             </CardContent>
+            {/* This shop's subtotal and its own checkout (each shop has its own meet-up and payment) */}
+            {shopFooter(shopId)}
           </Card>
         ))}
       </div>
@@ -145,16 +167,14 @@ export default function CartPage() {
             <span className="font-medium">Total</span>
             <span className="font-display text-2xl font-bold tabular-nums">₱{total.toLocaleString()}</span>
           </div>
-          {/* Reminder that every shop is a separate order */}
-          {shopIds.length > 1 && <p className="text-xs text-muted-foreground">Each shop gets its own order and pickup.</p>}
-          {/* Go to checkout */}
-          {/* Locked while the cart has an item that was removed by its seller */}
-          {/* ...or while an item has less stock left than the cart wants (someone bought it first) */}
-          {lines.some((l) => !isAvailable(l.product))
+          {/* One shop: one checkout button here. Several shops: each shop's card has its own */}
+          {shopIds.length > 1
+            ? <p className="text-sm text-muted-foreground">Each shop is checked out and paid separately, since each one has its own meet-up and payment. Use the Check out button on each shop.</p>
+            : lines.some((l) => !isAvailable(l.product))
             ? <Button size="lg" disabled>Remove unavailable items first</Button>
-            : lines.some((l) => l.item.quantity > l.product.stock)
+            : !lines.every(lineOk)
             ? <Button size="lg" disabled>Fix quantities first</Button>
-            : <Button size="lg" asChild><Link href="/checkout">Proceed to checkout</Link></Button>}
+            : <Button size="lg" asChild><Link href={`/checkout?shop=${shopIds[0]}`}>Proceed to checkout</Link></Button>}
         </CardContent>
       </Card>
     </div>

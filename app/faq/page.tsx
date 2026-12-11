@@ -9,6 +9,7 @@ export const metadata: Metadata = { title: "FAQ" };
 const buyerFaq = [
   ["Who can buy on KampusMart?", "Students, faculty and staff. Create an account, browse the shops and place an order."],
   ["How do I pay?", "Pay cash on pickup, or pay through GCash or Maya using the seller's QR code and upload a screenshot as proof of payment at checkout."],
+  ["I have items from two shops. Do I pay once?", "No. Each shop is checked out and paid separately, because each one has its own meet-up spots and GCash or Maya QR. Use the Check out button on each shop in your cart."],
   ["Where do I get my order?", "Anywhere you and the seller agree on: your school, another campus, a station or a mall. Each shop suggests the spots it usually uses, and you can type your own at checkout."],
   ["How do I know my order is ready?", "Open My orders. The tracker moves from Pending to Confirmed to Ready for Pickup as the seller updates it."],
   ["Can I cancel an order?", "Yes, while it's still Pending: open My orders and tap Cancel order. After the seller confirms it, message them using the number on their shop page."],

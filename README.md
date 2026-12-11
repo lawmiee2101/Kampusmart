@@ -19,7 +19,8 @@ order, and pick up on campus.
 **Buyer:** sign up (buyer or seller) / log in, "Continue with Google" and
 forgot-password screens (simulated in the prototype), browse and search by
 keyword, category, seller and price range (two-handle slider), product and
-shop pages, wishlist, cart with options (size, flavor), checkout with any
+shop pages, wishlist, cart with options (size, flavor) that can't go over the
+seller's stock, a separate checkout and payment for each shop, with any
 on-campus pickup point and schedule, cash or GCash/Maya with the seller's QR
 code and proof-of-payment upload, order tracking, report a shop or product
 

@@ -29,7 +29,7 @@ export default function ProductPage() {
   const { id } = useParams<{ id: string }>();
   // Tools: page navigation, the cart, the wishlist, the "log in first" check, and who is logged in
   const router = useRouter();
-  const { add } = useCart();
+  const { add, items } = useCart();
   const { has, toggle } = useWishlist();
   const requireLogin = useRequireLogin();
   const { user } = useAuth();
@@ -86,6 +86,11 @@ export default function ProductPage() {
 
   // Handy values for the buttons below
   const soldOut = product.stock === 0;
+  // How many of this product are already in the cart (all options together, since they share one stock)
+  const inCart = items.filter((i) => i.productId === product.id).reduce((n, i) => n + i.quantity, 0);
+  // How many more can still be added; 0 = the cart already holds all the stock
+  const left = Math.max(0, product.stock - inCart);
+  const cartFull = !soldOut && left === 0;
   // Services (tutoring, layouts) are booked by the slot, so they get booking words instead of shopping words
   const service = isService(product.category);
   const saved = has(product.id);
@@ -99,8 +104,15 @@ export default function ProductPage() {
   // Add to cart (asks to log in first), then show a toast with a "View cart" shortcut
   function addToCart() {
     if (!requireLogin("add items to your cart")) return;
+    // Never put more in the cart than the seller has (counting what's already in it)
+    if (qty > left) {
+      toast.error(left > 0 ? `Only ${left} more can be added. The rest are already in your cart.` : `All ${product!.stock} are already in your cart.`);
+      return;
+    }
     // Add this product, with the chosen quantity and option, to the cart
     add({ productId: product!.id, quantity: qty, variant });
+    // Back to 1 for the next add
+    setQty(1);
     toast.success(service ? `${product!.name} added. Pick your session time at checkout.` : `Added ${qty} × ${product!.name} to your cart`, {
       // The toast gets a button that opens the cart
       action: { label: "View cart", onClick: () => router.push("/cart") },
@@ -193,12 +205,12 @@ export default function ProductPage() {
               <div className="flex items-center rounded-lg border" aria-label={service ? "Number of sessions" : "Quantity"}>
                 <Button variant="ghost" size="icon-lg" aria-label="Less" disabled={qty <= 1} onClick={() => setQty(qty - 1)}><Minus /></Button>
                 <span className="w-10 text-center font-semibold tabular-nums">{qty}</span>
-                <Button variant="ghost" size="icon-lg" aria-label="More" disabled={qty >= product.stock} onClick={() => setQty(qty + 1)}><Plus /></Button>
+                <Button variant="ghost" size="icon-lg" aria-label="More" disabled={qty >= left} onClick={() => setQty(qty + 1)}><Plus /></Button>
               </div>
-              {/* Add to cart */}
-              <Button size="lg" className="h-10 flex-1 hover-wiggle" disabled={soldOut} onClick={addToCart}>
+              {/* Add to cart (locked once the cart holds all the stock) */}
+              <Button size="lg" className="h-10 flex-1 hover-wiggle" disabled={soldOut || cartFull} onClick={addToCart}>
                 {service ? <CalendarCheck data-icon="inline-start" /> : <ShoppingCart data-icon="inline-start" />}
-                {soldOut ? stockText(product.category, 0) : service ? "Book a slot" : "Add to cart"}
+                {soldOut ? stockText(product.category, 0) : cartFull ? "All in your cart" : service ? "Book a slot" : "Add to cart"}
               </Button>
               {/* Wishlist heart */}
               <Button size="icon-lg" variant="outline" className="size-10" aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
@@ -206,6 +218,12 @@ export default function ProductPage() {
                 {/* key replays the pop animation each time the heart is toggled */}
                 <Heart key={String(saved)} className={cn("pop", saved && "fill-primary text-primary")} />
               </Button>
+              {/* How many are already in the cart, so the buyer knows why the limit is lower */}
+              {inCart > 0 && !soldOut && (
+                <p className="w-full text-sm text-muted-foreground">
+                  {inCart} already in your <Link href="/cart" className="underline underline-offset-2">cart</Link>. {cartFull ? "That's all the seller has." : `You can add ${left} more.`}
+                </p>
+              )}
             </div>
             )}
 
