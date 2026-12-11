@@ -45,8 +45,8 @@ export function stockText(category: string, stock: number) {
 export function suggestSearch(typed: string, names: string[]): string | null {
   const query = typed.trim().replace(/\s+/g, " ").toLowerCase();
   if (query.length < 3) return null; // too short to guess from
-  // How many letter changes still count as a typo: 1 for short words, up to 3 for long ones
-  const allowed = query.length <= 4 ? 1 : query.length <= 8 ? 2 : 3;
+  // How many letter changes still count as a typo: 1 for words up to 5 letters, 2 up to 8, then 3
+  const allowed = query.length <= 5 ? 1 : query.length <= 8 ? 2 : 3;
   const size = query.split(" ").length; // compare against phrases with the same number of words
 
   let best: { text: string; dist: number } | null = null;
