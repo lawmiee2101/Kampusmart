@@ -6,7 +6,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { BadgeCheck, Clock, IdCard } from "lucide-react";
 import { toast } from "sonner";
-import { applyAsSeller } from "@/lib/api";
+import { applyAsSeller, getUsers } from "@/lib/api";
 import { SuspendedAlert } from "@/components/suspended-alert";
 import { useAuth } from "@/lib/auth-context";
 import { fileToDataUrl } from "@/lib/image";
@@ -101,6 +101,12 @@ export default function SellPage() {
     if (!/^09\d{9}$/.test(contactNumber.trim())) next.contactNumber = "Use an 11-digit mobile number starting with 09.";
     if (!photo) next.photo = "Upload a clear photo of your student ID.";
     if (!agreed) next.consent = "Please agree before sending your student ID.";
+    // One student number = one seller: stops a borrowed ID from opening a second shop
+    if (!next.studentNumber) {
+      const sn = studentNumber.trim().toUpperCase();
+      const taken = (await getUsers()).some((u) => u.id !== user!.id && u.studentNumber?.toUpperCase() === sn);
+      if (taken) next.studentNumber = "Another account already uses this student number. If it's yours, contact the KampusMart team.";
+    }
     setErrors(next);
     if (Object.keys(next).length) return;
     // All good: send the application (the photo is saved with it) and show "Application sent"
