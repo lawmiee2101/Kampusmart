@@ -160,3 +160,6 @@ passwords aren't checked.
 | Bumatay, Jacob Dylan S. | Technical Documentation, Presentation, Quality Assurance |
 | Cablao, Paolo C. | Backend |
 | Santos, Dirk Benedict E. | Quality Assurance |
+
+Vercei link:
+https://kampusmart-three.vercel.app/?fbclid=IwY2xjawWJgM1leHRuA2FlbQIxMABwZG9mBWJyaWQRMXV2NjRaSXRqZHFHVlh4UWNzcnRjBmFwcF9pZBAyMjIwMzkxNzg4MjAwODkyAAEf8viI4Pl3eRakHwiby9SyWkbMYEnTowBxGZ4GZutj8iJ0OFOF8ApaPjA7EAk_aem_V3YZjW-_7S2wXsymFfJoJQ
